@@ -43,6 +43,26 @@ export default (props: CustomScenarioModalProps) => {
   const [customReward, setCustomReward] = createSignal<number>(12500);
   const [isLaunching, setIsLaunching] = createSignal<boolean>(false);
 
+  const setDefaultPayloadForAircraft = (preset: AircraftTransportPreset) => {
+    if (preset.category === "Cargo" && preset.maxCargoKg > 0) {
+      setPayloadType("cargo");
+      setPayloadAmount(Math.max(1, Math.round(preset.maxCargoKg * 0.5)));
+      return;
+    }
+
+    if (preset.maxPassengers > 0) {
+      setPayloadType("passenger");
+      const preferredCount = preset.category === "VIP" ? 4 : preset.category === "Bush / GA" ? 2 : Math.round(preset.maxPassengers * 0.75);
+      setPayloadAmount(Math.max(1, Math.min(preferredCount, preset.maxPassengers)));
+      return;
+    }
+
+    if (preset.maxCargoKg > 0) {
+      setPayloadType("cargo");
+      setPayloadAmount(Math.max(1, Math.round(preset.maxCargoKg * 0.5)));
+    }
+  };
+
   const loadData = async () => {
     // 1. Load Saved Scenarios
     const saved = await CustomScenarioEngine.getSavedScenarios();
@@ -107,23 +127,7 @@ export default (props: CustomScenarioModalProps) => {
     const initialPreset = getAircraftTransportPreset(activeAircraftId);
     const cap = getAircraftFuelPreset(activeAircraftId).capacityGal;
     setFuelGallons(Math.round((cap * fuelPercent()) / 100));
-
-    if (initialPreset.category === "VIP" && initialPreset.maxPassengers <= 1) {
-      setPayloadType("passenger");
-      setPayloadAmount(1);
-    } else if (initialPreset.category === "VIP") {
-      setPayloadType("passenger");
-      setPayloadAmount(Math.min(4, initialPreset.maxPassengers));
-    } else if (initialPreset.category === "Cargo") {
-      setPayloadType("cargo");
-      setPayloadAmount(Math.round(initialPreset.maxCargoKg * 0.5));
-    } else if (initialPreset.category === "Bush / GA") {
-      setPayloadType("passenger");
-      setPayloadAmount(Math.min(2, initialPreset.maxPassengers));
-    } else {
-      setPayloadType("passenger");
-      setPayloadAmount(Math.round(initialPreset.maxPassengers * 0.75));
-    }
+    setDefaultPayloadForAircraft(initialPreset);
   };
 
   onMount(() => {
@@ -201,18 +205,18 @@ export default (props: CustomScenarioModalProps) => {
   };
 
   const handleFuelPercentChange = (pct: number) => {
-    const clampedPct = Math.max(5, Math.min(100, pct));
+    const clampedPct = Math.max(5, Math.min(100, Math.round(pct / 5) * 5));
     setFuelPercent(clampedPct);
-    const gal = Math.round((fuelCapacityGal() * clampedPct) / 100);
-    setFuelGallons(gal);
+    setFuelGallons(Math.max(1, Math.round((fuelCapacityGal() * clampedPct) / 100)));
   };
 
   const handleFuelGallonsChange = (gal: number) => {
     const cap = fuelCapacityGal();
-    const clampedGal = Math.max(1, Math.min(cap, gal));
-    setFuelGallons(clampedGal);
-    const pct = Math.round((clampedGal / Math.max(1, cap)) * 100);
+    const clampedGal = Math.max(1, Math.min(cap, Math.round(gal)));
+    const pct = Math.max(5, Math.min(100, Math.round((clampedGal / Math.max(1, cap)) * 20) * 5));
     setFuelPercent(pct);
+    // Keep gallons consistent with the supported 5%-step fuel slider.
+    setFuelGallons(Math.max(1, Math.round((cap * pct) / 100)));
   };
 
   const handleUseNearestOrigin = () => {
@@ -303,13 +307,17 @@ export default (props: CustomScenarioModalProps) => {
       payload: {
         type: payloadType(),
         amount: payloadAmount(),
-        maxCapacity: payloadAmount(),
+        maxCapacity: payloadType() === "passenger" ? selectedPreset().maxPassengers : selectedPreset().maxCargoKg,
       },
       customReward: customReward(),
       createdAt: Date.now(),
     };
 
-    await CustomScenarioEngine.saveScenario(scenario);
+    const savedSuccessfully = await CustomScenarioEngine.saveScenario(scenario);
+    if (!savedSuccessfully) {
+      Notify.errorNow("Could not save this scenario. Check storage availability and try again.");
+      return;
+    }
     Notify.successNow(`Scenario "${name}" saved!`);
     setEditingId(null);
     const updated = await CustomScenarioEngine.getSavedScenarios();
@@ -322,18 +330,29 @@ export default (props: CustomScenarioModalProps) => {
     setSelectedAircraftId(String(sc.aircraftId));
     setSelectedOriginIcao(sc.originAirport.icao);
     setSelectedDestIcao(sc.destinationAirport.icao);
-    setPayloadType(sc.payload.type);
-    setPayloadAmount(sc.payload.amount);
-    setFuelPercent(sc.fuelPercent);
-    const cap = getAircraftFuelPreset(sc.aircraftId).capacityGal;
-    setFuelGallons(Math.round((cap * sc.fuelPercent) / 100));
-    setCustomReward(sc.customReward);
+    const preset = getAircraftTransportPreset(sc.aircraftId);
+    const payloadCapacity = sc.payload.type === "passenger" ? preset.maxPassengers : preset.maxCargoKg;
+    if (payloadCapacity > 0) {
+      setPayloadType(sc.payload.type);
+      setPayloadAmount(Math.max(1, Math.min(payloadCapacity, Math.floor(sc.payload.amount))));
+    } else {
+      setDefaultPayloadForAircraft(preset);
+    }
+    const safeFuelPercent = Math.max(5, Math.min(100, Math.round(sc.fuelPercent / 5) * 5));
+    setFuelPercent(safeFuelPercent);
+    const cap = getAircraftFuelPreset(sc.aircraftId).capacityGal || 50;
+    setFuelGallons(Math.max(1, Math.round((cap * safeFuelPercent) / 100)));
+    setCustomReward(Math.max(500, Math.min(500000, Math.round(sc.customReward))));
     Notify.infoNow(`Loaded "${sc.name}" into editor`);
   };
 
   const handleDeleteScenario = async (id: string, e: MouseEvent) => {
     e.stopPropagation();
-    await CustomScenarioEngine.deleteScenario(id);
+    const deleted = await CustomScenarioEngine.deleteScenario(id);
+    if (!deleted) {
+      Notify.errorNow("Could not delete this scenario. Please try again.");
+      return;
+    }
     const updated = await CustomScenarioEngine.getSavedScenarios();
     setSavedScenarios(updated);
     Notify.infoNow("Scenario removed");
@@ -356,7 +375,7 @@ export default (props: CustomScenarioModalProps) => {
       payload: {
         type: payloadType(),
         amount: payloadAmount(),
-        maxCapacity: payloadAmount(),
+        maxCapacity: payloadType() === "passenger" ? selectedPreset().maxPassengers : selectedPreset().maxCargoKg,
       },
       customReward: customReward(),
       createdAt: Date.now(),
@@ -371,6 +390,7 @@ export default (props: CustomScenarioModalProps) => {
       },
       () => {
         setIsLaunching(false);
+        setGeoFSPaused((unsafeWindow as any).geofs, true);
       }
     );
 
@@ -389,6 +409,7 @@ export default (props: CustomScenarioModalProps) => {
       },
       () => {
         setIsLaunching(false);
+        setGeoFSPaused((unsafeWindow as any).geofs, true);
       }
     );
     if (!success) setIsLaunching(false);
@@ -481,23 +502,8 @@ export default (props: CustomScenarioModalProps) => {
                   const cap = fuelPreset.capacityGal;
                   setFuelGallons(Math.round((cap * fuelPercent()) / 100));
 
-                  // Auto-update realistic payload
-                  if (preset.category === "VIP" && preset.maxPassengers <= 1) {
-                    setPayloadType("passenger");
-                    setPayloadAmount(1);
-                  } else if (preset.category === "VIP") {
-                    setPayloadType("passenger");
-                    setPayloadAmount(Math.min(4, preset.maxPassengers));
-                  } else if (preset.category === "Cargo") {
-                    setPayloadType("cargo");
-                    setPayloadAmount(Math.round(preset.maxCargoKg * 0.5));
-                  } else if (preset.category === "Bush / GA") {
-                    setPayloadType("passenger");
-                    setPayloadAmount(Math.min(2, preset.maxPassengers));
-                  } else {
-                    setPayloadType("passenger");
-                    setPayloadAmount(Math.round(preset.maxPassengers * 0.75));
-                  }
+                  // Auto-update to a payload this aircraft can actually carry.
+                  setDefaultPayloadForAircraft(preset);
                 }}
                 class="w-full px-3 py-2 text-xs bg-gray-800 border border-gray-700 rounded-lg text-white focus:outline-none focus:border-indigo-500 font-medium"
               >
@@ -800,24 +806,26 @@ export default (props: CustomScenarioModalProps) => {
                 <label class="text-xs font-bold text-gray-300">Payload Type</label>
                 <div class="flex rounded-lg overflow-hidden border border-gray-700">
                   <button
+                    disabled={selectedPreset().maxPassengers <= 0}
                     onClick={() => {
+                      if (selectedPreset().maxPassengers <= 0) return;
                       setPayloadType("passenger");
-                      const maxP = selectedPreset().maxPassengers || 1;
-                      setPayloadAmount(Math.min(payloadAmount(), maxP));
+                      setPayloadAmount(Math.max(1, Math.min(payloadAmount(), selectedPreset().maxPassengers)));
                     }}
-                    class={`px-3 py-1 text-xs font-bold transition-colors ${
+                    class={`px-3 py-1 text-xs font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
                       payloadType() === "passenger" ? "bg-indigo-600 text-white" : "bg-gray-800 text-gray-400 hover:text-white"
                     }`}
                   >
                     👥 Passengers (Max {selectedPreset().maxPassengers})
                   </button>
                   <button
+                    disabled={selectedPreset().maxCargoKg <= 0}
                     onClick={() => {
+                      if (selectedPreset().maxCargoKg <= 0) return;
                       setPayloadType("cargo");
-                      const maxC = selectedPreset().maxCargoKg || 100;
-                      setPayloadAmount(Math.min(payloadAmount(), maxC));
+                      setPayloadAmount(Math.max(1, Math.min(payloadAmount(), selectedPreset().maxCargoKg)));
                     }}
-                    class={`px-3 py-1 text-xs font-bold transition-colors ${
+                    class={`px-3 py-1 text-xs font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
                       payloadType() === "cargo" ? "bg-indigo-600 text-white" : "bg-gray-800 text-gray-400 hover:text-white"
                     }`}
                   >
@@ -829,17 +837,26 @@ export default (props: CustomScenarioModalProps) => {
               <Input
                 type="range"
                 name="payload_amount"
-                min={payloadType() === "passenger" ? (selectedPreset().maxPassengers > 0 ? 1 : 0) : 25}
+                min={
+                  payloadType() === "passenger"
+                    ? 1
+                    : selectedPreset().maxCargoKg >= 25
+                    ? 25
+                    : 1
+                }
                 max={
                   payloadType() === "passenger"
                     ? Math.max(1, selectedPreset().maxPassengers)
-                    : Math.max(50, selectedPreset().maxCargoKg)
+                    : Math.max(1, selectedPreset().maxCargoKg)
                 }
-                step={payloadType() === "passenger" ? 1 : 25}
+                step={payloadType() === "passenger" || selectedPreset().maxCargoKg < 250 ? 1 : 25}
                 unit={payloadType() === "passenger" ? "Pax" : "kg"}
                 label={payloadType() === "passenger" ? "Passenger Count" : "Cargo Weight"}
                 value={payloadAmount()}
-                onChange={(v: number) => setPayloadAmount(v)}
+                onChange={(v: number) => {
+                  const capacity = payloadType() === "passenger" ? selectedPreset().maxPassengers : selectedPreset().maxCargoKg;
+                  setPayloadAmount(Math.max(1, Math.min(capacity, Math.round(v))));
+                }}
                 notifyMode="none"
               />
             </div>
@@ -899,7 +916,10 @@ export default (props: CustomScenarioModalProps) => {
                   max={500000}
                   step={500}
                   value={customReward()}
-                  onInput={(e) => setCustomReward(Number(e.currentTarget.value) || 1000)}
+                  onInput={(e) => {
+                    const value = Number(e.currentTarget.value);
+                    setCustomReward(Number.isFinite(value) ? Math.max(500, Math.min(500000, value)) : 1000);
+                  }}
                   onKeyDown={(e) => e.stopPropagation()}
                   onKeyUp={(e) => e.stopPropagation()}
                   onKeyPress={(e) => e.stopPropagation()}

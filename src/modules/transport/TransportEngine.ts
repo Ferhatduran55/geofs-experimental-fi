@@ -10,8 +10,10 @@ import {
 import { FinancialEngine, type TransportPayload } from "../career/FinancialEngine";
 import { MarketEngine } from "../market/MarketEngine";
 import {
+  AIRCRAFT_TRANSPORT_PRESETS,
   getAircraftTransportPreset,
   type AircraftTransportPreset,
+  type TransportCategory,
 } from "../../assets/json/AircraftTransportDefs";
 
 const log = Logger.create("TransportEngine");
@@ -49,6 +51,9 @@ export interface TransportMission {
   acceptedAt?: number;
   timeSlotIndex: number;            // 30-minute time block slot index
   cumulativeFlownNm?: number;       // Preserved across reloads and multi-session flights
+  elapsedFlightMs?: number;         // Airborne simulator time, preserved across reloads
+  fuelStartGal?: number;            // Mission fuel baseline, retained across reloads
+  isExpired?: boolean;              // Deadline passed; keep the flight tracked through landing
   lastSavedLla?: [number, number, number];
   lastSavedFuelGal?: number;
 }
@@ -69,42 +74,33 @@ export class TransportEngine {
   }
 
   static getDynamicAircraftForCategory(
-    category: "Airliner" | "Regional" | "Bush / GA" | "Cargo" | "VIP",
+    category: TransportCategory,
     prng: () => number
   ): AircraftInfoPreset {
-    const options: Record<string, AircraftInfoPreset[]> = {
-      Airliner: [
-        { aircraftId: "2", model: "Boeing 737-800", silhouette: "airliner" },
-        { aircraftId: "3", model: "Airbus A320neo", silhouette: "airliner" },
-        { aircraftId: "24", model: "Boeing 777-200ER", silhouette: "heavy" },
-        { aircraftId: "252", model: "Airbus A380-800", silhouette: "heavy" },
-      ],
-      Regional: [
-        { aircraftId: "2", model: "Boeing 737-800", silhouette: "airliner" },
-        { aircraftId: "3", model: "Airbus A320neo", silhouette: "airliner" },
-        { aircraftId: "12", model: "Bombardier CRJ-700", silhouette: "regional" },
-        { aircraftId: "107", model: "Embraer E190", silhouette: "regional" },
-      ],
-      "Bush / GA": [
-        { aircraftId: "1", model: "Cessna 172 Skyhawk", silhouette: "ga" },
-        { aircraftId: "8", model: "de Havilland DHC-6 Twin Otter", silhouette: "turboprop" },
-        { aircraftId: "5", model: "Embraer Phenom 100", silhouette: "business" },
-      ],
-      Cargo: [
-        { aircraftId: "24", model: "Boeing 777-200ER Freighter", silhouette: "heavy" },
-        { aircraftId: "8", model: "DHC-6 Twin Otter Cargo", silhouette: "turboprop" },
-        { aircraftId: "2", model: "Boeing 737-800 BCF", silhouette: "airliner" },
-      ],
-      VIP: [
-        { aircraftId: "5", model: "Embraer Phenom 100 VIP", silhouette: "business" },
-        { aircraftId: "12", model: "Bombardier CRJ Corporate", silhouette: "regional" },
-        { aircraftId: "3", model: "Airbus ACJ320 Prestige", silhouette: "airliner" },
-      ],
-    };
+    // Resolve aircraft IDs, names, categories and silhouettes from the same
+    // preset source used for payload/range calculations. A separate hand-written
+    // list drifted from GeoFS IDs (for example ID 2 is a Cessna, not a 737),
+    // which could dispatch the wrong aircraft for a contract.
+    const pool: AircraftInfoPreset[] = Object.entries(AIRCRAFT_TRANSPORT_PRESETS)
+      .filter(([, preset]) => preset.category === category)
+      .map(([aircraftId, preset]) => ({
+        aircraftId,
+        model: preset.name,
+        silhouette: preset.silhouette,
+      }));
 
-    const pool = options[category] || options["Regional"];
-    const idx = Math.floor(prng() * pool.length);
-    return pool[idx];
+    const fallbackPool: AircraftInfoPreset[] = Object.entries(AIRCRAFT_TRANSPORT_PRESETS)
+      .filter(([, preset]) => preset.category === "Regional")
+      .map(([aircraftId, preset]) => ({
+        aircraftId,
+        model: preset.name,
+        silhouette: preset.silhouette,
+      }));
+
+    const availableAircraft = pool.length > 0 ? pool : fallbackPool;
+    const randomValue = Number(prng());
+    const safeRandomValue = Number.isFinite(randomValue) ? Math.max(0, Math.min(0.999999999, randomValue)) : 0;
+    return availableAircraft[Math.floor(safeRandomValue * availableAircraft.length)];
   }
 
   static generate30MinDeterministicOperations(
@@ -166,49 +162,48 @@ export class TransportEngine {
       const preset = getAircraftTransportPreset(aircraft.aircraftId, undefined, aircraftMassKg);
       const cruiseSpeedKts = preset.cruiseSpeedKts;
       const maxRangeNm = preset.maxRangeNm;
+      const maxPassengers = Number.isFinite(preset.maxPassengers)
+        ? Math.max(0, Math.floor(preset.maxPassengers))
+        : 0;
+      const maxCargoKg = Number.isFinite(preset.maxCargoKg)
+        ? Math.max(0, Math.floor(preset.maxCargoKg))
+        : 0;
+
+      // An aircraft with no supported payload must not receive a fabricated
+      // one-seat/one-kilogram contract just to keep the dispatch count full.
+      if (maxPassengers === 0 && maxCargoKg === 0) continue;
 
       // Realistic mission distance scaled to aircraft range
       const minDist = Math.max(15, Math.round(maxRangeNm * 0.05));
       const maxDist = Math.max(minDist + 20, Math.min(Math.round(maxRangeNm * 0.75), 4500));
 
-      // 1. Find runways in distance range with max 2 offers
-      const candidates = validDestinations.filter((rw) => {
+      // Prefer real destinations inside the aircraft's operating range. If the
+      // preferred distance band has no runway, use a closer in-range field
+      // rather than silently offering an impossible over-range contract.
+      const inRangeDestinations = validDestinations.filter(
+        (rw) => calculateDistanceNm(departure.lat, departure.lon, rw.lat, rw.lon) <= maxDist
+      );
+      const candidates = inRangeDestinations.filter((rw) => {
         const d = calculateDistanceNm(departure.lat, departure.lon, rw.lat, rw.lon);
         const count = destUsageCount.get(rw.icao) || 0;
-        return d >= minDist && d <= maxDist && count < 2;
+        return d >= minDist && count < 2;
       });
 
-      // Low probability of second offer: prefer airports with 0 offers
+      // Low probability of a second offer: prefer airports with no offers yet.
       const zeroOfferCandidates = candidates.filter((rw) => (destUsageCount.get(rw.icao) || 0) === 0);
-      const chosenPool =
+      const preferredPool =
         zeroOfferCandidates.length > 0 && prng() > 0.2
           ? zeroOfferCandidates
           : candidates.length > 0
           ? candidates
-          : validDestinations;
+          : inRangeDestinations;
 
-      let destAirport: AirportInfo;
+      // Do not manufacture an off-airfield destination or send an aircraft on
+      // an over-range route. If no real destination is reachable, omit this offer.
+      if (preferredPool.length === 0) continue;
 
-      if (chosenPool.length > 0) {
-        const destIdx = Math.floor(prng() * chosenPool.length);
-        destAirport = chosenPool[destIdx];
-      } else {
-        // Absolute fallback if no runway available: place along runway heading
-        const headingRad = ((departure.heading || 270) * Math.PI) / 180;
-        const targetDistNm = Math.min(35, maxDist);
-        const distDeg = targetDistNm / 60;
-        const dLat = departure.lat + distDeg * Math.cos(headingRad);
-        const dLon = departure.lon + distDeg * Math.sin(headingRad);
-
-        destAirport = {
-          icao: "AP-DEST",
-          name: "Enroute Sector Runway",
-          lat: dLat,
-          lon: dLon,
-          elevationFt: departure.elevationFt,
-          runwayHeading: departure.runwayHeading,
-        };
-      }
+      const destIdx = Math.min(preferredPool.length - 1, Math.floor(prng() * preferredPool.length));
+      const destAirport = preferredPool[destIdx];
 
       destUsageCount.set(destAirport.icao, (destUsageCount.get(destAirport.icao) || 0) + 1);
 
@@ -227,8 +222,8 @@ export class TransportEngine {
       );
       const initialBearingFormatted = formatBearingWithCompass(initialBearingDeg);
 
-      const forcePax = preset.maxCargoKg === 0;
-      const forceCargo = preset.maxPassengers === 0;
+      const forcePax = maxCargoKg === 0;
+      const forceCargo = maxPassengers === 0;
       const isPax = forcePax
         ? true
         : forceCargo
@@ -241,7 +236,7 @@ export class TransportEngine {
       let payload: TransportPayload;
 
       if (isPax) {
-        const maxP = Math.max(1, preset.maxPassengers);
+        const maxP = maxPassengers;
         const pax = Math.max(1, Math.min(maxP, Math.round(maxP * (0.35 + prng() * 0.65))));
 
         payload = {
@@ -250,8 +245,8 @@ export class TransportEngine {
           maxCapacity: maxP,
         };
       } else {
-        const maxC = Math.max(25, preset.maxCargoKg);
-        const kg = Math.max(25, Math.min(maxC, Math.round(maxC * (0.35 + prng() * 0.65))));
+        const maxC = maxCargoKg;
+        const kg = Math.max(1, Math.min(maxC, Math.round(maxC * (0.35 + prng() * 0.65))));
 
         payload = {
           type: "cargo",
@@ -292,6 +287,7 @@ export class TransportEngine {
         isAccepted: false,
         timeSlotIndex: timeSlot,
         cumulativeFlownNm: 0,
+        elapsedFlightMs: 0,
       });
     }
 

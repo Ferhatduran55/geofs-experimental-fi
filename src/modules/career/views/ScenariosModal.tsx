@@ -9,6 +9,7 @@ import Input from "../../../components/Input";
 import {
   type AircraftTransportPreset,
 } from "../../../assets/json/AircraftTransportDefs";
+import FuelEngine from "../../fuel/FuelEngine";
 
 interface ScenariosModalProps {
   onClose: () => void;
@@ -29,9 +30,16 @@ export default (props: ScenariosModalProps) => {
 
   const categories = ["All", "Airliner", "Regional", "Bush / GA", "Cargo", "VIP"];
 
+  const hasCurrentMission = async (): Promise<boolean> => {
+    const careerModule = (unsafeWindow as any).__efiCareerModule;
+    if (careerModule && typeof careerModule === "object" && "currentMission" in careerModule) {
+      return Boolean(careerModule.currentMission);
+    }
+    return Boolean(await Storage.read("career_current_mission"));
+  };
+
   const checkActiveMission = async () => {
-    const active = await Storage.get("career_current_mission");
-    setHasActiveMission(!!active);
+    setHasActiveMission(await hasCurrentMission());
   };
 
   const loadCurrentPool = (forceSeed?: number) => {
@@ -119,7 +127,8 @@ export default (props: ScenariosModalProps) => {
   };
 
   const handleLaunchMission = async (mission: TransportMission) => {
-    if (hasActiveMission()) {
+    if (hasActiveMission() || await hasCurrentMission()) {
+      setHasActiveMission(true);
       Notify.errorNow("You have an active contract. Complete or abort it first!");
       return;
     }
@@ -136,6 +145,9 @@ export default (props: ScenariosModalProps) => {
           ...mission,
           isAccepted: true,
           acceptedAt: Date.now(),
+          fuelStartGal: FuelEngine.isActive && Number.isFinite(FuelEngine.currentFuelGal)
+            ? Math.max(0, FuelEngine.currentFuelGal)
+            : undefined,
         };
 
         const careerModule = (unsafeWindow as any).__efiCareerModule;
@@ -144,7 +156,10 @@ export default (props: ScenariosModalProps) => {
           careerModule.saveData();
         }
 
-        await Storage.write("career_current_mission", acceptedMission);
+        const missionStored = await Storage.writeAsync("career_current_mission", acceptedMission);
+        if (!missionStored) {
+          Notify.warning("Flight started, but the active contract could not be durably saved.", "Career System");
+        }
 
         Notify.success(
           `Contract Accepted! Fly to ${mission.destinationIcao}. Reward: $${mission.grossRevenue.toLocaleString()}`,
@@ -159,6 +174,8 @@ export default (props: ScenariosModalProps) => {
       },
       onError: () => {
         setLoadingMissionId(null);
+        // Keep the simulator paused if dispatch failed while this board remains open.
+        setGeoFSPaused((unsafeWindow as any).geofs, true);
       }
     });
 
@@ -309,7 +326,16 @@ export default (props: ScenariosModalProps) => {
 
         {/* Contract Offerings Cards Grid */}
         <div class="flex-1 overflow-y-auto p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 custom-scrollbar items-start">
-          <For each={filteredMissions()}>
+          <For
+            each={filteredMissions()}
+            fallback={
+              <div class="col-span-full flex flex-col items-center justify-center gap-2 rounded-2xl border border-gray-700 bg-gray-900/70 p-10 text-center text-gray-400">
+                <span class="text-3xl">🛬</span>
+                <p class="max-w-xl text-sm font-semibold text-gray-200">No reachable runway contracts match these filters.</p>
+                <p class="max-w-xl text-xs">Increase the distance limit or move near a runway, then refresh the board. Offers are only created for real airfields within the assigned aircraft's range.</p>
+              </div>
+            }
+          >
             {(mission) => {
               const orig = formatAirportDisplay(mission.originAirport);
               const dest = formatAirportDisplay(mission.destinationAirport);
@@ -386,6 +412,7 @@ export default (props: ScenariosModalProps) => {
                     {/* Operational Limits */}
                     <div class="flex items-center justify-between text-[10px] text-gray-400 bg-gray-900/30 px-2 py-1 rounded">
                       <span>⏱️ Est. Time: {Math.round(mission.expectedDurationMs / 60000)} min</span>
+                      <span>⌛ Limit: {Math.round(mission.timeLimitMs / 60000)} min</span>
                       <span>⛽ Min. Fuel: {mission.fuelRequiredPercent}%</span>
                       <span>⚓ Dep. Fee: ${mission.baseHandlingFee}</span>
                     </div>

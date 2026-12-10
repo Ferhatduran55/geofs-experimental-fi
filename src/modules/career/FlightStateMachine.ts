@@ -1,6 +1,6 @@
 import Logger from "../../shared/Logger";
 import type { IEventBus } from "../../core/types";
-import { calculateGreatCircleNm, findNearestAirport } from "./AirportDatabase";
+import { calculateDistanceNmPrecise, calculateGreatCircleNm, findNearestAirport } from "./AirportDatabase";
 
 const log = Logger.create("FlightStateMachine");
 
@@ -34,6 +34,7 @@ export class FlightStateMachine {
   private groundContactTimeMs: number = 0;
   private tracking: FlightTrackingData | null = null;
   private initialLiftoffCoords: [number, number, number] | null = null;
+  private lastTrackedLla: [number, number] | null = null;
 
   // Requirements thresholds
   static readonly MIN_TAKEOFF_TIME_MS = 15000;      // 15 seconds continuous airborne
@@ -78,6 +79,27 @@ export class FlightStateMachine {
   }): void {
     const { deltaTime, kias, altitudeFt, verticalSpeedFpm, gForce, groundContact, lla } = tick;
     const deltaMs = deltaTime * 1000;
+
+    // Track path length at full precision; rounding each frame to 0.1 NM would
+    // discard normal sub-0.1-NM movements and leave the distance stuck at zero.
+    if (this.tracking) {
+      if (!groundContact && kias > 35 && Number.isFinite(lla[0]) && Number.isFinite(lla[1])) {
+        if (this.lastTrackedLla) {
+          const deltaNm = calculateDistanceNmPrecise(
+            this.lastTrackedLla[0],
+            this.lastTrackedLla[1],
+            lla[0],
+            lla[1]
+          );
+          if (Number.isFinite(deltaNm) && deltaNm > 0 && deltaNm < 5) {
+            this.tracking.flownDistanceNm += deltaNm;
+          }
+        }
+        this.lastTrackedLla = [lla[0], lla[1]];
+      } else if (groundContact) {
+        this.lastTrackedLla = null;
+      }
+    }
 
     // Track G-Force and Vertical Speed when in flight
     if (this.tracking && this.isAirborne()) {
@@ -190,6 +212,7 @@ export class FlightStateMachine {
       case FlightState.LANDING_CONFIRMED:
         // Completed flight, return to TAXI/PARKED for next leg
         this.tracking = null;
+        this.lastTrackedLla = null;
         this.transitionTo(kias > 5 ? FlightState.TAXI : FlightState.PARKED);
         break;
     }
@@ -213,6 +236,7 @@ export class FlightStateMachine {
       touchdownVsfpm: 0,
       flownDistanceNm: 0,
     };
+    this.lastTrackedLla = Number.isFinite(lla[0]) && Number.isFinite(lla[1]) ? [lla[0], lla[1]] : null;
 
     log.info(`Official Takeoff Confirmed from ${depIcao} (${originAp.name || depIcao})`);
     this.eventBus.emit("flight:takeoff", {
@@ -228,12 +252,13 @@ export class FlightStateMachine {
     const arrivalAp = findNearestAirport(lla[0], lla[1]);
     const now = Date.now();
     const flightDurationMs = now - this.tracking.takeoffTimestamp;
-    const flownDistanceNm = calculateGreatCircleNm(
+    const directDistanceNm = calculateGreatCircleNm(
       this.tracking.departureCoords[0],
       this.tracking.departureCoords[1],
       lla[0],
       lla[1]
     );
+    const flownDistanceNm = Math.max(directDistanceNm, this.tracking.flownDistanceNm);
 
     // Anti-Glitch Validation: Must be at least 45s or 1.0 NM
     if (
@@ -274,5 +299,6 @@ export class FlightStateMachine {
     this.groundContactTimeMs = 0;
     this.tracking = null;
     this.initialLiftoffCoords = null;
+    this.lastTrackedLla = null;
   }
 }

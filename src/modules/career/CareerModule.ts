@@ -4,8 +4,9 @@ import Notify from "../../shared/Notify";
 import Modal from "../../components/Modal";
 import FlightIcon from "../../assets/icons/Flight";
 import type { ICoreEngine, IModule, SettingsDefinition, TabDefinition } from "../../core/types";
-import { findNearestAirport, calculateDistanceNm } from "./AirportDatabase";
+import { findNearestAirport, calculateDistanceNm, calculateDistanceNmPrecise } from "./AirportDatabase";
 import { FinancialEngine, type FlightFinancials } from "./FinancialEngine";
+import FuelEngine from "../fuel/FuelEngine";
 import { FlightStateMachine } from "./FlightStateMachine";
 import { MarketEngine } from "./MarketEngine";
 import { TransportEngine, type TransportMission } from "./TransportEngine";
@@ -25,8 +26,54 @@ export interface FlightLogEntry {
   fixedDistanceNm: number;
   payloadDescription: string;
   financials?: FlightFinancials;
+  fuelCost?: number;
   callsign: string;
-  status?: "completed" | "crashed" | "diverted";
+  status?: "completed" | "crashed" | "diverted" | "expired";
+}
+
+function isAirportInfo(value: any): boolean {
+  return Boolean(
+    value &&
+      typeof value === "object" &&
+      typeof value.icao === "string" &&
+      value.icao.trim().length > 0 &&
+      Number.isFinite(value.lat) &&
+      value.lat >= -90 &&
+      value.lat <= 90 &&
+      Number.isFinite(value.lon) &&
+      value.lon >= -180 &&
+      value.lon <= 180
+  );
+}
+
+function isTransportMission(value: any): value is TransportMission {
+  return Boolean(
+    value &&
+      typeof value === "object" &&
+      typeof value.id === "string" &&
+      typeof value.aircraftId !== "undefined" &&
+      typeof value.originIcao === "string" &&
+      typeof value.destinationIcao === "string" &&
+      isAirportInfo(value.originAirport) &&
+      isAirportInfo(value.destinationAirport) &&
+      Number.isFinite(value.fixedDistanceNm) &&
+      value.fixedDistanceNm >= 0 &&
+      value.payload &&
+      (value.payload.type === "passenger" || value.payload.type === "cargo") &&
+      Number.isFinite(value.payload.amount) &&
+      value.payload.amount > 0 &&
+      Number.isFinite(value.grossRevenue) &&
+      value.grossRevenue >= 0 &&
+      (value.cumulativeFlownNm === undefined ||
+        (Number.isFinite(value.cumulativeFlownNm) && value.cumulativeFlownNm >= 0)) &&
+      (value.elapsedFlightMs === undefined ||
+        (Number.isFinite(value.elapsedFlightMs) && value.elapsedFlightMs >= 0)) &&
+      (value.fuelStartGal === undefined ||
+        (Number.isFinite(value.fuelStartGal) && value.fuelStartGal >= 0)) &&
+      (value.timeLimitMs === undefined ||
+        (Number.isFinite(value.timeLimitMs) && value.timeLimitMs >= 0)) &&
+      (value.isExpired === undefined || typeof value.isExpired === "boolean")
+  );
 }
 
 export class CareerModule implements IModule {
@@ -45,7 +92,7 @@ export class CareerModule implements IModule {
   logbook: Record<string, FlightLogEntry[]> = {};
   currentMission: TransportMission | null = null;
   availableMissions: TransportMission[] = [];
-  fuelStartGal: number = 0;
+  fuelStartGal: number | null = null;
   currentAircraftMassKg: number = 2500;
   currentAircraftId: string | number = "1";
   currentAircraftName: string = "Aircraft";
@@ -56,6 +103,7 @@ export class CareerModule implements IModule {
   private _isEnabled: boolean = false;
   private lastLla: [number, number] | null = null;
   private lastSaveCumulativeTime: number = 0;
+  private landingHandledForCurrentFlight: boolean = false;
 
   isEnabled(): boolean {
     return this._isEnabled;
@@ -67,7 +115,15 @@ export class CareerModule implements IModule {
 
   async init(core: ICoreEngine): Promise<void> {
     this.core = core;
-    (unsafeWindow as any).__efiCareerModule = this;
+    const geofs = typeof unsafeWindow !== "undefined" ? (unsafeWindow as any).geofs : undefined;
+    const aircraft = geofs?.aircraft?.instance;
+    if (aircraft?.id !== undefined && aircraft?.id !== null) {
+      this.currentAircraftId = aircraft.id;
+      this.currentAircraftName =
+        aircraft.aircraftRecord?.name || aircraft.definition?.name || "Unknown Aircraft";
+      this.currentAircraftMassKg = Number(aircraft.definition?.mass) || 1500;
+    }
+    if (typeof unsafeWindow !== "undefined") (unsafeWindow as any).__efiCareerModule = this;
     this.stateMachine = new FlightStateMachine(core.eventBus);
     MarketEngine.init();
 
@@ -86,28 +142,10 @@ export class CareerModule implements IModule {
       bus.on("flight:tick", (tick) => {
         if (!this._isEnabled || !this.stateMachine) return;
         this.stateMachine.update(tick);
-        this.checkDirectDestinationArrival(tick);
         this.checkCrashState(tick);
-
-        // Accumulate distance during flight for active transport mission
-        if (this.currentMission && !tick.groundContact && tick.kias > 35) {
-          const curLat = tick.lla[0];
-          const curLon = tick.lla[1];
-          if (this.lastLla) {
-            const deltaNm = calculateDistanceNm(this.lastLla[0], this.lastLla[1], curLat, curLon);
-            if (deltaNm > 0 && deltaNm < 5) {
-              this.currentMission.cumulativeFlownNm = (this.currentMission.cumulativeFlownNm || 0) + deltaNm;
-              const now = Date.now();
-              if (now - this.lastSaveCumulativeTime > 10000) {
-                this.lastSaveCumulativeTime = now;
-                Storage.write("career_current_mission", this.currentMission);
-              }
-            }
-          }
-          this.lastLla = [curLat, curLon];
-        } else if (tick.groundContact) {
-          this.lastLla = [tick.lla[0], tick.lla[1]];
-        }
+        this.updateActiveMissionProgress(tick);
+        this.checkMissionTimeout();
+        this.checkDirectDestinationArrival(tick);
       }),
 
       bus.on("aircraft:changed", (data) => {
@@ -120,6 +158,7 @@ export class CareerModule implements IModule {
         this.destArrivalTimerMs = 0;
         this.availableMissions = [];
         this.lastLla = null;
+        this.fuelStartGal = null;
         log.debug(`Aircraft updated in CareerModule: ${data.name}`);
 
         // If an active contract exists and user switched away to a different aircraft:
@@ -176,17 +215,24 @@ export class CareerModule implements IModule {
       });
 
       if (saved) {
-        this.balance = saved.balance ?? 10000;
-        this.logbook = saved.logbook ?? {};
-        this.currentMission = saved.currentMission ?? null;
+        this.balance = Number.isFinite(saved.balance) ? Math.max(0, saved.balance) : 10000;
+        const savedLogbook = saved.logbook;
+        this.logbook =
+          savedLogbook && typeof savedLogbook === "object" && !Array.isArray(savedLogbook)
+            ? Object.fromEntries(
+                Object.entries(savedLogbook).filter(([, flights]) => Array.isArray(flights))
+              ) as Record<string, FlightLogEntry[]>
+            : {};
       }
 
-      // Check fallback career_current_mission key if currentMission was not in career_data
-      if (!this.currentMission) {
-        const directMission = await Storage.get<TransportMission | null>("career_current_mission");
-        if (directMission && directMission.destinationIcao) {
-          this.currentMission = directMission;
-        }
+      // The dedicated mission key is updated during flight, while career_data
+      // also contains a snapshot. Prefer the dedicated key when present so a
+      // reload cannot roll cumulative distance back to an older snapshot.
+      const directMission = await Storage.read<TransportMission | null | undefined>("career_current_mission");
+      if (directMission !== undefined) {
+        this.currentMission = isTransportMission(directMission) ? directMission : null;
+      } else {
+        this.currentMission = isTransportMission(saved?.currentMission) ? saved.currentMission : null;
       }
 
       if (this.currentMission) {
@@ -218,6 +264,94 @@ export class CareerModule implements IModule {
     }
   }
 
+  private updateActiveMissionProgress(tick: {
+    deltaTime: number;
+    kias: number;
+    groundContact: boolean;
+    lla: [number, number, number];
+  }): void {
+    const mission = this.currentMission;
+    if (!mission) {
+      if (tick.groundContact) this.lastLla = [tick.lla[0], tick.lla[1]];
+      return;
+    }
+
+    let progressed = false;
+    if (!tick.groundContact && tick.kias > 35) {
+      const deltaTimeMs = Number.isFinite(tick.deltaTime) ? Math.max(0, tick.deltaTime * 1000) : 0;
+      if (deltaTimeMs > 0) {
+        const previousElapsedMs = Number.isFinite(mission.elapsedFlightMs)
+          ? Math.max(0, mission.elapsedFlightMs!)
+          : 0;
+        mission.elapsedFlightMs = previousElapsedMs + deltaTimeMs;
+        progressed = true;
+      }
+
+      const curLat = tick.lla[0];
+      const curLon = tick.lla[1];
+      if (Number.isFinite(curLat) && Number.isFinite(curLon)) {
+        if (this.lastLla) {
+          const deltaNm = calculateDistanceNmPrecise(this.lastLla[0], this.lastLla[1], curLat, curLon);
+          if (Number.isFinite(deltaNm) && deltaNm > 0 && deltaNm < 5) {
+            const previousDistanceNm = Number.isFinite(mission.cumulativeFlownNm)
+              ? Math.max(0, mission.cumulativeFlownNm!)
+              : 0;
+            mission.cumulativeFlownNm = previousDistanceNm + deltaNm;
+            progressed = true;
+          }
+        }
+        this.lastLla = [curLat, curLon];
+      }
+    } else if (tick.groundContact) {
+      this.lastLla = [tick.lla[0], tick.lla[1]];
+    }
+
+    if (progressed && Date.now() - this.lastSaveCumulativeTime > 10000) {
+      this.lastSaveCumulativeTime = Date.now();
+      this.saveData();
+    }
+  }
+
+  private checkMissionTimeout(): void {
+    const mission = this.currentMission;
+    if (
+      !mission ||
+      mission.isExpired ||
+      !Number.isFinite(mission.timeLimitMs) ||
+      mission.timeLimitMs <= 0
+    ) {
+      return;
+    }
+
+    const elapsedFlightMs = Number.isFinite(mission.elapsedFlightMs)
+      ? Math.max(0, mission.elapsedFlightMs!)
+      : 0;
+    if (elapsedFlightMs < mission.timeLimitMs) return;
+
+    // Keep the expired contract attached to this flight until landing. Clearing
+    // it here caused the eventual landing to be discarded as a duplicate, and
+    // made one flight appear both expired and (sometimes) unlogged.
+    this.currentMission = { ...mission, isExpired: true };
+    this.saveData();
+
+    Modal.show({
+      title: "Contract Expired ⏳",
+      content: `
+        <div class="text-center space-y-2 p-2">
+          <p class="font-semibold text-amber-600 dark:text-amber-400">The delivery deadline for ${mission.destinationIcao} was exceeded.</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400">No client payout will be awarded. Continue to a safe landing; the flight will be recorded as expired.</p>
+        </div>
+      `,
+      type: "warning",
+      position: "center",
+      icon: "⏳",
+      overlay: true,
+      buttons: [{ text: "Acknowledge", onClick: () => {}, style: "primary" }],
+    });
+
+    log.warn(`Contract to ${mission.destinationIcao} expired after ${(elapsedFlightMs / 60000).toFixed(1)} simulator minutes.`);
+  }
+
   /**
    * 1 NM Destination Radius Rule:
    * Handles air spawns or manual approach where aircraft stops within 1 NM of destination airport.
@@ -247,9 +381,14 @@ export class CareerModule implements IModule {
       // After 3 seconds sustained on ground at destination
       if (this.destArrivalTimerMs >= 3000) {
         this.destArrivalTimerMs = 0;
+        const mission = this.currentMission;
         const tracking = this.stateMachine?.getTrackingData();
         const durationMs = tracking ? Date.now() - tracking.takeoffTimestamp : 60000;
-        const flownDist = tracking ? tracking.flownDistanceNm : this.currentMission.fixedDistanceNm;
+        const flownDist = Math.max(
+          tracking?.flownDistanceNm || 0,
+          mission.cumulativeFlownNm || 0,
+          tracking ? 0 : mission.fixedDistanceNm
+        );
 
         this.handleLanding({
           airportIcao: dest.icao,
@@ -298,15 +437,34 @@ export class CareerModule implements IModule {
     const geofs = (unsafeWindow as any).geofs;
     const callsign = geofs?.userRecord?.callsign || "Pilot";
 
+    const crashedAt = Date.now();
+    const tracking = this.stateMachine?.getTrackingData();
+    const sessionFlightDurationMs = Math.max(
+      0,
+      crashedAt - (tracking?.takeoffTimestamp ?? activeMission.acceptedAt ?? crashedAt)
+    );
+    const flightDurationMs = Number.isFinite(activeMission.elapsedFlightMs) && (activeMission.elapsedFlightMs || 0) > 0
+      ? activeMission.elapsedFlightMs!
+      : sessionFlightDurationMs;
+    const takeoffTime = crashedAt - flightDurationMs;
+    const cumulativeDistanceNm = Number.isFinite(activeMission.cumulativeFlownNm)
+      ? Math.max(0, activeMission.cumulativeFlownNm!)
+      : 0;
+    const trackedDistanceNm = tracking?.flownDistanceNm;
+    const flownDistanceNm = Math.max(
+      cumulativeDistanceNm,
+      Number.isFinite(trackedDistanceNm) ? Math.max(0, trackedDistanceNm!) : 0
+    );
+
     this.logbook[acKey].unshift({
       aircraftId: this.currentAircraftId,
       aircraftName: this.currentAircraftName,
       departureIcao: activeMission.originIcao,
       arrivalIcao: "CRASHED",
-      takeoffTime: Date.now() - 30000,
-      landingTime: Date.now(),
-      flightDurationHours: "0.1",
-      flownDistanceNm: Math.round((activeMission.cumulativeFlownNm || 0) * 10) / 10,
+      takeoffTime,
+      landingTime: crashedAt,
+      flightDurationHours: (flightDurationMs / 3600000).toFixed(2),
+      flownDistanceNm: Math.round(flownDistanceNm * 10) / 10,
       fixedDistanceNm: activeMission.fixedDistanceNm,
       payloadDescription: TransportEngine.getPayloadDescription(activeMission.payload),
       callsign,
@@ -314,6 +472,10 @@ export class CareerModule implements IModule {
     });
 
     this.currentMission = null;
+    this.fuelStartGal = null;
+    this.lastLla = null;
+    this.destArrivalTimerMs = 0;
+    this.landingHandledForCurrentFlight = true;
     this.saveData();
     Storage.delete("career_current_mission");
 
@@ -339,16 +501,35 @@ export class CareerModule implements IModule {
   }
 
   private handleTakeoff(data: { airportIcao: string; coordinates: [number, number, number]; timestamp: number }): void {
-    const geofs = (unsafeWindow as any).geofs;
-    const anim = geofs?.animation?.values;
-    this.fuelStartGal = anim?.fuelPercentage !== undefined ? anim.fuelPercentage : 100;
+    this.landingHandledForCurrentFlight = false;
+    const currentFuelGal = FuelEngine.currentFuelGal;
+    if (FuelEngine.isActive && Number.isFinite(currentFuelGal)) {
+      if (this.currentMission && Number.isFinite(this.currentMission.fuelStartGal)) {
+        this.fuelStartGal = Math.max(0, this.currentMission.fuelStartGal!);
+      } else {
+        this.fuelStartGal = Math.max(0, currentFuelGal);
+        if (this.currentMission) {
+          this.currentMission.fuelStartGal = this.fuelStartGal;
+          this.saveData();
+        }
+      }
+    } else {
+      this.fuelStartGal = null;
+    }
 
     if (this.currentMission) {
       const payloadDesc = TransportEngine.getPayloadDescription(this.currentMission.payload);
-      Notify.success(
-        `<b>Mission Active!</b><br/>En route to: <b>${this.currentMission.destinationIcao}</b><br/>Payload: ${payloadDesc}`,
-        "Career"
-      );
+      if (this.currentMission.isExpired) {
+        Notify.warning(
+          `Contract expired. No payout is available; continue to a safe landing at ${this.currentMission.destinationIcao}.`,
+          "Career"
+        );
+      } else {
+        Notify.success(
+          `<b>Mission Active!</b><br/>En route to: <b>${this.currentMission.destinationIcao}</b><br/>Payload: ${payloadDesc}`,
+          "Career"
+        );
+      }
       log.info(`Departed ${data.airportIcao} on mission to ${this.currentMission.destinationIcao}`);
     } else {
       Notify.info(`Departed from ${data.airportIcao}. Free flight recorded.`, "Career");
@@ -367,23 +548,58 @@ export class CareerModule implements IModule {
     maxGForce: number;
     touchdownVsfpm: number;
   }): void {
+    if (this.landingHandledForCurrentFlight) {
+      log.debug(`Ignoring duplicate landing signal at ${data.airportIcao}`);
+      return;
+    }
+    this.landingHandledForCurrentFlight = true;
+
     const { airportIcao, flightDurationMs, flownDistanceNm, maxGForce, touchdownVsfpm } = data;
     const rates = MarketEngine.getCurrentRates();
     const geofs = (unsafeWindow as any).geofs;
     const callsign = geofs?.userRecord?.callsign || "Pilot";
 
-    const actualFlownDistanceNm = Math.round(
-      Math.max(flownDistanceNm, this.currentMission?.cumulativeFlownNm || 0) * 10
-    ) / 10;
+    const activeMission = this.currentMission;
+    const safeFlightDurationMs = Number.isFinite(flightDurationMs) ? Math.max(0, flightDurationMs) : 0;
+    const missionDistanceNm = Number.isFinite(activeMission?.cumulativeFlownNm)
+      ? Math.max(0, activeMission!.cumulativeFlownNm!)
+      : 0;
+    const safeFlownDistanceNm = Number.isFinite(flownDistanceNm) ? Math.max(0, flownDistanceNm) : 0;
+    const actualFlownDistanceNm = Math.round(Math.max(safeFlownDistanceNm, missionDistanceNm) * 10) / 10;
+    const accumulatedMissionTimeMs = Number.isFinite(activeMission?.elapsedFlightMs)
+      ? Math.max(0, activeMission!.elapsedFlightMs!)
+      : 0;
+    const missionFlightDurationMs =
+      activeMission && accumulatedMissionTimeMs > 0 ? accumulatedMissionTimeMs : safeFlightDurationMs;
+    const recordedFlightDurationMs = activeMission ? missionFlightDurationMs : safeFlightDurationMs;
+    const isContractExpired = Boolean(
+      activeMission &&
+        (activeMission.isExpired === true ||
+          (Number.isFinite(activeMission.timeLimitMs) &&
+            activeMission.timeLimitMs > 0 &&
+            missionFlightDurationMs >= activeMission.timeLimitMs))
+    );
 
     let settlement: FlightFinancials | undefined = undefined;
     let title = "Flight Summary 🛬";
     let modalType: "success" | "warning" | "error" | "info" = "info";
     let messageHtml = "";
 
-    const flightDurationSec = flightDurationMs / 1000;
+    const flightDurationSec = recordedFlightDurationMs / 1000;
     const estimatedBurnedGal = Math.max(1, flightDurationSec * 0.04);
-    const activeMission = this.currentMission;
+    const observedFuelStartGal = this.fuelStartGal;
+    const observedFuelCurrentGal = FuelEngine.currentFuelGal;
+    const hasObservedFuelBurn =
+      FuelEngine.isActive &&
+      observedFuelStartGal !== null &&
+      Number.isFinite(observedFuelStartGal) &&
+      Number.isFinite(observedFuelCurrentGal);
+    const burnedFuelGal = hasObservedFuelBurn
+      ? Math.max(0, observedFuelStartGal! - observedFuelCurrentGal)
+      : estimatedBurnedGal;
+    const fuelPricePerGal = Number.isFinite(rates.fuelRatePerGal) ? Math.max(0, rates.fuelRatePerGal) : 0;
+    const fuelCost = Math.round(burnedFuelGal * fuelPricePerGal);
+    let flightStatus: FlightLogEntry["status"] = "completed";
 
     if (activeMission) {
       // Check if arrived at intended destination (by ICAO or 1 NM distance)
@@ -396,18 +612,30 @@ export class CareerModule implements IModule {
 
       const isArrivalValid = airportIcao === activeMission.destinationIcao || distToDest <= 1.2;
 
-      if (isArrivalValid) {
+      if (isContractExpired) {
+        flightStatus = "expired";
+        modalType = "warning";
+        title = "Contract Expired / No Payout ⏳";
+        this.balance = Math.max(0, this.balance - fuelCost);
+        messageHtml = `
+          <div class="text-center space-y-2 p-2">
+            <p class="font-semibold text-amber-600 dark:text-amber-400">The delivery deadline for ${activeMission.destinationIcao} was exceeded.</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400">No client payout was awarded. Fuel expenses: -$${fuelCost} (${burnedFuelGal.toFixed(2)} gal).</p>
+            <p class="text-xs font-bold text-gray-700 dark:text-gray-300">Balance: $${this.balance}</p>
+          </div>
+        `;
+      } else if (isArrivalValid) {
         // --- SUCCESSFUL MISSION SETTLEMENT ---
         settlement = FinancialEngine.calculateSettlement(
           activeMission.grossRevenue,
           activeMission.fixedDistanceNm,
           activeMission.ratePerUnitNm,
           activeMission.baseHandlingFee,
-          flightDurationMs,
+          missionFlightDurationMs,
           activeMission.expectedDurationMs,
           maxGForce,
           touchdownVsfpm,
-          estimatedBurnedGal,
+          burnedFuelGal,
           rates.fuelRatePerGal
         );
 
@@ -429,7 +657,7 @@ export class CareerModule implements IModule {
                 </span>
               </div>
               <div class="text-xs text-gray-500 dark:text-gray-400">
-                Flown: ${actualFlownDistanceNm} NM | Time: ${(flightDurationMs / 60000).toFixed(1)}m | Payload: ${pDesc}
+                Flown: ${actualFlownDistanceNm} NM | Time: ${(missionFlightDurationMs / 60000).toFixed(1)}m | Payload: ${pDesc}
               </div>
             </div>
 
@@ -461,13 +689,15 @@ export class CareerModule implements IModule {
         log.info(`Mission to ${activeMission.destinationIcao} complete. Net income: $${settlement.netIncome}`);
       } else {
         // Diverted
+        flightStatus = "diverted";
         modalType = "warning";
         title = "Mission Diverted / Incomplete ⚠️";
+        this.balance = Math.max(0, this.balance - fuelCost);
         messageHtml = `
           <div class="text-center space-y-2 p-2">
             <p class="font-semibold text-amber-600 dark:text-amber-400">Landed at ${airportIcao} instead of ${activeMission.destinationIcao}</p>
             <p class="text-xs text-gray-500 dark:text-gray-400">
-              Contract payload was safely returned. No client payout awarded for diverted delivery.
+              Contract payload was safely returned. No client payout awarded. Fuel expenses: -$${fuelCost} (${burnedFuelGal.toFixed(2)} gal).
             </p>
             <p class="text-xs font-bold text-gray-700 dark:text-gray-300">Balance: $${this.balance}</p>
           </div>
@@ -478,14 +708,17 @@ export class CareerModule implements IModule {
       this.currentMission = null;
       Storage.write("career_current_mission", null);
     } else {
-      // Free Flight
+      // Free flights have no client revenue, but still incur the fuel consumed.
+      this.balance = Math.max(0, this.balance - fuelCost);
       messageHtml = `
         <div class="text-center space-y-2 p-2">
           <p class="font-semibold text-blue-600 dark:text-blue-400">Flight Complete: ${airportIcao}</p>
           <p class="text-xs text-gray-500 dark:text-gray-400">
-            Recorded ${(flightDurationMs / 60000).toFixed(1)} min free flight (${flownDistanceNm} NM).
+            Recorded ${(recordedFlightDurationMs / 60000).toFixed(1)} min free flight (${actualFlownDistanceNm} NM).
           </p>
+          <p class="text-xs text-red-400">Fuel expenses: -$${fuelCost} (${burnedFuelGal.toFixed(2)} gal).</p>
           <p class="text-xs text-gray-400">Accept contracts in Flight Operations to earn revenue!</p>
+          <p class="text-xs font-bold text-gray-700 dark:text-gray-300">Balance: $${this.balance}</p>
         </div>
       `;
     }
@@ -503,18 +736,22 @@ export class CareerModule implements IModule {
         ? activeMission.originIcao
         : (data.departureIcao || (data.departureCoords ? findNearestAirport(data.departureCoords[0], data.departureCoords[1]).icao : "ORIG")),
       arrivalIcao: airportIcao,
-      takeoffTime: Date.now() - flightDurationMs,
+      takeoffTime: Date.now() - recordedFlightDurationMs,
       landingTime: Date.now(),
-      flightDurationHours: (flightDurationMs / 3600000).toFixed(2),
+      flightDurationHours: (recordedFlightDurationMs / 3600000).toFixed(2),
       flownDistanceNm: actualFlownDistanceNm,
-      fixedDistanceNm: settlement?.fixedDistanceNm ?? actualFlownDistanceNm,
+      fixedDistanceNm: activeMission?.fixedDistanceNm ?? actualFlownDistanceNm,
       payloadDescription: activeMission ? TransportEngine.getPayloadDescription(activeMission.payload) : "Free Flight",
       financials: settlement,
+      fuelCost: settlement?.fuelCost ?? fuelCost,
       callsign,
-      status: "completed",
+      status: flightStatus,
     };
 
     this.logbook[acKey].unshift(logEntry);
+    this.fuelStartGal = null;
+    this.lastLla = null;
+    this.destArrivalTimerMs = 0;
     this.saveData();
 
     Modal.show({

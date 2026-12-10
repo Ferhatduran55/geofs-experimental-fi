@@ -17,9 +17,11 @@ export interface AirportInfo {
 }
 
 /**
- * Calculate Great-Circle Haversine distance in Nautical Miles
+ * Calculate an unrounded Great-Circle Haversine distance in Nautical Miles.
+ * Keep this precision for incremental flight tracking, where per-tick distances
+ * are much smaller than the tenth-of-a-mile display precision.
  */
-export function calculateDistanceNm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+export function calculateDistanceNmPrecise(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 3440.065; // Earth radius in NM
   const toRad = (deg: number) => (deg * Math.PI) / 180;
   const dLat = toRad(lat2 - lat1);
@@ -27,8 +29,16 @@ export function calculateDistanceNm(lat1: number, lon1: number, lat2: number, lo
   const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
     Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return Number((R * c).toFixed(1));
+  const clampedA = Math.max(0, Math.min(1, a));
+  const c = 2 * Math.atan2(Math.sqrt(clampedA), Math.sqrt(1 - clampedA));
+  return R * c;
+}
+
+/**
+ * Calculate Great-Circle Haversine distance rounded to the nearest 0.1 NM for display.
+ */
+export function calculateDistanceNm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  return Number(calculateDistanceNmPrecise(lat1, lon1, lat2, lon2).toFixed(1));
 }
 
 export const calculateGreatCircleNm = calculateDistanceNm;

@@ -10,11 +10,13 @@ export interface LaunchOptions {
   aircraftId: string | number;
   originAirport: AirportInfo;
   fuelPercent: number;
-  onSuccess?: () => void;
+  onSuccess?: () => void | Promise<void>;
   onError?: (err: any) => void;
 }
 
 export class SafeFlightLauncher {
+  private static launchInProgress = false;
+
   /**
    * Safely loads aircraft, positions it on runway threshold, engages brakes,
    * refuels and resets Cesium camera so it never freezes or desyncs.
@@ -22,10 +24,23 @@ export class SafeFlightLauncher {
   static async launchFlight(options: LaunchOptions): Promise<boolean> {
     const geofs = (unsafeWindow as any).geofs;
     if (!geofs) {
-      Notify.errorNow("GeoFS engine is not available");
+      const error = new Error("GeoFS engine is not available");
+      options.onError?.(error);
+      Notify.errorNow(error.message);
       return false;
     }
 
+    if (this.launchInProgress) {
+      const error = new Error("Another flight is already being prepared. Please wait for it to finish.");
+      // A second modal may have paused GeoFS while opening. Keep the first
+      // serialized dispatch running, but do not call onError because its UI
+      // callback may pause the simulator again.
+      setGeoFSPaused(geofs, false);
+      Notify.errorNow(error.message);
+      return false;
+    }
+
+    this.launchInProgress = true;
     try {
       const targetAcId = Number(options.aircraftId);
       if (!Number.isFinite(targetAcId) || targetAcId <= 0) {
@@ -164,13 +179,15 @@ export class SafeFlightLauncher {
       setGeoFSPaused(geofs, false);
 
       log.info("Flight successfully launched on runway threshold");
-      options.onSuccess?.();
+      await options.onSuccess?.();
       return true;
     } catch (err) {
       log.error("Failed to safely launch flight:", err);
       options.onError?.(err);
       Notify.errorNow("Failed to start flight: " + String(err));
       return false;
+    } finally {
+      this.launchInProgress = false;
     }
   }
 

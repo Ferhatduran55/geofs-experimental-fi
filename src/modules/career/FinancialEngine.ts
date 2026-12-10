@@ -42,20 +42,24 @@ export class FinancialEngine {
     payload: TransportPayload,
     rates: MarketRates
   ): { grossRevenue: number; ratePerUnitNm: number; baseHandlingFee: number } {
-    const baseHandlingFee = rates.baseContractFee;
+    const baseHandlingFee = Number.isFinite(rates.baseContractFee)
+      ? Math.max(0, rates.baseContractFee)
+      : 0;
+    const distanceNm = Number.isFinite(fixedDistanceNm) ? Math.max(0, fixedDistanceNm) : 0;
+    const payloadAmount = Number.isFinite(payload.amount) ? Math.max(0, payload.amount) : 0;
     let ratePerUnitNm = 0;
-    let distanceRevenue = 0;
 
     if (payload.type === "passenger") {
-      ratePerUnitNm = rates.passengerRatePerNm;
-      // Formula: Pax * Distance * Rate
-      distanceRevenue = payload.amount * fixedDistanceNm * ratePerUnitNm;
+      ratePerUnitNm = Number.isFinite(rates.passengerRatePerNm)
+        ? Math.max(0, rates.passengerRatePerNm)
+        : 0;
     } else {
-      ratePerUnitNm = rates.cargoRatePerNm;
-      // Formula: Cargo Kg * Distance * Rate
-      distanceRevenue = payload.amount * fixedDistanceNm * ratePerUnitNm;
+      ratePerUnitNm = Number.isFinite(rates.cargoRatePerNm)
+        ? Math.max(0, rates.cargoRatePerNm)
+        : 0;
     }
 
+    const distanceRevenue = payloadAmount * distanceNm * ratePerUnitNm;
     const grossRevenue = Math.round(baseHandlingFee + distanceRevenue);
 
     return {
@@ -83,6 +87,20 @@ export class FinancialEngine {
     currentFuelRatePerGal: number,
     additionalFees?: { landingFee?: number; maintenanceFee?: number }
   ): FlightFinancials {
+    const safeNonNegative = (value: number, fallback: number = 0): number =>
+      Number.isFinite(value) ? Math.max(0, value) : fallback;
+
+    const safeGrossRevenue = safeNonNegative(grossContractRevenue);
+    const safeDistanceNm = safeNonNegative(fixedDistanceNm);
+    const safeRatePerUnitNm = safeNonNegative(ratePerUnitNm);
+    const safeHandlingFee = safeNonNegative(baseHandlingFee);
+    const safeFlightDurationMs = safeNonNegative(flightDurationMs);
+    const safeExpectedDurationMs = safeNonNegative(expectedDurationMs);
+    const safeMaxGForce = Number.isFinite(maxGForce) ? maxGForce : 1;
+    const safeTouchdownVsfpm = Number.isFinite(touchdownVsfpm) ? touchdownVsfpm : 0;
+    const safeBurnedFuelGal = safeNonNegative(burnedFuelGal);
+    const safeFuelPrice = safeNonNegative(currentFuelRatePerGal);
+
     // 1. Performance Bonus & Penalties
     let smoothnessBonus = 0;
     let landingPenalty = 0;
@@ -90,62 +108,63 @@ export class FinancialEngine {
 
     // Smooth landing check (Touchdown Vertical Speed)
     // Positive or mild negative VS is smooth (e.g. -50 to -250 fpm)
-    if (touchdownVsfpm > -250) {
-      smoothnessBonus += Math.round(grossContractRevenue * 0.10); // +10% Butter Landing Bonus
-    } else if (touchdownVsfpm < -750) {
-      landingPenalty += Math.round(grossContractRevenue * 0.35); // -35% Crash/Heavy Impact Penalty
-    } else if (touchdownVsfpm < -450) {
-      landingPenalty += Math.round(grossContractRevenue * 0.15); // -15% Hard Landing Penalty
+    if (safeTouchdownVsfpm > -250) {
+      smoothnessBonus += Math.round(safeGrossRevenue * 0.10); // +10% Butter Landing Bonus
+    } else if (safeTouchdownVsfpm < -750) {
+      landingPenalty += Math.round(safeGrossRevenue * 0.35); // -35% Crash/Heavy Impact Penalty
+    } else if (safeTouchdownVsfpm < -450) {
+      landingPenalty += Math.round(safeGrossRevenue * 0.15); // -15% Hard Landing Penalty
     }
 
     // G-Force Penalty
-    if (maxGForce > 3.0) {
-      landingPenalty += Math.round(grossContractRevenue * 0.20); // -20% Passenger Terror / Structural stress
-    } else if (maxGForce > 2.2) {
-      landingPenalty += Math.round(grossContractRevenue * 0.08);
-    } else if (maxGForce <= 1.5) {
-      smoothnessBonus += Math.round(grossContractRevenue * 0.05); // +5% Passenger Comfort
+    if (safeMaxGForce > 3.0) {
+      landingPenalty += Math.round(safeGrossRevenue * 0.20); // -20% Passenger Terror / Structural stress
+    } else if (safeMaxGForce > 2.2) {
+      landingPenalty += Math.round(safeGrossRevenue * 0.08);
+    } else if (safeMaxGForce <= 1.5) {
+      smoothnessBonus += Math.round(safeGrossRevenue * 0.05); // +5% Passenger Comfort
     }
 
     // Timing Bonus (capped at ±10%)
-    if (expectedDurationMs > 0 && flightDurationMs > 0) {
-      const timeDiff = expectedDurationMs - flightDurationMs;
-      const ratio = timeDiff / expectedDurationMs;
-      timingBonus = Math.round(grossContractRevenue * Math.max(-0.10, Math.min(0.10, ratio)));
+    if (safeExpectedDurationMs > 0 && safeFlightDurationMs > 0) {
+      const timeDiff = safeExpectedDurationMs - safeFlightDurationMs;
+      const ratio = timeDiff / safeExpectedDurationMs;
+      timingBonus = Math.round(safeGrossRevenue * Math.max(-0.10, Math.min(0.10, ratio)));
     }
 
     const totalBonusPenalty = smoothnessBonus + timingBonus - landingPenalty;
 
     // 2. Operational Costs (Real expenses incurred)
-    const fuelCost = Math.round(burnedFuelGal * currentFuelRatePerGal);
-    const landingFee = additionalFees?.landingFee ?? 0;
-    const maintenanceFee = additionalFees?.maintenanceFee ?? 0;
+    const fuelCost = Math.round(safeBurnedFuelGal * safeFuelPrice);
+    const landingFee = safeNonNegative(additionalFees?.landingFee ?? 0);
+    const maintenanceFee = safeNonNegative(additionalFees?.maintenanceFee ?? 0);
     const totalExpenses = fuelCost + landingFee + maintenanceFee;
 
     // 3. Final Net Income
-    const netIncome = Math.max(0, grossContractRevenue + totalBonusPenalty - totalExpenses);
+    const netIncome = Math.max(0, safeGrossRevenue + totalBonusPenalty - totalExpenses);
 
     // 4. Performance Rating
     let rating: "S" | "A" | "B" | "C" | "D" = "C";
-    const performanceRatio = (grossContractRevenue + totalBonusPenalty) / grossContractRevenue;
-
-    if (landingPenalty === 0 && performanceRatio >= 1.10) rating = "S";
-    else if (landingPenalty === 0 && performanceRatio >= 1.0) rating = "A";
-    else if (landingPenalty <= grossContractRevenue * 0.15) rating = "B";
-    else if (landingPenalty <= grossContractRevenue * 0.30) rating = "C";
-    else rating = "D";
+    if (safeGrossRevenue > 0) {
+      const performanceRatio = (safeGrossRevenue + totalBonusPenalty) / safeGrossRevenue;
+      if (landingPenalty === 0 && performanceRatio >= 1.10) rating = "S";
+      else if (landingPenalty === 0 && performanceRatio >= 1.0) rating = "A";
+      else if (landingPenalty <= safeGrossRevenue * 0.15) rating = "B";
+      else if (landingPenalty <= safeGrossRevenue * 0.30) rating = "C";
+      else rating = "D";
+    }
 
     return {
-      fixedDistanceNm,
-      baseHandlingFee,
-      ratePerUnitNm,
-      grossContractRevenue,
+      fixedDistanceNm: safeDistanceNm,
+      baseHandlingFee: safeHandlingFee,
+      ratePerUnitNm: safeRatePerUnitNm,
+      grossContractRevenue: safeGrossRevenue,
       smoothnessBonus,
       timingBonus,
       landingPenalty,
       totalBonusPenalty,
-      burnedFuelGal: Number(burnedFuelGal.toFixed(2)),
-      fuelPricePerGal: currentFuelRatePerGal,
+      burnedFuelGal: Number(safeBurnedFuelGal.toFixed(2)),
+      fuelPricePerGal: safeFuelPrice,
       fuelCost,
       landingFee,
       maintenanceFee,

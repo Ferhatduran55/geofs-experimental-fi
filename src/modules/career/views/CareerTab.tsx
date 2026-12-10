@@ -111,6 +111,19 @@ export default async (module: CareerModule) => {
 
   const [activeMission, setActiveMission] = createSignal<TransportMission | null>(module.currentMission);
   const [balance, setBalance] = createSignal(module.balance);
+  const [remainingContractMs, setRemainingContractMs] = createSignal<number>(
+    module.currentMission?.timeLimitMs ?? 0
+  );
+
+  const formatContractTime = (milliseconds: number): string => {
+    const totalSeconds = Math.max(0, Math.ceil(milliseconds / 1000));
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    return hours > 0
+      ? `${hours}h ${String(minutes).padStart(2, "0")}m`
+      : `${minutes}m ${String(seconds).padStart(2, "0")}s`;
+  };
 
   // Live enroute navigation signals
   const [remainingDistNm, setRemainingDistNm] = createSignal<number>(0);
@@ -134,7 +147,13 @@ export default async (module: CareerModule) => {
       }
 
       const msn = module.currentMission;
-      if (!msn) return;
+      if (!msn) {
+        setRemainingContractMs(0);
+        return;
+      }
+      setRemainingContractMs(
+        msn.timeLimitMs > 0 ? Math.max(0, msn.timeLimitMs - (msn.elapsedFlightMs || 0)) : 0
+      );
 
       const geofs = (unsafeWindow as any).geofs;
       const lla = geofs?.aircraft?.instance?.llaLocation;
@@ -284,15 +303,32 @@ export default async (module: CareerModule) => {
               </div>
             </div>
 
+            <Show when={msn().isExpired}>
+              <div class="rounded-lg border border-red-700/50 bg-red-950/40 px-3 py-2 text-xs text-red-200">
+                ⏳ Deadline exceeded — this flight will be recorded as expired with no client payout.
+              </div>
+            </Show>
+            <Show when={!msn().isExpired && msn().timeLimitMs > 0}>
+              <div class="flex items-center justify-between rounded-lg border border-amber-700/40 bg-amber-950/30 px-3 py-2 text-xs">
+                <span class="text-amber-200">⏳ Contract flight-time remaining</span>
+                <b class="font-mono text-amber-300">{formatContractTime(remainingContractMs())}</b>
+              </div>
+            </Show>
+
             {/* Landing Runway & Payout Details */}
             <div class="flex items-center justify-between text-xs pt-1">
               <div class="text-gray-300">
                 <span>🛬 Assigned Runway: </span>
                 <b class="text-emerald-400">{msn().destinationAirport.runwayHeading || "Active Runway"}</b>
               </div>
-              <div class="font-bold text-green-400 text-sm font-mono">
-                +${msn().grossRevenue.toLocaleString()}
-              </div>
+              <Show
+                when={!msn().isExpired}
+                fallback={<div class="font-bold text-red-300 text-xs">NO CLIENT PAYOUT</div>}
+              >
+                <div class="font-bold text-green-400 text-sm font-mono">
+                  +${msn().grossRevenue.toLocaleString()}
+                </div>
+              </Show>
             </div>
 
             <div class="flex justify-between items-center text-xs pt-2 border-t border-gray-800">
@@ -483,14 +519,38 @@ export default async (module: CareerModule) => {
                                       <Show
                                         when={f.financials}
                                         fallback={
-                                          <span class={isCrashed ? "text-red-400 font-semibold" : "text-gray-400"}>
-                                            {isCrashed ? "Mission Terminated" : "Free Flight"}
-                                          </span>
+                                          <div class="flex items-center gap-3">
+                                            <span
+                                              class={
+                                                f.status === "diverted" || f.status === "expired"
+                                                  ? "text-amber-400 font-semibold"
+                                                  : isCrashed
+                                                  ? "text-red-400 font-semibold"
+                                                  : "text-gray-400"
+                                              }
+                                            >
+                                              {f.status === "diverted"
+                                                ? "Contract Diverted"
+                                                : f.status === "expired"
+                                                ? "Contract Expired"
+                                                : isCrashed
+                                                ? "Mission Terminated"
+                                                : "Free Flight"}
+                                            </span>
+                                            <Show when={(f.fuelCost || 0) > 0}>
+                                              <span class="text-red-400">Fuel -${(f.fuelCost || 0).toLocaleString()}</span>
+                                            </Show>
+                                          </div>
                                         }
                                       >
-                                        <span class="font-bold text-green-400">
-                                          Rating {f.financials!.rating} (+${f.financials!.netIncome.toLocaleString()})
-                                        </span>
+                                        <div class="flex items-center gap-3">
+                                          <Show when={(f.fuelCost || 0) > 0}>
+                                            <span class="text-red-400">Fuel -${(f.fuelCost || 0).toLocaleString()}</span>
+                                          </Show>
+                                          <span class="font-bold text-green-400">
+                                            Rating {f.financials!.rating} (+${f.financials!.netIncome.toLocaleString()})
+                                          </span>
+                                        </div>
                                       </Show>
                                     </div>
                                   </div>
