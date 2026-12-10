@@ -28,6 +28,8 @@ export class Storage {
   private static _cacheEnabled: boolean = true;
   private static _cacheTimeout: number = 5000;
   private static _cacheTimestamps: Map<string, number> = new Map();
+  private static _writeSequences: Map<string, number> = new Map();
+  private static _writeSequence: number = 0;
 
   static get version(): string {
     return this._version;
@@ -63,6 +65,13 @@ export class Storage {
   static clearCache(): void {
     this._cache.clear();
     this._cacheTimestamps.clear();
+    this._writeSequences.clear();
+  }
+
+  private static nextWriteSequence(key: string): number {
+    const sequence = ++this._writeSequence;
+    this._writeSequences.set(key, sequence);
+    return sequence;
   }
 
   private static isCacheValid(key: string): boolean {
@@ -150,18 +159,53 @@ export class Storage {
     try {
       const prefixedKey = this._prefix(key);
       const stringified = this._stringify(value);
-      GM.setValue(prefixedKey, stringified);
+      const sequence = this.nextWriteSequence(key);
+      const pendingWrite = GM.setValue(prefixedKey, stringified);
       this.setCache(key, value);
+      // GM.setValue is asynchronous. Keep the legacy fire-and-forget API safe
+      // for existing callers while preventing rejected writes from becoming
+      // unhandled promise rejections or leaving a false cache entry behind.
+      Promise.resolve(pendingWrite).catch((error) => {
+        log.error(`Failed to write key "${key}":`, error);
+        if (this._writeSequences.get(key) === sequence) {
+          this._cache.delete(key);
+          this._cacheTimestamps.delete(key);
+        }
+      });
     } catch (error) {
       log.error(`Failed to write key "${key}":`, error);
       throw error;
     }
   }
 
+  /** Persist a value and report asynchronous userscript-storage failures. */
+  static async writeAsync(key: string, value: any): Promise<boolean> {
+    let sequence: number | undefined;
+    try {
+      const prefixedKey = this._prefix(key);
+      const stringified = this._stringify(value);
+      sequence = this.nextWriteSequence(key);
+      await GM.setValue(prefixedKey, stringified);
+      if (this._writeSequences.get(key) === sequence) this.setCache(key, value);
+      return true;
+    } catch (error) {
+      log.error(`Failed to write key "${key}":`, error);
+      if (sequence === undefined || this._writeSequences.get(key) === sequence) {
+        this._cache.delete(key);
+        this._cacheTimestamps.delete(key);
+      }
+      return false;
+    }
+  }
+
   static delete(key: string): boolean {
     try {
       const prefixedKey = this._prefix(key);
-      GM.deleteValue(prefixedKey);
+      this.nextWriteSequence(key);
+      const pendingDelete = GM.deleteValue(prefixedKey);
+      Promise.resolve(pendingDelete).catch((error) => {
+        log.error(`Failed to delete key "${key}":`, error);
+      });
       this._cache.delete(key);
       this._cacheTimestamps.delete(key);
       return true;

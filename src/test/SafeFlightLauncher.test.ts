@@ -51,6 +51,67 @@ describe("SafeFlightLauncher failure safety", () => {
     expect(place).not.toHaveBeenCalled();
   });
 
+  it("serializes dispatches without pausing an in-progress launch", async () => {
+    vi.useFakeTimers();
+    let finishPlacement: (() => void) | undefined;
+    const place = vi.fn(
+      () => new Promise<void>((resolve) => {
+        finishPlacement = resolve;
+      })
+    );
+    let isPaused = false;
+    const pause = vi.fn((paused: boolean) => {
+      isPaused = paused;
+    });
+    vi.spyOn(FuelEngine, "refuel").mockImplementation(() => undefined);
+    (globalThis as any).unsafeWindow = {
+      geofs: {
+        pause,
+        aircraft: {
+          instance: {
+            id: 2,
+            llaLocation: [41.2, 28.8, 20],
+            rigidBody: {},
+            object3d: {},
+            place,
+          },
+        },
+      },
+    };
+
+    const options = {
+      aircraftId: 2,
+      originAirport: {
+        icao: "LTFM",
+        name: "Istanbul Airport",
+        lat: 41.2753,
+        lon: 28.7519,
+        elevationFt: 325,
+        heading: 90,
+      },
+      fuelPercent: 75,
+    };
+    const firstLaunch = SafeFlightLauncher.launchFlight(options);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(place).toHaveBeenCalledOnce();
+    expect(isPaused).toBe(false);
+
+    // Opening a second dispatch surface can pause GeoFS after the first has
+    // started; a rejected duplicate must release that pause without invoking
+    // its onError callback.
+    isPaused = true;
+    const onError = vi.fn();
+    const secondLaunch = await SafeFlightLauncher.launchFlight({ ...options, onError });
+    expect(secondLaunch).toBe(false);
+    expect(onError).not.toHaveBeenCalled();
+    expect(isPaused).toBe(false);
+    expect(pause).toHaveBeenCalledTimes(2);
+
+    finishPlacement?.();
+    await expect(firstLaunch).resolves.toBe(true);
+    expect(pause).toHaveBeenCalledTimes(3);
+  });
+
   it("aborts instead of spawning with the previous aircraft after a load timeout", async () => {
     vi.useFakeTimers();
     const oldAircraft = {
