@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * GeoFS Version Fetcher
- * Fetches the current GeoFS simulation version from geo-fs.com
- * 
+ * GeoFS Beta v4 Version Fetcher
+ * Fetches simulator script metadata from beta.geo-fs.com.
+ *
  * Usage:
  *   node scripts/fetch-geofs-version.js
  *   node scripts/fetch-geofs-version.js --output geofs-latest.js
@@ -17,9 +17,11 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Base URL without version parameter - we want to discover the current version
-const GEOFS_BASE_URL = 'https://www.geo-fs.com/geofs.php';
-const GEOFS_HOME_URL = 'https://www.geo-fs.com/';
+// Target the beta v4 simulator explicitly; the live v3.9 URL remains in the
+// userscript metadata for users who still choose to run the legacy version.
+const GEOFS_BASE_URL = 'https://beta.geo-fs.com/geofs.php';
+const GEOFS_HOME_URL = 'https://beta.geo-fs.com/';
+const TARGET_GEOFS_VERSION = '4';
 
 // Patterns to find version information
 const VERSION_PATTERNS = {
@@ -109,17 +111,16 @@ async function getGeoFSVersion() {
   log(`✓ Home page fetched (${homeHtml.length} bytes)`, 'green');
 
   // Try to find version from home page links
-  let geofsVersion = null;
   const versionFromUrl = homeHtml.match(VERSION_PATTERNS.urlParam);
   if (versionFromUrl) {
-    geofsVersion = versionFromUrl[1];
-    log(`✓ Found version from URL: ${geofsVersion}`, 'green');
+    log(`Beta page advertises version ${versionFromUrl[1]}; configured target remains ${TARGET_GEOFS_VERSION}.`, 'yellow');
+  } else {
+    log(`Using configured beta version: ${TARGET_GEOFS_VERSION}`, 'yellow');
   }
 
-  // Now fetch the actual geofs page (with or without version)
-  const geofsUrl = geofsVersion
-    ? `${GEOFS_BASE_URL}?v=${geofsVersion}`
-    : GEOFS_BASE_URL;
+  // Fetch beta v4 explicitly rather than relying on the simulator's default.
+  const geofsVersion = TARGET_GEOFS_VERSION;
+  const geofsUrl = `${GEOFS_BASE_URL}?v=${geofsVersion}`;
 
   logSection('Fetching GeoFS Simulator Page');
   log(`URL: ${geofsUrl}`, 'blue');

@@ -10,6 +10,7 @@ import {
 } from "../AirportDatabase";
 import Notify from "../../../shared/Notify";
 import Input from "../../../components/Input";
+import { setGeoFSPaused } from "../../../core/GeoFSRuntime";
 import {
   getAircraftTransportPreset,
   type AircraftTransportPreset,
@@ -126,14 +127,12 @@ export default (props: CustomScenarioModalProps) => {
   };
 
   onMount(() => {
-    const geofs = (unsafeWindow as any).geofs;
-    if (geofs && typeof geofs.pause === "function") geofs.pause(true);
+    setGeoFSPaused((unsafeWindow as any).geofs, true);
     loadData();
   });
 
   onCleanup(() => {
-    const geofs = (unsafeWindow as any).geofs;
-    if (geofs && typeof geofs.pause === "function") geofs.pause(false);
+    setGeoFSPaused((unsafeWindow as any).geofs, false);
   });
 
   const getOriginAirport = (): AirportInfo => {

@@ -41,9 +41,16 @@ const syncStatesWithCore = async () => {
 };
 
 const toggleModule = async (moduleId: string, label: string) => {
-  const enabled = await core.modules.toggle(moduleId);
+  const wasEnabled = core.modules.isEnabled(moduleId);
+  await core.modules.toggle(moduleId);
   await syncStatesWithCore();
-  Notify.successNow(`${label} ${enabled ? "enabled" : "disabled"}`);
+
+  const isEnabled = core.modules.isEnabled(moduleId);
+  if (isEnabled === wasEnabled) {
+    Notify.errorNow(`Could not ${wasEnabled ? "disable" : "enable"} ${label}. Check module diagnostics.`);
+  } else {
+    Notify.successNow(`${label} ${isEnabled ? "enabled" : "disabled"}`);
+  }
   reloadUI();
 };
 

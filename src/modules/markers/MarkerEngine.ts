@@ -12,7 +12,7 @@ export interface MarkerSettings {
   strokeColor: string;
 }
 
-const MARKER_STORAGE_KEYS = {
+export const MARKER_STORAGE_KEYS = {
   selfColor: "marker_self_color",
   otherColor: "marker_other_color",
   strokeColor: "marker_stroke_color",

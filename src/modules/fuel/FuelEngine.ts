@@ -1,5 +1,6 @@
 import Logger from "../../shared/Logger";
 import InstrumentManager from "../../shared/InstrumentManager";
+import { isGeoFSPaused } from "../../core/GeoFSRuntime";
 import Storage from "../../shared/Storage";
 import { getAircraftFuelPreset, type AircraftFuelPreset } from "../../assets/json/AircraftFuelDefs";
 import AircraftSetupStore from "../aircraft-config/AircraftSetupStore";
@@ -226,13 +227,13 @@ export class FuelEngine {
 
       // If user had saved custom multiplier, preserve it (migrating old default 0.6349/0.05 to 1.0)
       if (typeof savedCapacity === "number" && Math.abs(savedCapacity - 0.6349575) > 0.001) {
-        this.capacityMultiplier = savedCapacity;
+        this.capacityMultiplier = Math.max(0.5, Math.min(2.0, savedCapacity));
       } else {
         this.capacityMultiplier = 1.0;
       }
 
       if (typeof savedConsumption === "number" && Math.abs(savedConsumption - 0.05) > 0.001) {
-        this.consumptionMultiplier = savedConsumption;
+        this.consumptionMultiplier = Math.max(0.2, Math.min(3.0, savedConsumption));
       } else {
         this.consumptionMultiplier = 1.0;
       }
@@ -281,13 +282,13 @@ export class FuelEngine {
   }
 
   static setCapacityMultiplier(value: number): void {
-    this.capacityMultiplier = Math.max(0.1, Math.min(2.0, value));
+    this.capacityMultiplier = Math.max(0.5, Math.min(2.0, value));
     this.saveSettings();
     this.recalculateCapacity();
   }
 
   static setConsumptionMultiplier(value: number): void {
-    this.consumptionMultiplier = Math.max(0.001, Math.min(1.0, value));
+    this.consumptionMultiplier = Math.max(0.2, Math.min(3.0, value));
     this.saveSettings();
   }
 
@@ -401,7 +402,7 @@ export class FuelEngine {
     if (!this.isActive) return;
 
     const geofs = (unsafeWindow as any).geofs;
-    if (!geofs || geofs.pause) return;
+    if (!geofs || isGeoFSPaused(geofs)) return;
 
     const aircraft = geofs.aircraft?.instance;
     if (!aircraft || !aircraft.engines || !Array.isArray(aircraft.engines) || aircraft.engines.length === 0) {

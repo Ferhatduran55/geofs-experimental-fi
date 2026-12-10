@@ -6,6 +6,7 @@ import { TransportEngine, type TransportMission } from "../TransportEngine";
 import { calculateDistanceNm, calculateBearingDeg, formatBearingWithCompass, formatAirportDisplay } from "../AirportDatabase";
 import Notify from "../../../shared/Notify";
 import Storage from "../../../shared/Storage";
+import { setGeoFSPaused } from "../../../core/GeoFSRuntime";
 import ScenariosModal from "./ScenariosModal";
 import CustomScenarioModal from "./CustomScenarioModal";
 
@@ -159,32 +160,27 @@ export default async (module: CareerModule) => {
       clearInterval(navTimer);
       navTimer = null;
     }
-    const geofs = (unsafeWindow as any).geofs;
-    if (geofs) geofs.pause = false;
+    setGeoFSPaused((unsafeWindow as any).geofs, false);
   });
 
   const openLogbook = () => {
-    const geofs = (unsafeWindow as any).geofs;
-    if (geofs) geofs.pause = true;
+    setGeoFSPaused((unsafeWindow as any).geofs, true);
     setShowLogbookModal(true);
   };
 
   const closeLogbook = () => {
     setShowLogbookModal(false);
-    const geofs = (unsafeWindow as any).geofs;
-    if (geofs) geofs.pause = false;
+    setGeoFSPaused((unsafeWindow as any).geofs, false);
   };
 
   const openTrends = () => {
-    const geofs = (unsafeWindow as any).geofs;
-    if (geofs) geofs.pause = true;
+    setGeoFSPaused((unsafeWindow as any).geofs, true);
     setShowTrendsModal(true);
   };
 
   const closeTrends = () => {
     setShowTrendsModal(false);
-    const geofs = (unsafeWindow as any).geofs;
-    if (geofs) geofs.pause = false;
+    setGeoFSPaused((unsafeWindow as any).geofs, false);
   };
 
   const handleAbortContract = () => {

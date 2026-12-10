@@ -275,7 +275,7 @@ export class InstrumentManager {
 
   /**
    * Single-Row Responsive Layout Engine:
-   * 
+   *
    * Mathematical & Architecture Design:
    * 1. Collects all active cockpit panel gauges (native gauges + active custom gauges).
    * 2. Sequentially calculates unscaled X center positions using base gauge width (200px)

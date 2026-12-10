@@ -188,10 +188,12 @@ export class ModuleRunner implements IModuleRunner {
   async toggle(id: string): Promise<boolean> {
     if (this.isEnabled(id)) {
       await this.disable(id);
-      return false;
     } else {
       await this.enable(id);
-      return true;
     }
+
+    // Report the actual resulting state; enable/disable may fail and leave the
+    // module unchanged.
+    return this.isEnabled(id);
   }
 }

@@ -43,7 +43,7 @@ export class Logger {
     const timeStr = now.toTimeString().split(" ")[0] + "." + String(now.getMilliseconds()).padStart(3, "0");
     const message = args
       .map((a) => {
-        if (a instanceof Error) return `${a.message} \n${a.stack || ""}`;
+        if (a instanceof Error) return `${a.message}\n${a.stack || ""}`;
         if (typeof a === "object" && a !== null) {
           try {
             return JSON.stringify(a);

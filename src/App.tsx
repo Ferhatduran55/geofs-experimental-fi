@@ -6,12 +6,63 @@ import Storage from "./shared/Storage";
 import Logger from "./shared/Logger";
 import Notify from "./shared/Notify";
 import { Container, Button } from "./layouts/Assistant";
+import getAssistantMountPoints from "./assets/json/UserInterface";
 import Toaster from "./components/Toaster";
 import { ModalUI } from "./components/Modal";
 import { core } from "./core/CoreEngine";
 import { registerBuiltinModules } from "./modules";
 
 const log = Logger.create("App");
+
+const waitForGeoFSReady = (timeoutMs = 60_000): Promise<void> =>
+  new Promise((resolve, reject) => {
+    let settled = false;
+    let pollTimer: number | null = null;
+    let timeoutTimer: number | null = null;
+
+    const finish = (error?: Error) => {
+      if (settled) return;
+      settled = true;
+      if (pollTimer !== null) window.clearInterval(pollTimer);
+      if (timeoutTimer !== null) window.clearTimeout(timeoutTimer);
+      if (error) reject(error);
+      else resolve();
+    };
+
+    const checkState = () => {
+      const geofs = (unsafeWindow as any).geofs;
+      if (geofs?.isReady || geofs?.aircraft?.instance) finish();
+    };
+
+    pollTimer = window.setInterval(checkState, 200);
+    timeoutTimer = window.setTimeout(() => {
+      finish(new Error("GeoFS did not signal readiness within 60 seconds."));
+    }, timeoutMs);
+
+    const registerReadyCallback = (unsafeWindow as any).executeOnEventDone;
+    if (typeof registerReadyCallback === "function") {
+      try {
+        registerReadyCallback("geofsStarted", () => finish());
+      } catch (error) {
+        log.warn("Could not subscribe to GeoFS startup event; continuing to poll readiness.", error);
+      }
+    }
+
+    checkState();
+  });
+
+const waitForAssistantMountPoints = async (timeoutMs = 15_000): Promise<void> => {
+  const startedAt = Date.now();
+  while (Date.now() - startedAt < timeoutMs) {
+    const mounts = getAssistantMountPoints();
+    if (mounts.left && mounts.bottom) return;
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 100));
+  }
+
+  throw new Error(
+    "GeoFS Assistant mount points (.geofs-ui-left and .geofs-ui-bottom) were not found."
+  );
+};
 
 const App: Component = () => {
   const [status, setStatus] = createStore({
@@ -22,11 +73,13 @@ const App: Component = () => {
 
   const bootstrapApplication = async (): Promise<void> => {
     try {
+      await waitForGeoFSReady();
+      await waitForAssistantMountPoints();
       log.info("Bootstrapping GeoFS Flight Assistant Core...");
 
       // 1. Expose global namespace
       (unsafeWindow as any).flightAssistant = {
-        version: typeof GM !== "undefined" && GM.info?.script?.version ? GM.info.script.version : "0.8.0",
+        version: typeof GM !== "undefined" && GM.info?.script?.version ? GM.info.script.version : "0.8.1",
         core,
         refs: {},
         instance: { icons: {} },
@@ -56,14 +109,7 @@ const App: Component = () => {
   };
 
   onMount(() => {
-    // Wait for GeoFS to signal readiness
-    if (typeof (unsafeWindow as any).executeOnEventDone === "function") {
-      (unsafeWindow as any).executeOnEventDone("geofsStarted", async () => {
-        await bootstrapApplication();
-      });
-    } else {
-      setTimeout(bootstrapApplication, 2000);
-    }
+    void bootstrapApplication();
   });
 
   return (

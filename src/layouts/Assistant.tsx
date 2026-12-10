@@ -7,7 +7,7 @@ import {
 } from "solid-js";
 import Groups from "../hooks/Groups";
 import Group from "../components/Group";
-import ui from "../assets/json/UserInterface";
+import getAssistantMountPoints from "../assets/json/UserInterface";
 import Logger from "../shared/Logger";
 import { core } from "../core/CoreEngine";
 
@@ -145,5 +145,18 @@ const ButtonComponent = () => {
   );
 };
 
-export const Container = () => render(() => <ContainerComponent />, ui.left);
-export const Button = () => render(() => <ButtonComponent />, ui.bottom);
+export const Container = () => {
+  const mountPoint = getAssistantMountPoints().left;
+  if (!mountPoint) {
+    throw new Error("GeoFS left UI mount point (.geofs-ui-left) was not found.");
+  }
+  return render(() => <ContainerComponent />, mountPoint);
+};
+
+export const Button = () => {
+  const mountPoint = getAssistantMountPoints().bottom;
+  if (!mountPoint) {
+    throw new Error("GeoFS bottom UI mount point (.geofs-ui-bottom) was not found.");
+  }
+  return render(() => <ButtonComponent />, mountPoint);
+};
