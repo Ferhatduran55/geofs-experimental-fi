@@ -61,6 +61,10 @@ export class CareerModule implements IModule {
     return this._isEnabled;
   }
 
+  setCancelMissionOnCrash(enabled: boolean): void {
+    this.cancelOnCrashSetting = enabled;
+  }
+
   async init(core: ICoreEngine): Promise<void> {
     this.core = core;
     (unsafeWindow as any).__efiCareerModule = this;

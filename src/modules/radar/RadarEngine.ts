@@ -31,7 +31,7 @@ export interface RadarSettings {
   blimpOpacity: number;
 }
 
-const STORAGE_KEYS = {
+export const RADAR_STORAGE_KEYS = {
   range: "radar_range",
   showLabels: "radar_show_labels",
   sweepSpeed: "radar_sweep_speed",
@@ -43,6 +43,8 @@ const STORAGE_KEYS = {
   blimpEffect: "radar_blimp_effect",
   blimpOpacity: "radar_blimp_opacity",
 };
+
+const STORAGE_KEYS = RADAR_STORAGE_KEYS;
 
 const DEFAULT_SETTINGS: RadarSettings = {
   range: 50,

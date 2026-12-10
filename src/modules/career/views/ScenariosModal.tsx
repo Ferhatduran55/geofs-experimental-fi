@@ -4,6 +4,7 @@ import SafeFlightLauncher from "../SafeFlightLauncher";
 import { formatAirportDisplay } from "../AirportDatabase";
 import Notify from "../../../shared/Notify";
 import Storage from "../../../shared/Storage";
+import { setGeoFSPaused } from "../../../core/GeoFSRuntime";
 import Input from "../../../components/Input";
 import {
   type AircraftTransportPreset,
@@ -66,16 +67,14 @@ export default (props: ScenariosModalProps) => {
   };
 
   onMount(() => {
-    const geofs = (unsafeWindow as any).geofs;
-    if (geofs && typeof geofs.pause === "function") geofs.pause(true);
+    setGeoFSPaused((unsafeWindow as any).geofs, true);
 
     checkActiveMission();
     loadCurrentPool();
   });
 
   onCleanup(() => {
-    const geofs = (unsafeWindow as any).geofs;
-    if (geofs && typeof geofs.pause === "function") geofs.pause(false);
+    setGeoFSPaused((unsafeWindow as any).geofs, false);
   });
 
   const filteredMissions = () => {

@@ -1,6 +1,7 @@
 import { createSignal, onMount, For, Show } from "solid-js";
 import { Portal } from "solid-js/web";
 import ConfigurationManager, {
+  GLOBAL_PROFILE_SETTING_KEYS,
   type AircraftProfile,
   type GlobalProfile,
   type Profile,
@@ -379,19 +380,34 @@ export default (props: PresetBrowserModalProps) => {
 
                           {/* Key Settings Preview */}
                           <div class="flex flex-wrap gap-1.5 mb-3 text-[10px] font-mono text-gray-400">
-                            <Show when={profile.settings.fuel_multiplier !== undefined}>
+                            <Show when={profile.settings?.[GLOBAL_PROFILE_SETTING_KEYS.fuelCapacityMultiplier] !== undefined}>
                               <span class="px-2 py-0.5 rounded bg-gray-900/60 border border-gray-700/40">
-                                ⛽ Fuel Mult: {profile.settings.fuel_multiplier}x
+                                ⛽ Tank: {profile.settings[GLOBAL_PROFILE_SETTING_KEYS.fuelCapacityMultiplier]}x
                               </span>
                             </Show>
-                            <Show when={profile.settings.radar_range_nm !== undefined}>
+                            <Show
+                              when={
+                                profile.settings?.[GLOBAL_PROFILE_SETTING_KEYS.fuelConsumptionMultiplier] !== undefined ||
+                                profile.settings?.fuel_multiplier !== undefined
+                              }
+                            >
                               <span class="px-2 py-0.5 rounded bg-gray-900/60 border border-gray-700/40">
-                                📡 Radar: {profile.settings.radar_range_nm} NM
+                                🔥 Burn: {profile.settings?.[GLOBAL_PROFILE_SETTING_KEYS.fuelConsumptionMultiplier] ?? profile.settings?.fuel_multiplier}x
                               </span>
                             </Show>
-                            <Show when={profile.settings.cancel_mission_on_crash !== undefined}>
+                            <Show
+                              when={
+                                profile.settings?.[GLOBAL_PROFILE_SETTING_KEYS.radarRange] !== undefined ||
+                                profile.settings?.radar_range_nm !== undefined
+                              }
+                            >
                               <span class="px-2 py-0.5 rounded bg-gray-900/60 border border-gray-700/40">
-                                💥 Crash Abort: {profile.settings.cancel_mission_on_crash ? "Yes" : "No"}
+                                📡 Radar: {profile.settings?.[GLOBAL_PROFILE_SETTING_KEYS.radarRange] ?? profile.settings?.radar_range_nm} NM
+                              </span>
+                            </Show>
+                            <Show when={profile.settings?.[GLOBAL_PROFILE_SETTING_KEYS.cancelMissionOnCrash] !== undefined}>
+                              <span class="px-2 py-0.5 rounded bg-gray-900/60 border border-gray-700/40">
+                                💥 Crash Abort: {profile.settings[GLOBAL_PROFILE_SETTING_KEYS.cancelMissionOnCrash] ? "Yes" : "No"}
                               </span>
                             </Show>
                           </div>

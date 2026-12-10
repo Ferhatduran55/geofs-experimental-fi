@@ -1,5 +1,6 @@
 import Logger from "../../shared/Logger";
 import Notify from "../../shared/Notify";
+import { setGeoFSPaused } from "../../core/GeoFSRuntime";
 import FuelEngine from "../fuel/FuelEngine";
 import type { AirportInfo } from "./AirportDatabase";
 
@@ -27,29 +28,45 @@ export class SafeFlightLauncher {
 
     try {
       const targetAcId = Number(options.aircraftId);
+      if (!Number.isFinite(targetAcId) || targetAcId <= 0) {
+        throw new Error(`Invalid aircraft ID "${options.aircraftId}".`);
+      }
+
       const currentInst = geofs.aircraft?.instance;
       const currentId = Number(currentInst?.id);
 
       log.info(`Launching flight: targetAcId=${targetAcId}, currentId=${currentId}, airport=${options.originAirport.icao}`);
 
       // Ensure GeoFS / Cesium frame loop is unpaused so 3D glTF textures and meshes compile cleanly
-      if (typeof geofs.pause === "function") {
-        geofs.pause(false);
-      }
+      setGeoFSPaused(geofs, false);
 
-      // 1. Change Aircraft if necessary and wait for 3D model & Cesium entity to be ready
-      if (!isNaN(targetAcId) && targetAcId > 0 && currentId !== targetAcId) {
+      // 1. Change Aircraft if necessary, then wait for the requested instance
+      // and its 3D model / physics entity to be ready.
+      let loadRequest: unknown;
+      if (currentId !== targetAcId) {
         Notify.infoNow("Loading aircraft model...");
         if (typeof geofs.setAircraft === "function") {
-          geofs.setAircraft(targetAcId);
+          loadRequest = geofs.setAircraft(targetAcId);
         } else if (typeof geofs.aircraft?.loadAircraft === "function") {
-          geofs.aircraft.loadAircraft(targetAcId);
+          loadRequest = geofs.aircraft.loadAircraft(targetAcId);
         } else if (typeof currentInst?.change === "function") {
-          currentInst.change(targetAcId);
+          loadRequest = currentInst.change(targetAcId);
+        } else {
+          throw new Error("This GeoFS build does not expose a supported aircraft loader.");
         }
 
-        // Wait until new aircraft instance is ready
-        await this.waitForAircraftReady(targetAcId, 15000);
+        if (loadRequest === false) {
+          throw new Error(`GeoFS rejected aircraft ${targetAcId}.`);
+        }
+      }
+
+      // Check readiness even when the requested aircraft was already selected.
+      // Some GeoFS builds return a loader promise that never settles even after
+      // the model is ready, so readiness and promise rejection are observed in
+      // parallel under one bounded timeout.
+      const aircraftReady = await this.waitForAircraftReady(targetAcId, 15000, loadRequest);
+      if (!aircraftReady) {
+        throw new Error(`Aircraft ${targetAcId} did not finish loading in time.`);
       }
 
       // 2. Refuel Aircraft
@@ -79,67 +96,72 @@ export class SafeFlightLauncher {
       await new Promise((r) => setTimeout(r, 200));
 
       const newInst = geofs.aircraft?.instance;
-      if (newInst) {
-        // Pass orientation as Euler vector [heading, 0, 0] to avoid NaN pitch/roll matrix issues
-        const orientationVec: [number, number, number] = [heading, 0, 0];
-        if (typeof newInst.place === "function") {
-          newInst.place(placeCoord, orientationVec);
-        } else if (typeof geofs.flyTo === "function") {
-          geofs.flyTo([placeCoord[0], placeCoord[1], placeCoord[2], heading]);
-        }
+      if (!newInst) {
+        throw new Error("GeoFS has no active aircraft after the load step.");
+      }
+      if (Number(newInst.id) !== targetAcId) {
+        throw new Error(`GeoFS loaded aircraft ${newInst.id}, expected ${targetAcId}.`);
+      }
 
-        // Re-hook Cesium camera target and reset camera orientation
-        if (geofs.camera) {
-          try {
-            if (typeof geofs.camera.setTarget === "function") {
-              geofs.camera.setTarget(newInst);
-            }
-            if (typeof geofs.camera.setCurrentView === "function") {
-              geofs.camera.setCurrentView(0);
-            }
-            if (typeof geofs.camera.reset === "function") {
-              geofs.camera.reset();
-            }
-            if (typeof geofs.camera.update === "function") {
-              geofs.camera.update(0);
-            }
-          } catch (camErr) {
-            log.warn("Camera reset warning:", camErr);
+      // Pass orientation as Euler vector [heading, 0, 0] to avoid NaN pitch/roll matrix issues.
+      const orientationVec: [number, number, number] = [heading, 0, 0];
+      if (typeof newInst.place === "function") {
+        await Promise.resolve(newInst.place(placeCoord, orientationVec));
+      } else if (typeof geofs.flyTo === "function") {
+        await Promise.resolve(geofs.flyTo([placeCoord[0], placeCoord[1], placeCoord[2], heading]));
+      } else {
+        throw new Error("This GeoFS build does not expose a supported aircraft positioning method.");
+      }
+
+      // Re-hook Cesium camera target and reset camera orientation.
+      if (geofs.camera) {
+        try {
+          if (typeof geofs.camera.setTarget === "function") {
+            geofs.camera.setTarget(newInst);
           }
-        }
-
-        // Request Cesium scene render to prevent black screen
-        if (geofs.api?.viewer?.scene?.requestRender) {
-          try {
-            geofs.api.viewer.scene.requestRender();
-          } catch (_) {}
-        }
-
-        // Engage parking brakes and zero throttle
-        const controls = (unsafeWindow as any).controls || newInst.controls;
-        if (controls) {
-          controls.throttle = 0;
-          controls.brakes = 1;
-          controls.parkingBrakes = 1;
-          controls.airbrakes = 0;
-          controls.pitch = 0;
-          controls.roll = 0;
-          controls.yaw = 0;
-        }
-
-        // Zero linear velocity
-        if (newInst.rigidBody && typeof newInst.rigidBody.setLinearVelocity === "function") {
-          const Cesium = (unsafeWindow as any).Cesium;
-          if (Cesium?.Cartesian3) {
-            newInst.rigidBody.setLinearVelocity(new Cesium.Cartesian3(0, 0, 0));
+          if (typeof geofs.camera.setCurrentView === "function") {
+            geofs.camera.setCurrentView(0);
           }
+          if (typeof geofs.camera.reset === "function") {
+            geofs.camera.reset();
+          }
+          if (typeof geofs.camera.update === "function") {
+            geofs.camera.update(0);
+          }
+        } catch (camErr) {
+          log.warn("Camera reset warning:", camErr);
+        }
+      }
+
+      // Request Cesium scene render to prevent black screen.
+      if (geofs.api?.viewer?.scene?.requestRender) {
+        try {
+          geofs.api.viewer.scene.requestRender();
+        } catch (_) {}
+      }
+
+      // Engage parking brakes and zero throttle.
+      const controls = (unsafeWindow as any).controls || newInst.controls;
+      if (controls) {
+        controls.throttle = 0;
+        controls.brakes = 1;
+        controls.parkingBrakes = 1;
+        controls.airbrakes = 0;
+        controls.pitch = 0;
+        controls.roll = 0;
+        controls.yaw = 0;
+      }
+
+      // Zero linear velocity.
+      if (newInst.rigidBody && typeof newInst.rigidBody.setLinearVelocity === "function") {
+        const Cesium = (unsafeWindow as any).Cesium;
+        if (Cesium?.Cartesian3) {
+          newInst.rigidBody.setLinearVelocity(new Cesium.Cartesian3(0, 0, 0));
         }
       }
 
       // 4. Resume Game
-      if (typeof geofs.pause === "function") {
-        geofs.pause(false);
-      }
+      setGeoFSPaused(geofs, false);
 
       log.info("Flight successfully launched on runway threshold");
       options.onSuccess?.();
@@ -152,39 +174,74 @@ export class SafeFlightLauncher {
     }
   }
 
-  private static waitForAircraftReady(targetId: number, timeoutMs: number): Promise<void> {
-    return new Promise((resolve) => {
+  private static waitForAircraftReady(
+    targetId: number,
+    timeoutMs: number,
+    loadRequest?: unknown
+  ): Promise<boolean> {
+    return new Promise((resolve, reject) => {
       const startTime = Date.now();
-      const checkInterval = setInterval(() => {
-        const geofs = (unsafeWindow as any).geofs;
-        const inst = geofs?.aircraft?.instance;
+      let settled = false;
+      let checkInterval: number | null = null;
+      let timeoutTimer: number | null = null;
 
-        // Keep Cesium scene rendering while waiting for glTF models to upload
-        if (geofs?.api?.viewer?.scene?.requestRender) {
+      const finish = (ready: boolean, error?: unknown) => {
+        if (settled) return;
+        settled = true;
+        if (checkInterval !== null) window.clearInterval(checkInterval);
+        if (timeoutTimer !== null) window.clearTimeout(timeoutTimer);
+        if (error !== undefined) reject(error);
+        else resolve(ready);
+      };
+
+      const check = () => {
+        const geofs = (unsafeWindow as any).geofs;
+        const instance = geofs?.aircraft?.instance;
+
+        // Keep Cesium rendering while the aircraft model loads.
+        if (typeof geofs?.api?.viewer?.scene?.requestRender === "function") {
           try {
             geofs.api.viewer.scene.requestRender();
           } catch (_) {}
         }
 
-        // Check if new aircraft instance is instantiated and initialized
+        const hasPosition =
+          Array.isArray(instance?.llaLocation) && instance.llaLocation.length >= 3;
+        const hasPhysicsAndModel = Boolean(
+          instance?.rigidBody && (instance.object3d || instance.models)
+        );
+
         if (
-          inst &&
-          Number(inst.id) === targetId &&
-          inst.rigidBody &&
-          inst.llaLocation &&
-          (inst.object3d || inst.models)
+          instance &&
+          Number(instance.id) === targetId &&
+          hasPosition &&
+          hasPhysicsAndModel
         ) {
-          clearInterval(checkInterval);
-          resolve();
+          finish(true);
           return;
         }
 
-        if (Date.now() - startTime > timeoutMs) {
-          log.warn(`Aircraft loading timeout (${timeoutMs}ms), proceeding anyway.`);
-          clearInterval(checkInterval);
-          resolve();
+        if (Date.now() - startTime >= timeoutMs) {
+          log.warn(
+            `Aircraft loading timed out after ${timeoutMs}ms; aborting runway dispatch.`
+          );
+          finish(false);
         }
-      }, 100);
+      };
+
+      if (
+        loadRequest &&
+        typeof (loadRequest as PromiseLike<unknown>).then === "function"
+      ) {
+        Promise.resolve(loadRequest).catch((error) => {
+          log.warn("GeoFS rejected the aircraft load request.", error);
+          finish(false, error);
+        });
+      }
+
+      checkInterval = window.setInterval(check, 100);
+      timeoutTimer = window.setTimeout(() => check(), timeoutMs);
+      check();
     });
   }
 }

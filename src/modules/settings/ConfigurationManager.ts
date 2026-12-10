@@ -2,6 +2,10 @@ import Logger from "../../shared/Logger";
 import Notify from "../../shared/Notify";
 import Storage from "../../shared/Storage";
 import Props from "../../shared/Props";
+import FuelEngine from "../fuel/FuelEngine";
+import { MARKER_STORAGE_KEYS, MarkerEngine } from "../markers/MarkerEngine";
+import { RADAR_STORAGE_KEYS } from "../radar/RadarEngine";
+import RadarEngine from "../radar/RadarEngine";
 import { core } from "../../core/CoreEngine";
 import { reloadUI } from "../../layouts/Assistant";
 
@@ -9,6 +13,46 @@ const log = Logger.create("ConfigurationManager");
 
 const AIRCRAFT_PROFILES_KEY = "addon_aircraft_profiles";
 const GLOBAL_PROFILES_KEY = "addon_global_profiles";
+
+export const GLOBAL_PROFILE_SETTING_KEYS = {
+  fuelCapacityMultiplier: FuelEngine.STORAGE_KEYS.capacityMultiplier,
+  fuelConsumptionMultiplier: FuelEngine.STORAGE_KEYS.consumptionMultiplier,
+  radarRange: RADAR_STORAGE_KEYS.range,
+  radarShowLabels: RADAR_STORAGE_KEYS.showLabels,
+  radarSweepSpeed: RADAR_STORAGE_KEYS.sweepSpeed,
+  radarShowDestination: RADAR_STORAGE_KEYS.showDestination,
+  radarShowAirports: RADAR_STORAGE_KEYS.showAirports,
+  radarShowTerrainMap: RADAR_STORAGE_KEYS.showTerrainMap,
+  radarShowTraffic: RADAR_STORAGE_KEYS.showTraffic,
+  radarAirborneOnly: RADAR_STORAGE_KEYS.airborneTrafficOnly,
+  radarBlimpEffect: RADAR_STORAGE_KEYS.blimpEffect,
+  radarBlimpOpacity: RADAR_STORAGE_KEYS.blimpOpacity,
+  markerSelfColor: MARKER_STORAGE_KEYS.selfColor,
+  markerOtherColor: MARKER_STORAGE_KEYS.otherColor,
+  markerStrokeColor: MARKER_STORAGE_KEYS.strokeColor,
+  cancelMissionOnCrash: "cancel_mission_on_crash",
+  careerLogbookHideCrashes: "career_logbook_hide_crashes",
+} as const;
+
+const GLOBAL_PROFILE_SETTING_DEFAULTS: Record<string, any> = {
+  [GLOBAL_PROFILE_SETTING_KEYS.fuelCapacityMultiplier]: 1,
+  [GLOBAL_PROFILE_SETTING_KEYS.fuelConsumptionMultiplier]: 1,
+  [GLOBAL_PROFILE_SETTING_KEYS.radarRange]: 50,
+  [GLOBAL_PROFILE_SETTING_KEYS.radarShowLabels]: true,
+  [GLOBAL_PROFILE_SETTING_KEYS.radarSweepSpeed]: 4,
+  [GLOBAL_PROFILE_SETTING_KEYS.radarShowDestination]: true,
+  [GLOBAL_PROFILE_SETTING_KEYS.radarShowAirports]: true,
+  [GLOBAL_PROFILE_SETTING_KEYS.radarShowTerrainMap]: true,
+  [GLOBAL_PROFILE_SETTING_KEYS.radarShowTraffic]: true,
+  [GLOBAL_PROFILE_SETTING_KEYS.radarAirborneOnly]: false,
+  [GLOBAL_PROFILE_SETTING_KEYS.radarBlimpEffect]: true,
+  [GLOBAL_PROFILE_SETTING_KEYS.radarBlimpOpacity]: 0.9,
+  [GLOBAL_PROFILE_SETTING_KEYS.markerSelfColor]: "#ffc107",
+  [GLOBAL_PROFILE_SETTING_KEYS.markerOtherColor]: "#3155B1",
+  [GLOBAL_PROFILE_SETTING_KEYS.markerStrokeColor]: "#ffffff",
+  [GLOBAL_PROFILE_SETTING_KEYS.cancelMissionOnCrash]: true,
+  [GLOBAL_PROFILE_SETTING_KEYS.careerLogbookHideCrashes]: false,
+};
 
 export type ProfileType = "aircraft" | "global";
 
@@ -271,15 +315,12 @@ export class ConfigurationManager {
         else disabledList.push(mod.name || mod.id);
       }
 
-      // Capture stored addon settings
-      const settingsData: Record<string, any> = {
-        fuel_multiplier: await Storage.get("fuel_multiplier", 1),
-        fuel_infinite: await Storage.get("fuel_infinite", false),
-        radar_range_nm: await Storage.get("radar_range_nm", 20),
-        radar_show_runways: await Storage.get("radar_show_runways", true),
-        cancel_mission_on_crash: await Storage.get("cancel_mission_on_crash", true),
-        career_logbook_hide_crashes: await Storage.get("career_logbook_hide_crashes", false),
-      };
+      // Snapshot the same storage keys the fuel, radar, marker and career
+      // engines actually read. Older releases used several stale aliases here.
+      const settingsData: Record<string, any> = {};
+      for (const [key, defaultValue] of Object.entries(GLOBAL_PROFILE_SETTING_DEFAULTS)) {
+        settingsData[key] = await Storage.get(key, defaultValue);
+      }
 
       const profile: GlobalProfile = {
         id: `global_profile_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
@@ -312,30 +353,147 @@ export class ConfigurationManager {
 
   static async applyGlobalProfile(profile: GlobalProfile): Promise<boolean> {
     try {
-      // Apply modules
-      for (const [modId, shouldEnable] of Object.entries(profile.modules)) {
-        const current = core.modules.isEnabled(modId);
-        if (current !== shouldEnable) {
-          if (shouldEnable) {
-            await core.modules.enable(modId);
-          } else {
-            await core.modules.disable(modId);
-          }
+      if (
+        !profile ||
+        !profile.modules ||
+        typeof profile.modules !== "object" ||
+        Array.isArray(profile.modules)
+      ) {
+        throw new Error("Global profile is missing its module-state map.");
+      }
+      if (
+        profile.settings !== undefined &&
+        (!profile.settings || typeof profile.settings !== "object" || Array.isArray(profile.settings))
+      ) {
+        throw new Error("Global profile contains an invalid settings map.");
+      }
+
+      // Apply modules first so their engines are ready before settings are set.
+      for (const [moduleId, shouldEnable] of Object.entries(profile.modules)) {
+        if (typeof shouldEnable !== "boolean") continue;
+        if (!core.modules.get(moduleId)) {
+          log.warn(`Skipping unknown module "${moduleId}" in global profile.`);
+          continue;
+        }
+
+        const current = core.modules.isEnabled(moduleId);
+        if (current === shouldEnable) continue;
+
+        const changed = shouldEnable
+          ? await core.modules.enable(moduleId)
+          : await core.modules.disable(moduleId);
+        if (!changed) {
+          throw new Error(`Could not ${shouldEnable ? "enable" : "disable"} module "${moduleId}".`);
         }
       }
 
-      // Apply settings
-      for (const [key, val] of Object.entries(profile.settings)) {
-        await Storage.set(key, val);
-      }
+      await this.applyGlobalSettings(profile.settings || {});
 
-      Notify.successNow(`Applied Global Profile "${profile.name}" (${profile.summary.enabledModules.length} modules active)`);
+      const enabledCount = core.modules
+        .getAll()
+        .filter((module) => core.modules.isEnabled(module.id)).length;
+      Notify.successNow(`Applied Global Profile "${profile.name}" (${enabledCount} modules active)`);
       reloadUI();
       return true;
     } catch (e) {
       log.error("Failed to apply global profile:", e);
       Notify.errorNow("Failed to apply global profile: " + String(e));
       return false;
+    }
+  }
+
+  private static async applyGlobalSettings(settings: Record<string, any>): Promise<void> {
+    const values = { ...settings };
+    const legacyKeys = new Set([
+      "fuel_multiplier",
+      "fuel_infinite",
+      "radar_range_nm",
+      "radar_show_runways",
+    ]);
+
+    // Migrate aliases emitted by earlier builds without overriding newer keys.
+    // The legacy single fuel multiplier controlled burn rate; newer profiles
+    // expose tank capacity and consumption as separate settings.
+    if (values.fuel_multiplier !== undefined) {
+      const legacyFuelMultiplier = Number(values.fuel_multiplier);
+      if (Number.isFinite(legacyFuelMultiplier)) {
+        values[GLOBAL_PROFILE_SETTING_KEYS.fuelConsumptionMultiplier] ??= legacyFuelMultiplier;
+      }
+    }
+    if (values.radar_range_nm !== undefined) {
+      values[GLOBAL_PROFILE_SETTING_KEYS.radarRange] ??= values.radar_range_nm;
+    }
+    if (values.radar_show_runways !== undefined) {
+      values[GLOBAL_PROFILE_SETTING_KEYS.radarShowAirports] ??= values.radar_show_runways;
+    }
+    if (values.fuel_infinite !== undefined) {
+      log.warn("Ignoring legacy fuel_infinite profile setting; unlimited fuel is not supported by the current fuel engine.");
+    }
+
+    const handled = new Set<string>();
+    const applyNumber = (key: string, apply: (value: number) => void) => {
+      const value = values[key];
+      if (typeof value === "number" && Number.isFinite(value)) {
+        apply(value);
+        handled.add(key);
+      }
+    };
+    const applyBoolean = (key: string, apply: (value: boolean) => void) => {
+      const value = values[key];
+      if (typeof value === "boolean") {
+        apply(value);
+        handled.add(key);
+      }
+    };
+    const applyColor = (key: string, apply: (value: string) => void) => {
+      const value = values[key];
+      if (typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)) {
+        apply(value);
+        handled.add(key);
+      }
+    };
+
+    applyNumber(GLOBAL_PROFILE_SETTING_KEYS.fuelCapacityMultiplier, (v) => FuelEngine.setCapacityMultiplier(v));
+    applyNumber(GLOBAL_PROFILE_SETTING_KEYS.fuelConsumptionMultiplier, (v) => FuelEngine.setConsumptionMultiplier(v));
+    applyNumber(GLOBAL_PROFILE_SETTING_KEYS.radarRange, (v) => RadarEngine.setRange(v));
+    applyNumber(GLOBAL_PROFILE_SETTING_KEYS.radarSweepSpeed, (v) => RadarEngine.setSweepSpeed(v));
+    applyNumber(GLOBAL_PROFILE_SETTING_KEYS.radarBlimpOpacity, (v) => RadarEngine.setBlimpOpacity(v));
+    applyBoolean(GLOBAL_PROFILE_SETTING_KEYS.radarShowLabels, (v) => RadarEngine.setShowLabels(v));
+    applyBoolean(GLOBAL_PROFILE_SETTING_KEYS.radarShowDestination, (v) => RadarEngine.setShowDestination(v));
+    applyBoolean(GLOBAL_PROFILE_SETTING_KEYS.radarShowAirports, (v) => RadarEngine.setShowAirports(v));
+    applyBoolean(GLOBAL_PROFILE_SETTING_KEYS.radarShowTerrainMap, (v) => RadarEngine.setShowTerrainMap(v));
+    applyBoolean(GLOBAL_PROFILE_SETTING_KEYS.radarShowTraffic, (v) => RadarEngine.setShowTraffic(v));
+    applyBoolean(GLOBAL_PROFILE_SETTING_KEYS.radarAirborneOnly, (v) => RadarEngine.setAirborneTrafficOnly(v));
+    applyBoolean(GLOBAL_PROFILE_SETTING_KEYS.radarBlimpEffect, (v) => RadarEngine.setBlimpEffect(v));
+    applyColor(GLOBAL_PROFILE_SETTING_KEYS.markerSelfColor, (v) => MarkerEngine.setSelfColor(v));
+    applyColor(GLOBAL_PROFILE_SETTING_KEYS.markerOtherColor, (v) => MarkerEngine.setOtherColor(v));
+    applyColor(GLOBAL_PROFILE_SETTING_KEYS.markerStrokeColor, (v) => MarkerEngine.setStrokeColor(v));
+
+    const crashSetting = values[GLOBAL_PROFILE_SETTING_KEYS.cancelMissionOnCrash];
+    applyBoolean(GLOBAL_PROFILE_SETTING_KEYS.cancelMissionOnCrash, (value) => {
+      (unsafeWindow as any).__efiCareerModule?.setCancelMissionOnCrash?.(value);
+    });
+
+    const hideCrashes = values[GLOBAL_PROFILE_SETTING_KEYS.careerLogbookHideCrashes];
+    if (typeof hideCrashes === "boolean") {
+      await Storage.set(GLOBAL_PROFILE_SETTING_KEYS.careerLogbookHideCrashes, hideCrashes);
+      handled.add(GLOBAL_PROFILE_SETTING_KEYS.careerLogbookHideCrashes);
+    }
+
+    const knownSettingKeys = new Set(Object.keys(GLOBAL_PROFILE_SETTING_DEFAULTS));
+    // Career settings and future keys with no dedicated in-memory engine setter.
+    for (const [key, value] of Object.entries(values)) {
+      if (handled.has(key) || legacyKeys.has(key)) continue;
+      if (knownSettingKeys.has(key)) {
+        log.warn(`Ignoring invalid value for global profile setting "${key}".`);
+        continue;
+      }
+      await Storage.set(key, value);
+    }
+
+    // Ensure the crash setting uses the canonical key even for imported profiles.
+    if (typeof crashSetting === "boolean") {
+      await Storage.set(GLOBAL_PROFILE_SETTING_KEYS.cancelMissionOnCrash, crashSetting);
     }
   }
 
