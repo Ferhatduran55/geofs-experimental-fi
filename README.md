@@ -19,7 +19,7 @@ An experimental userscript that adds an enhanced flight interface and optional s
 
 Versioned builds are attached to the [GitHub Releases](https://github.com/Ferhatduran55/geofs-experimental-fi/releases) page as an alternative download. The userscript's configured update channel remains Greasy Fork.
 
-The userscript metadata currently matches GeoFS 3.9 and GeoFS Beta v4. A match in the metadata is not proof of live compatibility: **Beta v4 has not yet completed the manual release verification checklist**. See [Beta v4 readiness](docs/GEOFS_BETA_V4_READINESS.md) before treating that target as release-ready.
+The userscript metadata currently matches GeoFS 3.9 and GeoFS Beta v4. A match in the metadata is not proof of live compatibility: **Beta v4 has not yet completed manual in-browser verification**. Do not treat that target as release-ready until live checks pass.
 
 ## Development
 
