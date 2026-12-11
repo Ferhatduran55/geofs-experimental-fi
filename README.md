@@ -35,11 +35,9 @@ npm run verify:release
 
 `npm run build` creates a bundled userscript at `dist/index.user.js`. `npm run dev` creates an unminified diagnostic build in the same directory; it is a build command, not a local web server. `dist/` is generated and ignored by Git.
 
-For a fuller release procedure—including versioning, GitHub Actions permissions, branch protection, and the separate Greasy Fork publishing step—see [Release and repository setup](docs/RELEASE.md).
-
 ## Contributing
 
-Contributions are welcome. Start with the [contributing guide](.github/CONTRIBUTING.md). Feature work should normally target `dev`; promotion to `master` is a release-candidate review and should only happen after the CI checks and applicable live GeoFS checks pass.
+Contributions are welcome. See the [contributing guide](.github/CONTRIBUTING.md) for development setup, tests, and contribution conventions.
 
 ## Support and safety
 

@@ -35,7 +35,7 @@ Run these again after any further edits:
 
 Latest validation on 2026-12-10: clean install added 299 packages; **14 test files / 101 tests passed**; type-check, production/userscript build, release metadata verification, script syntax checks, and `git diff --check` passed. The stale Browserslist data was refreshed. The minified single-file userscript is about 541 KB, below the configured 600 KB warning threshold.
 
-The source-level suite covers profile migration/application, fuel slider bounds, module dependencies/toggle failure, pause API variants, adapter cleanup/telemetry, delayed UI mount discovery, dispatch timeout safety, and the Career/Transport/Storage regressions. See [Release and repository setup](RELEASE.md) for the promotion workflow and repository settings.
+The source-level suite covers profile migration/application, fuel slider bounds, module dependencies/toggle failure, pause API variants, adapter cleanup/telemetry, delayed UI mount discovery, dispatch timeout safety, and the Career/Transport/Storage regressions.
 
 ## Remaining beta-v4 verification
 

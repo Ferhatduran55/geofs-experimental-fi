@@ -38,7 +38,7 @@ Thanks for helping improve the project. The userscript interacts with a live sim
 
 ## Release changes
 
-Do not bump a version for ordinary feature work. When maintainers approve a release version, use one of `npm run release:patch`, `npm run release:minor`, or `npm run release:major`. These commands update `package.json` and `package-lock.json`, build the bundle, and sync `release/index.user.js`. Review and commit all version/artifact changes together. See [`docs/RELEASE.md`](../docs/RELEASE.md) for the master/tag/Greasy Fork release steps.
+Do not bump a version for ordinary feature work. When a release version is approved, use one of `npm run release:patch`, `npm run release:minor`, or `npm run release:major`. These commands update `package.json` and `package-lock.json`, build the bundle, and sync `release/index.user.js`; review and commit those changes together.
 
 ## Bug reports and feature requests
 
