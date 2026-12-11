@@ -1,8 +1,12 @@
 import { defineConfig } from "vite";
+import packageJson from "./package.json";
 import solid from "vite-plugin-solid";
 import cssInjectedByJsPlugin from "vite-plugin-css-injected-by-js";
 
 export default defineConfig({
+  define: {
+    __EFI_VERSION__: JSON.stringify(packageJson.version),
+  },
   plugins: [
     solid(),
     cssInjectedByJsPlugin({
@@ -28,17 +32,20 @@ export default defineConfig({
           console.error("vite-plugin-css-injected-by-js", e);
         }
       },
-    })
+    }),
   ],
   build: {
-    // Inline fonts as base64 (up to 100KB)
-    assetsInlineLimit: 100 * 1024,
+    // The userscript is intentionally self-contained; warn only above 600 KiB.
+    chunkSizeWarningLimit: 600,
+    // Inline all assets as base64
+    assetsInlineLimit: 1024 * 1024, // 1MB
     rollupOptions: {
       input: {
         index: "src/index.tsx",
       },
       output: {
         entryFileNames: "[name].js",
+        inlineDynamicImports: true,
       },
     },
   },

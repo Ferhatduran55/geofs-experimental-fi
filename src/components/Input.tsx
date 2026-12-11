@@ -1,6 +1,6 @@
 import { getObjectFromPath, formatLabel } from "../utils/Misc";
-import Notify from "../classes/Notify";
-import Logger from "../classes/Logger";
+import Notify from "../shared/Notify";
+import Logger from "../shared/Logger";
 import { onMount, onCleanup, createSignal } from "solid-js";
 import { Plus, Minus } from "../assets/icons";
 
@@ -8,8 +8,8 @@ const log = Logger.create("Input");
 
 export default (props: InputProps) => {
   // Defaults
-  const notifyMode: InputNotifyMode = props.notifyMode || 'input';
-  const notifyCategory = props.notifyCategory || 'input_changes';
+  const notifyMode: InputNotifyMode = props.notifyMode || "input";
+  const notifyCategory = props.notifyCategory || "input_changes";
   const debounceApply = props.debounceApply ?? 0;
   let inputAttributes: any = {};
   let defaultValue: any;
@@ -22,8 +22,51 @@ export default (props: InputProps) => {
     setCurrentMultiplierIndex((prev) => (prev + 1) % multipliers.length);
   };
 
-  // Debounce/apply state
+  // Stacked Batch Commit State for high performance rapid adjustments
+  let stackTimeout: number | null = null;
   let applyTimeout: number | null = null;
+  let lastCommittedValue: any = null;
+
+  const commitStackedChange = (value: number) => {
+    // 1. Immediately write to in-memory GeoFS resource as a strict number!
+    const strictNumber =
+      props.type === "int" ? Math.round(Number(value)) : Number(value);
+
+    try {
+      const res = resource();
+      if (res && props.name) {
+        (res as any)[props.name] = strictNumber;
+      }
+
+      if (props.onChange && strictNumber !== lastCommittedValue) {
+        props.onChange(strictNumber);
+      }
+    } catch (e) {
+      log.error("Failed to commit physical input write:", e);
+    }
+
+    // 2. Debounce notifications and scheduleApply by 80ms
+    if (stackTimeout) {
+      clearTimeout(stackTimeout);
+      stackTimeout = null;
+    }
+
+    stackTimeout = window.setTimeout(() => {
+      try {
+        if (notifyMode === "input" || notifyMode === "both") {
+          Notify.success(`${props.name} set to ${strictNumber}`, notifyCategory);
+        }
+
+        scheduleApply(strictNumber);
+        lastCommittedValue = strictNumber;
+      } catch (e) {
+        log.error("Failed to commit stacked input change:", e);
+      } finally {
+        stackTimeout = null;
+      }
+    }, 80);
+  };
+
   const scheduleApply = (value: any) => {
     if (!props.onApply) return;
     if (applyTimeout) {
@@ -32,31 +75,44 @@ export default (props: InputProps) => {
     }
     if (debounceApply && debounceApply > 0) {
       applyTimeout = window.setTimeout(() => {
-        try { props.onApply && props.onApply(value); } catch (e) { /* ignore */ }
+        try {
+          props.onApply && props.onApply(value);
+        } catch (e) {
+          /* ignore */
+        }
         applyTimeout = null;
       }, debounceApply);
     } else {
-      try { props.onApply && props.onApply(value); } catch (e) { /* ignore */ }
+      try {
+        props.onApply && props.onApply(value);
+      } catch (e) {
+        /* ignore */
+      }
     }
   };
+
   const flushApply = (value: any) => {
     if (applyTimeout) {
       clearTimeout(applyTimeout);
       applyTimeout = null;
     }
-    try { props.onApply && props.onApply(value); } catch (e) { /* ignore */ }
+    try {
+      props.onApply && props.onApply(value);
+    } catch (e) {
+      /* ignore */
+    }
   };
 
-  const notify = (msg: string, type: string = 'success') => {
+  const notify = (msg: string, type: string = "success") => {
     const category = props.notifyCategory || notifyCategory;
     switch (type) {
-      case 'error':
+      case "error":
         Notify.error(msg, category);
         break;
-      case 'info':
+      case "info":
         Notify.info(msg, category);
         break;
-      case 'warning':
+      case "warning":
         Notify.warning(msg, category);
         break;
       default:
@@ -64,31 +120,36 @@ export default (props: InputProps) => {
     }
   };
 
-  const resetToDefault = () => {
-    if (defaultValue === undefined) return;
+  const resetToDefault = (overrideValue?: any) => {
     if (!reference) return;
     if (!isResourceValid() && props.value === undefined) return;
 
-    const parsedValue = prototypeOfValue() === "number" ? parseFloat(defaultValue) : defaultValue;
+    const targetVal = overrideValue !== undefined ? overrideValue : defaultValue;
+    if (targetVal === undefined) return;
 
-    if (reference) reference.value = parsedValue as any;
+    const parsedValue =
+      prototypeOfValue() === "number"
+        ? (props.type === "int" ? Math.round(Number(targetVal)) : Number(targetVal))
+        : targetVal;
+
+    reference.value = String(parsedValue);
 
     const res = resource();
     if (res && props.name) {
       (res as any)[props.name] = parsedValue;
     }
 
-    // also call onChange/onApply when reset
+    if (prototypeOfValue() === "number") {
+      calculateMax(parsedValue);
+    }
+
     if (props.onChange) props.onChange(parsedValue);
     if (props.onApply) props.onApply(parsedValue);
-
-    if (prototypeOfValue() === "number") calculateMax();
+    scheduleApply(parsedValue);
+    lastCommittedValue = parsedValue;
   };
 
-
-
   try {
-    // Allow either a resource-bound input (name + resource) or a controlled input (value prop)
     if (!props.resource && props.value === undefined && !props.name) {
       throw new Error("Input component requires either a resource/name pair or a value prop.");
     }
@@ -108,7 +169,7 @@ export default (props: InputProps) => {
       return obj;
     }
     return props.resource;
-  }
+  };
 
   const isResourceValid = () => {
     const res = resource();
@@ -126,13 +187,13 @@ export default (props: InputProps) => {
       const res = resource();
       if (!res || !props.name || !(props.name in res)) return {};
 
-      const resourceValue = (res as any)[props.name];
+      const resourceValue = Number((res as any)[props.name]) || 0;
       const isNegative = resourceValue < 0;
 
       return {
-        min: isNegative ? String(resourceValue * 2) : "0",
+        min: props.min !== undefined ? String(props.min) : (isNegative ? String(Math.min(-100000, resourceValue * 10)) : "0"),
         value: resourceValue,
-        max: isNegative ? "-1" : String(resourceValue * 2),
+        max: props.max !== undefined ? String(props.max) : (isNegative ? "0" : String(Math.max(100000, resourceValue * 10))),
         step: props.type == "float" ? "0.1" : "1",
       };
     }
@@ -152,48 +213,63 @@ export default (props: InputProps) => {
     const value = Number(reference.value);
     const min = Number(reference.min);
     const max = Number(reference.max);
-    if (max < 0) {
-      return value >= min && value <= max;
-    }
-    return value > min && value <= max;
+
+    if (isNaN(value)) return false;
+    return value >= min && value <= max;
   };
 
-  const calculateMax = () => {
-    if (!isResourceValid()) return;
+  const calculateMax = (candidateValue?: number) => {
+    if (!reference) return;
+
+    if (props.min !== undefined && props.max !== undefined) {
+      reference.min = String(props.min);
+      reference.max = String(props.max);
+      reference.placeholder = `Between ${reference.min} and ${reference.max}`;
+      return;
+    }
+
+    if (!isResourceValid()) {
+      reference.min = "-999999";
+      reference.max = "999999";
+      return;
+    }
+
     const res = resource();
     if (!res || !props.name || !(props.name in res)) return;
 
-    const currentValue = (res as any)[props.name];
-    const isNegative = currentValue < 0;
+    const resourceValue = Number((res as any)[props.name]) || 0;
+    const testValue = candidateValue !== undefined && !isNaN(candidateValue) ? candidateValue : resourceValue;
 
-    if (isNegative) {
-      const newMin = currentValue * 2 * 100;
-      reference!.min = newMin > -1 ? "-10" : newMin.toString();
-      reference!.max = "-1";
+    if (props.min !== undefined) {
+      reference.min = String(props.min);
     } else {
-      const newMax = currentValue * 2 * 100;
-      reference!.max = newMax < 1 ? "10" : newMax.toString();
-      reference!.min = "0";
+      const minBound = Math.min(0, resourceValue, testValue);
+      reference.min = minBound < 0 ? String(Math.min(-100000, minBound * 10)) : "0";
     }
 
-    reference!.placeholder = `Between ${reference?.min} and ${reference?.max}`;
+    if (props.max !== undefined) {
+      reference.max = String(props.max);
+    } else {
+      const maxBound = Math.max(0, resourceValue, testValue);
+      reference.max = String(Math.max(100000, maxBound * 10));
+    }
+
+    reference.placeholder = `Min ${reference.min}, Max ${reference.max}`;
   };
 
-  const reset = () => {
-    if (!isResourceValid()) return;
-    if (defaultValue === undefined) return notify("No default value set.", "error");
+  const reset = (overrideValue?: any) => {
+    if (!isResourceValid() && props.value === undefined) return;
+    const targetVal = overrideValue !== undefined ? overrideValue : defaultValue;
+    if (targetVal === undefined) return notify("No default value set.", "error");
 
-    const res = resource();
-    if (!res || !props.name) return;
-
-    reference!.value = defaultValue as any;
-    (res as any)[props.name] = reference!.value;
-    notify(`${props.name} reset to ${reference!.value}`, "info");
+    resetToDefault(overrideValue);
+    if (reference) {
+      notify(`${props.name} reset to ${reference.value}`, "info");
+    }
   };
 
-  // Expose ref API after reset is defined
   if (props.ref) {
-    props.ref({ reset: reset, resetToDefault });
+    props.ref({ reset: reset, resetToDefault: resetToDefault, setValue: resetToDefault });
   }
 
   const apply = (event: KeyboardEvent | InputEvent) => {
@@ -224,29 +300,36 @@ export default (props: InputProps) => {
           );
 
           const newValue = currentValue + direction * totalModifier;
-
           reference!.value = newValue.toFixed(decimals);
+
+          if (props.min === undefined || props.max === undefined) {
+            calculateMax(newValue);
+          }
+
           if (!between()) {
             if (!isResourceValid()) return;
             const res = resource();
             if (res && props.name && props.name in res) {
               reference!.value = (res as any)[props.name];
             }
-            return notify(
-              `Value must be between ${reference?.min} and ${reference?.max}`,
-              "error"
-            );
+            return notify(`Value must be between ${reference?.min} and ${reference?.max}`, "error");
           }
 
-          if (!isResourceValid()) return;
-          const res = resource();
-          if (res) {
-            if (props.name) (res as any)[props.name] = reference!.value;
-          }
-          calculateMax();
-          notify(`${props.name} set to ${reference!.value}`, "success");
+          calculateMax(newValue);
+          commitStackedChange(parseFloat(reference!.value));
         }
       } else if (event instanceof InputEvent) {
+        if (!reference) return;
+        const rawText = reference.value.trim();
+        if (rawText === "" || rawText === "-") {
+          return;
+        }
+
+        const numericValue = parseFloat(rawText);
+        if (!isNaN(numericValue) && (props.min === undefined || props.max === undefined)) {
+          calculateMax(numericValue);
+        }
+
         if (!between()) {
           if (!isResourceValid()) return;
           const res = resource();
@@ -256,20 +339,8 @@ export default (props: InputProps) => {
           return notify(`Value must be between ${reference?.min} and ${reference?.max}`, "error");
         }
 
-        if (!isResourceValid()) return;
-        const res = resource();
-        if (res && props.name) {
-          (res as any)[props.name] = parseFloat(reference!.value);
-        }
-        calculateMax();
-
-        // call onChange and schedule onApply
-        const numericValue = parseFloat(reference!.value);
-        props.onChange && props.onChange(numericValue);
-        if (notifyMode === 'input' || notifyMode === 'both') {
-          notify(`${props.name} set to ${reference!.value}`, 'success');
-        }
-        scheduleApply(numericValue);
+        calculateMax(numericValue);
+        commitStackedChange(numericValue);
       }
     }
   };
@@ -289,6 +360,10 @@ export default (props: InputProps) => {
 
     reference.value = newValue.toFixed(decimals);
 
+    if (props.min === undefined || props.max === undefined) {
+      calculateMax(newValue);
+    }
+
     if (!between()) {
       const res = resource();
       if (res && props.name && props.name in res) {
@@ -297,17 +372,8 @@ export default (props: InputProps) => {
       return notify(`Value must be between ${reference.min} and ${reference.max}`, "error");
     }
 
-    const res = resource();
-    if (res && props.name) {
-      const numericValue = parseFloat(reference.value);
-      (res as any)[props.name] = numericValue;
-      props.onChange && props.onChange(numericValue);
-      if (notifyMode === 'input' || notifyMode === 'both') {
-        notify(`${props.name} set to ${reference.value}`, "success");
-      }
-      scheduleApply(numericValue);
-    }
-    calculateMax();
+    calculateMax(newValue);
+    commitStackedChange(parseFloat(reference.value));
   };
 
   const decrement = () => {
@@ -325,6 +391,10 @@ export default (props: InputProps) => {
 
     reference.value = newValue.toFixed(decimals);
 
+    if (props.min === undefined || props.max === undefined) {
+      calculateMax(newValue);
+    }
+
     if (!between()) {
       const res = resource();
       if (res && props.name && props.name in res) {
@@ -333,21 +403,9 @@ export default (props: InputProps) => {
       return notify(`Value must be between ${reference.min} and ${reference.max}`, "error");
     }
 
-    const res = resource();
-    if (res && props.name) {
-      const numericValue = parseFloat(reference.value);
-      (res as any)[props.name] = numericValue;
-      props.onChange && props.onChange(numericValue);
-      if (notifyMode === 'input' || notifyMode === 'both') {
-        notify(`${props.name} set to ${reference.value}`, "success");
-      }
-      scheduleApply(numericValue);
-    }
-    calculateMax();
+    calculateMax(newValue);
+    commitStackedChange(parseFloat(reference.value));
   };
-
-  // (Replaced earlier) - kept for compatibility
-
 
   inputAttributes = values();
   onMount(() => {
@@ -355,28 +413,39 @@ export default (props: InputProps) => {
     setDefaults();
   });
   onCleanup(() => {
-    reset();
+    if (stackTimeout) {
+      clearTimeout(stackTimeout);
+      stackTimeout = null;
+    }
+    if (applyTimeout) {
+      clearTimeout(applyTimeout);
+      applyTimeout = null;
+    }
     reference = undefined;
   });
 
   // Special rendering for color
-  if (props.type === 'color') {
+  if (props.type === "color") {
     const currentVal = () => {
       if (props.value !== undefined) {
-        if (typeof props.value === 'function') {
-          try { return String((props.value as any)()); } catch (e) { return String(props.value as any); }
+        if (typeof props.value === "function") {
+          try {
+            return String((props.value as any)());
+          } catch (e) {
+            return String(props.value as any);
+          }
         }
         return String(props.value as any);
       }
       const res = resource();
       if (res && props.name && props.name in res) return String((res as any)[props.name]);
-      return '#ffffff';
+      return "#ffffff";
     };
 
     return (
       <div class="w-full bg-gray-900 dark:bg-black rounded-md p-3">
         <div class="flex items-center justify-between mb-2">
-          <span class="text-sm text-gray-400">{props.label || formatLabel(String(props.name || ''))}</span>
+          <span class="text-sm text-gray-400">{props.label || formatLabel(String(props.name || ""))}</span>
           <span class="text-sm font-mono text-green-400">{currentVal()}</span>
         </div>
         <input
@@ -386,7 +455,10 @@ export default (props: InputProps) => {
           onInput={(e: InputEvent) => {
             const value = String((e.currentTarget as HTMLInputElement).value);
             props.onChange && props.onChange(value);
-            if (isResourceValid() && props.name) { const res = resource(); if (res) (res as any)[props.name] = value; }
+            if (isResourceValid() && props.name) {
+              const res = resource();
+              if (res) (res as any)[props.name] = value;
+            }
             scheduleApply(value);
           }}
         />
@@ -395,11 +467,15 @@ export default (props: InputProps) => {
   }
 
   // Special rendering for boolean toggle
-  if (props.type === 'boolean') {
+  if (props.type === "boolean") {
     const currentVal = () => {
       if (props.value !== undefined) {
-        if (typeof props.value === 'function') {
-          try { return Boolean((props.value as any)()); } catch (e) { return Boolean(props.value as any); }
+        if (typeof props.value === "function") {
+          try {
+            return Boolean((props.value as any)());
+          } catch (e) {
+            return Boolean(props.value as any);
+          }
         }
         return Boolean(props.value as any);
       }
@@ -411,23 +487,32 @@ export default (props: InputProps) => {
     return (
       <div class="w-full bg-gray-900 dark:bg-black rounded-md p-3 flex items-center justify-between">
         <div>
-          <span class="text-sm text-gray-400">{props.label || formatLabel(String(props.name || ''))}</span>
+          <span class="text-sm text-gray-400">{props.label || formatLabel(String(props.name || ""))}</span>
           {props.comment && <div class="text-xs text-gray-500">{props.comment}</div>}
         </div>
         <div class="relative inline-block w-12 align-middle select-none transition duration-200 ease-in">
           <button
             type="button"
-            class={`relative inline-flex h-6 w-12 flex-shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out ${currentVal() ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'}`}
+            class={`relative inline-flex h-6 w-12 flex-shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out ${
+              currentVal() ? "bg-green-500" : "bg-gray-300 dark:bg-gray-600"
+            }`}
             role="switch"
             aria-checked={currentVal()}
             onclick={() => {
               const newValue = !currentVal();
               props.onChange && props.onChange(newValue);
-              if (isResourceValid() && props.name) { const res = resource(); if (res) (res as any)[props.name] = newValue; }
+              if (isResourceValid() && props.name) {
+                const res = resource();
+                if (res) (res as any)[props.name] = newValue;
+              }
               flushApply(newValue);
             }}
           >
-            <span class={`absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer transition-all duration-200 ${currentVal() ? 'right-0 border-green-500' : 'left-0 border-gray-300 dark:border-gray-600'}`} />
+            <span
+              class={`absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer transition-all duration-200 ${
+                currentVal() ? "right-0 border-green-500" : "left-0 border-gray-300 dark:border-gray-600"
+              }`}
+            />
           </button>
         </div>
       </div>
@@ -435,13 +520,15 @@ export default (props: InputProps) => {
   }
 
   // Special rendering for range (slider)
-  if (props.type === 'range') {
-    // determine current value source
+  if (props.type === "range") {
     const currentVal = () => {
       if (props.value !== undefined) {
-        // Solid signals may pass a getter function as prop.value
         if (typeof props.value === "function") {
-          try { return Number((props.value as any)()); } catch (e) { return Number(props.value as any); }
+          try {
+            return Number((props.value as any)());
+          } catch (e) {
+            return Number(props.value as any);
+          }
         }
         return Number(props.value as any);
       }
@@ -450,12 +537,11 @@ export default (props: InputProps) => {
       return 0;
     };
 
-    // formatter based on step / provided valueFormatter
     const decimals = (() => {
       const s = props.step ?? 1;
-      const n = typeof s === 'number' ? s : parseFloat(String(s));
+      const n = typeof s === "number" ? s : parseFloat(String(s));
       if (!isFinite(n) || n <= 0) return 0;
-      const d = Math.max(0, -(Math.floor(Math.log10(n))));
+      const d = Math.max(0, -Math.floor(Math.log10(n)));
       return d;
     })();
 
@@ -470,9 +556,12 @@ export default (props: InputProps) => {
       <div class="w-full bg-gray-900 dark:bg-black rounded-md p-3">
         <div class="flex items-center justify-between mb-2">
           <div>
-            <span class="text-sm text-gray-400">{props.label || formatLabel(String(props.name || ''))}</span>
+            <span class="text-sm text-gray-400">{props.label || formatLabel(String(props.name || ""))}</span>
           </div>
-          <span class="text-sm font-mono text-green-400">{formatValue(currentVal())}{props.unit ? ` ${props.unit}` : ''}</span>
+          <span class="text-sm font-mono text-green-400">
+            {formatValue(currentVal())}
+            {props.unit ? ` ${props.unit}` : ""}
+          </span>
         </div>
         <input
           type="range"
@@ -481,16 +570,21 @@ export default (props: InputProps) => {
           step={props.step ?? 1}
           value={currentVal()}
           class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer"
+          onKeyDown={(e: KeyboardEvent) => e.stopPropagation()}
+          onKeyUp={(e: KeyboardEvent) => e.stopPropagation()}
+          onKeyPress={(e: KeyboardEvent) => e.stopPropagation()}
           onInput={(e: InputEvent) => {
             const value = Number((e.currentTarget as HTMLInputElement).value);
-            // visual update
             if (props.onChange) props.onChange(value);
             if (isResourceValid() && props.name) {
               const res = resource();
               if (res && props.name) (res as any)[props.name] = value;
             }
-            if (notifyMode === 'input' || notifyMode === 'both') {
-              Notify.success(`${formatValue(value)}${props.unit ? ' ' + props.unit : ''}`, props.notifyCategory || notifyCategory);
+            if (notifyMode === "input" || notifyMode === "both") {
+              Notify.success(
+                `${formatValue(value)}${props.unit ? " " + props.unit : ""}`,
+                props.notifyCategory || notifyCategory
+              );
             }
             scheduleApply(value);
           }}
@@ -504,8 +598,16 @@ export default (props: InputProps) => {
         )}
         {showLimits && (
           <div class="flex justify-between text-xs text-gray-500 dark:text-gray-400 mt-1">
-            <span>{props.min ?? 0}{props.unit ? ` ${props.unit}` : ''}{props.minLabel ? ` • ${props.minLabel}` : ''}</span>
-            <span>{props.max ?? 100}{props.unit ? ` ${props.unit}` : ''}{props.maxLabel ? ` • ${props.maxLabel}` : ''}</span>
+            <span>
+              {props.min ?? 0}
+              {props.unit ? ` ${props.unit}` : ""}
+              {props.minLabel ? ` • ${props.minLabel}` : ""}
+            </span>
+            <span>
+              {props.max ?? 100}
+              {props.unit ? ` ${props.unit}` : ""}
+              {props.maxLabel ? ` • ${props.maxLabel}` : ""}
+            </span>
           </div>
         )}
       </div>
@@ -515,7 +617,7 @@ export default (props: InputProps) => {
   // Default rendering: numeric/text with multiplier controls
   return (
     <div class="w-full bg-gray-900 dark:bg-black rounded-md p-3 flex items-center justify-between">
-      <span class="text-sm text-gray-400">{formatLabel(String(props.name || ''))}</span>
+      <span class="text-sm text-gray-400">{formatLabel(String(props.name || ""))}</span>
       <div class="flex items-center space-x-3">
         <input
           class="font-display text-2xl text-cyan-400 bg-transparent border-none w-28 text-right focus:ring-0 focus:outline-none p-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
@@ -523,7 +625,24 @@ export default (props: InputProps) => {
           {...inputAttributes}
           ref={reference}
           onInput={(e: InputEvent) => apply(e)}
-          onKeyDown={(e: KeyboardEvent) => apply(e)}
+          onKeyDown={(e: KeyboardEvent) => {
+            e.stopPropagation();
+            apply(e);
+          }}
+          onKeyUp={(e: KeyboardEvent) => e.stopPropagation()}
+          onKeyPress={(e: KeyboardEvent) => e.stopPropagation()}
+          onBlur={() => {
+            if (prototypeOfValue() === "number" && reference) {
+              const rawText = reference.value.trim();
+              if (rawText === "" || rawText === "-" || isNaN(parseFloat(rawText))) {
+                const res = resource();
+                if (res && props.name && props.name in res) {
+                  reference.value = (res as any)[props.name];
+                  calculateMax();
+                }
+              }
+            }
+          }}
         />
         <button
           type="button"

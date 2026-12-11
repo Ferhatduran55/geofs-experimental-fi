@@ -1,10 +1,11 @@
 // ==UserScript==
 // @name         Experimental Flight Interface
 // @namespace    https://github.com/Ferhatduran55/geofs-experimental-fi
-// @version      0.8.0
-// @description  Improve your plane with the interface that offers experimental features.
+// @version      0.8.1
+// @description  Experimental fuel, radar, aircraft, marker, career, transport, and market tools for GeoFS.
 // @author       Ferhatduran55
 // @match        https://www.geo-fs.com/geofs.php?v=3.9
+// @match        https://beta.geo-fs.com/geofs.php?v=4
 // @grant        GM_addStyle
 // @grant        GM_setValue
 // @grant        GM_getValue
@@ -12,6 +13,7 @@
 // @grant        GM_listValues
 // @grant        GM_info
 // @grant        unsafeWindow
+// @source       https://github.com/Ferhatduran55/geofs-experimental-fi.git
 // @license      MIT
 // @homepage     https://greasyfork.org/scripts/488227
 // @supportURL   https://greasyfork.org/scripts/488227/feedback
@@ -20,6545 +22,589 @@
 // @run-at       document-end
 // ==/UserScript==
 
-(function() {
-  "use strict";
-  (function injectCodeCustomRunTimeFunction(cssCode, options) {
-    try {
-      if (typeof document != "undefined") {
-        var elementStyle = document.createElement("style");
-        for (const attribute in options.attributes) {
-          elementStyle.setAttribute(
-            attribute,
-            options.attributes[attribute]
-          );
-        }
-        elementStyle.appendChild(document.createTextNode(cssCode));
-        document.head.appendChild(elementStyle);
-      }
-    } catch (e) {
-      console.error("vite-plugin-css-injected-by-js", e);
-    }
-  })('*, ::before, ::after {\n  --tw-border-spacing-x: 0;\n  --tw-border-spacing-y: 0;\n  --tw-translate-x: 0;\n  --tw-translate-y: 0;\n  --tw-rotate: 0;\n  --tw-skew-x: 0;\n  --tw-skew-y: 0;\n  --tw-scale-x: 1;\n  --tw-scale-y: 1;\n  --tw-pan-x:  ;\n  --tw-pan-y:  ;\n  --tw-pinch-zoom:  ;\n  --tw-scroll-snap-strictness: proximity;\n  --tw-gradient-from-position:  ;\n  --tw-gradient-via-position:  ;\n  --tw-gradient-to-position:  ;\n  --tw-ordinal:  ;\n  --tw-slashed-zero:  ;\n  --tw-numeric-figure:  ;\n  --tw-numeric-spacing:  ;\n  --tw-numeric-fraction:  ;\n  --tw-ring-inset:  ;\n  --tw-ring-offset-width: 0px;\n  --tw-ring-offset-color: #fff;\n  --tw-ring-color: rgb(59 130 246 / 0.5);\n  --tw-ring-offset-shadow: 0 0 #0000;\n  --tw-ring-shadow: 0 0 #0000;\n  --tw-shadow: 0 0 #0000;\n  --tw-shadow-colored: 0 0 #0000;\n  --tw-blur:  ;\n  --tw-brightness:  ;\n  --tw-contrast:  ;\n  --tw-grayscale:  ;\n  --tw-hue-rotate:  ;\n  --tw-invert:  ;\n  --tw-saturate:  ;\n  --tw-sepia:  ;\n  --tw-drop-shadow:  ;\n  --tw-backdrop-blur:  ;\n  --tw-backdrop-brightness:  ;\n  --tw-backdrop-contrast:  ;\n  --tw-backdrop-grayscale:  ;\n  --tw-backdrop-hue-rotate:  ;\n  --tw-backdrop-invert:  ;\n  --tw-backdrop-opacity:  ;\n  --tw-backdrop-saturate:  ;\n  --tw-backdrop-sepia:  ;\n  --tw-contain-size:  ;\n  --tw-contain-layout:  ;\n  --tw-contain-paint:  ;\n  --tw-contain-style:  ;\n}\n\n::backdrop {\n  --tw-border-spacing-x: 0;\n  --tw-border-spacing-y: 0;\n  --tw-translate-x: 0;\n  --tw-translate-y: 0;\n  --tw-rotate: 0;\n  --tw-skew-x: 0;\n  --tw-skew-y: 0;\n  --tw-scale-x: 1;\n  --tw-scale-y: 1;\n  --tw-pan-x:  ;\n  --tw-pan-y:  ;\n  --tw-pinch-zoom:  ;\n  --tw-scroll-snap-strictness: proximity;\n  --tw-gradient-from-position:  ;\n  --tw-gradient-via-position:  ;\n  --tw-gradient-to-position:  ;\n  --tw-ordinal:  ;\n  --tw-slashed-zero:  ;\n  --tw-numeric-figure:  ;\n  --tw-numeric-spacing:  ;\n  --tw-numeric-fraction:  ;\n  --tw-ring-inset:  ;\n  --tw-ring-offset-width: 0px;\n  --tw-ring-offset-color: #fff;\n  --tw-ring-color: rgb(59 130 246 / 0.5);\n  --tw-ring-offset-shadow: 0 0 #0000;\n  --tw-ring-shadow: 0 0 #0000;\n  --tw-shadow: 0 0 #0000;\n  --tw-shadow-colored: 0 0 #0000;\n  --tw-blur:  ;\n  --tw-brightness:  ;\n  --tw-contrast:  ;\n  --tw-grayscale:  ;\n  --tw-hue-rotate:  ;\n  --tw-invert:  ;\n  --tw-saturate:  ;\n  --tw-sepia:  ;\n  --tw-drop-shadow:  ;\n  --tw-backdrop-blur:  ;\n  --tw-backdrop-brightness:  ;\n  --tw-backdrop-contrast:  ;\n  --tw-backdrop-grayscale:  ;\n  --tw-backdrop-hue-rotate:  ;\n  --tw-backdrop-invert:  ;\n  --tw-backdrop-opacity:  ;\n  --tw-backdrop-saturate:  ;\n  --tw-backdrop-sepia:  ;\n  --tw-contain-size:  ;\n  --tw-contain-layout:  ;\n  --tw-contain-paint:  ;\n  --tw-contain-style:  ;\n}/*\n! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com\n*//*\n1. Prevent padding and border from affecting element width. (https://github.com/mozdevs/cssremedy/issues/4)\n2. Allow adding a border to an element by just adding a border-width. (https://github.com/tailwindcss/tailwindcss/pull/116)\n*/\n\n*,\n::before,\n::after {\n  box-sizing: border-box; /* 1 */\n  border-width: 0; /* 2 */\n  border-style: solid; /* 2 */\n  border-color: #e5e7eb; /* 2 */\n}\n\n::before,\n::after {\n  --tw-content: \'\';\n}\n\n/*\n1. Use a consistent sensible line-height in all browsers.\n2. Prevent adjustments of font size after orientation changes in iOS.\n3. Use a more readable tab size.\n4. Use the user\'s configured `sans` font-family by default.\n5. Use the user\'s configured `sans` font-feature-settings by default.\n6. Use the user\'s configured `sans` font-variation-settings by default.\n7. Disable tap highlights on iOS\n*/\n\nhtml,\n:host {\n  line-height: 1.5; /* 1 */\n  -webkit-text-size-adjust: 100%; /* 2 */\n  -moz-tab-size: 4; /* 3 */\n  -o-tab-size: 4;\n     tab-size: 4; /* 3 */\n  font-family: Roboto, sans-serif; /* 4 */\n  font-feature-settings: normal; /* 5 */\n  font-variation-settings: normal; /* 6 */\n  -webkit-tap-highlight-color: transparent; /* 7 */\n}\n\n/*\n1. Remove the margin in all browsers.\n2. Inherit line-height from `html` so users can set them as a class directly on the `html` element.\n*/\n\nbody {\n  margin: 0; /* 1 */\n  line-height: inherit; /* 2 */\n}\n\n/*\n1. Add the correct height in Firefox.\n2. Correct the inheritance of border color in Firefox. (https://bugzilla.mozilla.org/show_bug.cgi?id=190655)\n3. Ensure horizontal rules are visible by default.\n*/\n\nhr {\n  height: 0; /* 1 */\n  color: inherit; /* 2 */\n  border-top-width: 1px; /* 3 */\n}\n\n/*\nAdd the correct text decoration in Chrome, Edge, and Safari.\n*/\n\nabbr:where([title]) {\n  -webkit-text-decoration: underline dotted;\n          text-decoration: underline dotted;\n}\n\n/*\nRemove the default font size and weight for headings.\n*/\n\nh1,\nh2,\nh3,\nh4,\nh5,\nh6 {\n  font-size: inherit;\n  font-weight: inherit;\n}\n\n/*\nReset links to optimize for opt-in styling instead of opt-out.\n*/\n\na {\n  color: inherit;\n  text-decoration: inherit;\n}\n\n/*\nAdd the correct font weight in Edge and Safari.\n*/\n\nb,\nstrong {\n  font-weight: bolder;\n}\n\n/*\n1. Use the user\'s configured `mono` font-family by default.\n2. Use the user\'s configured `mono` font-feature-settings by default.\n3. Use the user\'s configured `mono` font-variation-settings by default.\n4. Correct the odd `em` font sizing in all browsers.\n*/\n\ncode,\nkbd,\nsamp,\npre {\n  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; /* 1 */\n  font-feature-settings: normal; /* 2 */\n  font-variation-settings: normal; /* 3 */\n  font-size: 1em; /* 4 */\n}\n\n/*\nAdd the correct font size in all browsers.\n*/\n\nsmall {\n  font-size: 80%;\n}\n\n/*\nPrevent `sub` and `sup` elements from affecting the line height in all browsers.\n*/\n\nsub,\nsup {\n  font-size: 75%;\n  line-height: 0;\n  position: relative;\n  vertical-align: baseline;\n}\n\nsub {\n  bottom: -0.25em;\n}\n\nsup {\n  top: -0.5em;\n}\n\n/*\n1. Remove text indentation from table contents in Chrome and Safari. (https://bugs.chromium.org/p/chromium/issues/detail?id=999088, https://bugs.webkit.org/show_bug.cgi?id=201297)\n2. Correct table border color inheritance in all Chrome and Safari. (https://bugs.chromium.org/p/chromium/issues/detail?id=935729, https://bugs.webkit.org/show_bug.cgi?id=195016)\n3. Remove gaps between table borders by default.\n*/\n\ntable {\n  text-indent: 0; /* 1 */\n  border-color: inherit; /* 2 */\n  border-collapse: collapse; /* 3 */\n}\n\n/*\n1. Change the font styles in all browsers.\n2. Remove the margin in Firefox and Safari.\n3. Remove default padding in all browsers.\n*/\n\nbutton,\ninput,\noptgroup,\nselect,\ntextarea {\n  font-family: inherit; /* 1 */\n  font-feature-settings: inherit; /* 1 */\n  font-variation-settings: inherit; /* 1 */\n  font-size: 100%; /* 1 */\n  font-weight: inherit; /* 1 */\n  line-height: inherit; /* 1 */\n  letter-spacing: inherit; /* 1 */\n  color: inherit; /* 1 */\n  margin: 0; /* 2 */\n  padding: 0; /* 3 */\n}\n\n/*\nRemove the inheritance of text transform in Edge and Firefox.\n*/\n\nbutton,\nselect {\n  text-transform: none;\n}\n\n/*\n1. Correct the inability to style clickable types in iOS and Safari.\n2. Remove default button styles.\n*/\n\nbutton,\ninput:where([type=\'button\']),\ninput:where([type=\'reset\']),\ninput:where([type=\'submit\']) {\n  -webkit-appearance: button; /* 1 */\n  background-color: transparent; /* 2 */\n  background-image: none; /* 2 */\n}\n\n/*\nUse the modern Firefox focus style for all focusable elements.\n*/\n\n:-moz-focusring {\n  outline: auto;\n}\n\n/*\nRemove the additional `:invalid` styles in Firefox. (https://github.com/mozilla/gecko-dev/blob/2f9eacd9d3d995c937b4251a5557d95d494c9be1/layout/style/res/forms.css#L728-L737)\n*/\n\n:-moz-ui-invalid {\n  box-shadow: none;\n}\n\n/*\nAdd the correct vertical alignment in Chrome and Firefox.\n*/\n\nprogress {\n  vertical-align: baseline;\n}\n\n/*\nCorrect the cursor style of increment and decrement buttons in Safari.\n*/\n\n::-webkit-inner-spin-button,\n::-webkit-outer-spin-button {\n  height: auto;\n}\n\n/*\n1. Correct the odd appearance in Chrome and Safari.\n2. Correct the outline style in Safari.\n*/\n\n[type=\'search\'] {\n  -webkit-appearance: textfield; /* 1 */\n  outline-offset: -2px; /* 2 */\n}\n\n/*\nRemove the inner padding in Chrome and Safari on macOS.\n*/\n\n::-webkit-search-decoration {\n  -webkit-appearance: none;\n}\n\n/*\n1. Correct the inability to style clickable types in iOS and Safari.\n2. Change font properties to `inherit` in Safari.\n*/\n\n::-webkit-file-upload-button {\n  -webkit-appearance: button; /* 1 */\n  font: inherit; /* 2 */\n}\n\n/*\nAdd the correct display in Chrome and Safari.\n*/\n\nsummary {\n  display: list-item;\n}\n\n/*\nRemoves the default spacing and border for appropriate elements.\n*/\n\nblockquote,\ndl,\ndd,\nh1,\nh2,\nh3,\nh4,\nh5,\nh6,\nhr,\nfigure,\np,\npre {\n  margin: 0;\n}\n\nfieldset {\n  margin: 0;\n  padding: 0;\n}\n\nlegend {\n  padding: 0;\n}\n\nol,\nul,\nmenu {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n}\n\n/*\nReset default styling for dialogs.\n*/\ndialog {\n  padding: 0;\n}\n\n/*\nPrevent resizing textareas horizontally by default.\n*/\n\ntextarea {\n  resize: vertical;\n}\n\n/*\n1. Reset the default placeholder opacity in Firefox. (https://github.com/tailwindlabs/tailwindcss/issues/3300)\n2. Set the default placeholder color to the user\'s configured gray 400 color.\n*/\n\ninput::-moz-placeholder, textarea::-moz-placeholder {\n  opacity: 1; /* 1 */\n  color: #9ca3af; /* 2 */\n}\n\ninput::placeholder,\ntextarea::placeholder {\n  opacity: 1; /* 1 */\n  color: #9ca3af; /* 2 */\n}\n\n/*\nSet the default cursor for buttons.\n*/\n\nbutton,\n[role="button"] {\n  cursor: pointer;\n}\n\n/*\nMake sure disabled buttons don\'t get the pointer cursor.\n*/\n:disabled {\n  cursor: default;\n}\n\n/*\n1. Make replaced elements `display: block` by default. (https://github.com/mozdevs/cssremedy/issues/14)\n2. Add `vertical-align: middle` to align replaced elements more sensibly by default. (https://github.com/jensimmons/cssremedy/issues/14#issuecomment-634934210)\n   This can trigger a poorly considered lint error in some tools but is included by design.\n*/\n\nimg,\nsvg,\nvideo,\ncanvas,\naudio,\niframe,\nembed,\nobject {\n  display: block; /* 1 */\n  vertical-align: middle; /* 2 */\n}\n\n/*\nConstrain images and videos to the parent width and preserve their intrinsic aspect ratio. (https://github.com/mozdevs/cssremedy/issues/14)\n*/\n\nimg,\nvideo {\n  max-width: 100%;\n  height: auto;\n}\n\n/* Make elements with the HTML hidden attribute stay hidden by default */\n[hidden]:where(:not([hidden="until-found"])) {\n  display: none;\n}\r\n.container {\n  width: 100%;\n}\r\n@media (min-width: 640px) {\n\n  .container {\n    max-width: 640px;\n  }\n}\r\n@media (min-width: 768px) {\n\n  .container {\n    max-width: 768px;\n  }\n}\r\n@media (min-width: 1024px) {\n\n  .container {\n    max-width: 1024px;\n  }\n}\r\n@media (min-width: 1280px) {\n\n  .container {\n    max-width: 1280px;\n  }\n}\r\n@media (min-width: 1536px) {\n\n  .container {\n    max-width: 1536px;\n  }\n}\r\n.visible {\n  visibility: visible;\n}\r\n.static {\n  position: static;\n}\r\n.absolute {\n  position: absolute;\n}\r\n.relative {\n  position: relative;\n}\r\n.left-0 {\n  left: 0px;\n}\r\n.right-0 {\n  right: 0px;\n}\r\n.mb-2 {\n  margin-bottom: 0.5rem;\n}\r\n.mb-3 {\n  margin-bottom: 0.75rem;\n}\r\n.mb-4 {\n  margin-bottom: 1rem;\n}\r\n.ml-1 {\n  margin-left: 0.25rem;\n}\r\n.ml-4 {\n  margin-left: 1rem;\n}\r\n.mr-2 {\n  margin-right: 0.5rem;\n}\r\n.mt-1 {\n  margin-top: 0.25rem;\n}\r\n.mt-2 {\n  margin-top: 0.5rem;\n}\r\n.mt-3 {\n  margin-top: 0.75rem;\n}\r\n.mt-4 {\n  margin-top: 1rem;\n}\r\n.block {\n  display: block;\n}\r\n.inline-block {\n  display: inline-block;\n}\r\n.flex {\n  display: flex;\n}\r\n.inline-flex {\n  display: inline-flex;\n}\r\n.table {\n  display: table;\n}\r\n.grid {\n  display: grid;\n}\r\n.hidden {\n  display: none;\n}\r\n.size-3\\.5 {\n  width: 0.875rem;\n  height: 0.875rem;\n}\r\n.h-2 {\n  height: 0.5rem;\n}\r\n.h-2\\.5 {\n  height: 0.625rem;\n}\r\n.h-4 {\n  height: 1rem;\n}\r\n.h-5 {\n  height: 1.25rem;\n}\r\n.h-6 {\n  height: 1.5rem;\n}\r\n.h-7 {\n  height: 1.75rem;\n}\r\n.h-8 {\n  height: 2rem;\n}\r\n.w-12 {\n  width: 3rem;\n}\r\n.w-28 {\n  width: 7rem;\n}\r\n.w-4 {\n  width: 1rem;\n}\r\n.w-5 {\n  width: 1.25rem;\n}\r\n.w-6 {\n  width: 1.5rem;\n}\r\n.w-7 {\n  width: 1.75rem;\n}\r\n.w-\\[380px\\] {\n  width: 380px;\n}\r\n.w-full {\n  width: 100%;\n}\r\n.min-w-\\[80px\\] {\n  min-width: 80px;\n}\r\n.max-w-md {\n  max-width: 28rem;\n}\r\n.flex-1 {\n  flex: 1 1 0%;\n}\r\n.flex-shrink-0 {\n  flex-shrink: 0;\n}\r\n.transform {\n  transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));\n}\r\n.cursor-pointer {\n  cursor: pointer;\n}\r\n.select-none {\n  -webkit-user-select: none;\n     -moz-user-select: none;\n          user-select: none;\n}\r\n.list-none {\n  list-style-type: none;\n}\r\n.appearance-none {\n  -webkit-appearance: none;\n     -moz-appearance: none;\n          appearance: none;\n}\r\n.grid-cols-2 {\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n}\r\n.grid-cols-4 {\n  grid-template-columns: repeat(4, minmax(0, 1fr));\n}\r\n.flex-col {\n  flex-direction: column;\n}\r\n.flex-wrap {\n  flex-wrap: wrap;\n}\r\n.items-center {\n  align-items: center;\n}\r\n.justify-center {\n  justify-content: center;\n}\r\n.justify-between {\n  justify-content: space-between;\n}\r\n.gap-1 {\n  gap: 0.25rem;\n}\r\n.gap-2 {\n  gap: 0.5rem;\n}\r\n.gap-3 {\n  gap: 0.75rem;\n}\r\n.gap-4 {\n  gap: 1rem;\n}\r\n.space-x-1 > :not([hidden]) ~ :not([hidden]) {\n  --tw-space-x-reverse: 0;\n  margin-right: calc(0.25rem * var(--tw-space-x-reverse));\n  margin-left: calc(0.25rem * calc(1 - var(--tw-space-x-reverse)));\n}\r\n.space-x-3 > :not([hidden]) ~ :not([hidden]) {\n  --tw-space-x-reverse: 0;\n  margin-right: calc(0.75rem * var(--tw-space-x-reverse));\n  margin-left: calc(0.75rem * calc(1 - var(--tw-space-x-reverse)));\n}\r\n.space-y-1 > :not([hidden]) ~ :not([hidden]) {\n  --tw-space-y-reverse: 0;\n  margin-top: calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));\n  margin-bottom: calc(0.25rem * var(--tw-space-y-reverse));\n}\r\n.space-y-2 > :not([hidden]) ~ :not([hidden]) {\n  --tw-space-y-reverse: 0;\n  margin-top: calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));\n  margin-bottom: calc(0.5rem * var(--tw-space-y-reverse));\n}\r\n.space-y-3 > :not([hidden]) ~ :not([hidden]) {\n  --tw-space-y-reverse: 0;\n  margin-top: calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));\n  margin-bottom: calc(0.75rem * var(--tw-space-y-reverse));\n}\r\n.space-y-4 > :not([hidden]) ~ :not([hidden]) {\n  --tw-space-y-reverse: 0;\n  margin-top: calc(1rem * calc(1 - var(--tw-space-y-reverse)));\n  margin-bottom: calc(1rem * var(--tw-space-y-reverse));\n}\r\n.space-y-6 > :not([hidden]) ~ :not([hidden]) {\n  --tw-space-y-reverse: 0;\n  margin-top: calc(1.5rem * calc(1 - var(--tw-space-y-reverse)));\n  margin-bottom: calc(1.5rem * var(--tw-space-y-reverse));\n}\r\n.overflow-y-auto {\n  overflow-y: auto;\n}\r\n.rounded {\n  border-radius: 0.25rem;\n}\r\n.rounded-full {\n  border-radius: 9999px;\n}\r\n.rounded-lg {\n  border-radius: 0.5rem;\n}\r\n.rounded-md {\n  border-radius: 0.375rem;\n}\r\n.border {\n  border-width: 1px;\n}\r\n.border-0 {\n  border-width: 0px;\n}\r\n.border-2 {\n  border-width: 2px;\n}\r\n.border-4 {\n  border-width: 4px;\n}\r\n.border-none {\n  border-style: none;\n}\r\n.border-amber-300\\/50 {\n  border-color: rgb(252 211 77 / 0.5);\n}\r\n.border-blue-300\\/50 {\n  border-color: rgb(147 197 253 / 0.5);\n}\r\n.border-blue-500 {\n  --tw-border-opacity: 1;\n  border-color: rgb(59 130 246 / var(--tw-border-opacity, 1));\n}\r\n.border-gray-300 {\n  --tw-border-opacity: 1;\n  border-color: rgb(209 213 219 / var(--tw-border-opacity, 1));\n}\r\n.border-gray-500\\/30 {\n  border-color: rgb(107 114 128 / 0.3);\n}\r\n.border-green-300\\/50 {\n  border-color: rgb(134 239 172 / 0.5);\n}\r\n.border-green-500 {\n  --tw-border-opacity: 1;\n  border-color: rgb(34 197 94 / var(--tw-border-opacity, 1));\n}\r\n.border-green-500\\/50 {\n  border-color: rgb(34 197 94 / 0.5);\n}\r\n.border-red-300 {\n  --tw-border-opacity: 1;\n  border-color: rgb(252 165 165 / var(--tw-border-opacity, 1));\n}\r\n.border-red-500\\/50 {\n  border-color: rgb(239 68 68 / 0.5);\n}\r\n.border-yellow-200 {\n  --tw-border-opacity: 1;\n  border-color: rgb(254 240 138 / var(--tw-border-opacity, 1));\n}\r\n.border-yellow-500\\/50 {\n  border-color: rgb(234 179 8 / 0.5);\n}\r\n.bg-amber-100\\/50 {\n  background-color: rgb(254 243 199 / 0.5);\n}\r\n.bg-amber-600 {\n  --tw-bg-opacity: 1;\n  background-color: rgb(217 119 6 / var(--tw-bg-opacity, 1));\n}\r\n.bg-blue-100\\/50 {\n  background-color: rgb(219 234 254 / 0.5);\n}\r\n.bg-blue-200\\/50 {\n  background-color: rgb(191 219 254 / 0.5);\n}\r\n.bg-blue-500 {\n  --tw-bg-opacity: 1;\n  background-color: rgb(59 130 246 / var(--tw-bg-opacity, 1));\n}\r\n.bg-blue-600 {\n  --tw-bg-opacity: 1;\n  background-color: rgb(37 99 235 / var(--tw-bg-opacity, 1));\n}\r\n.bg-emerald-600 {\n  --tw-bg-opacity: 1;\n  background-color: rgb(5 150 105 / var(--tw-bg-opacity, 1));\n}\r\n.bg-gray-200 {\n  --tw-bg-opacity: 1;\n  background-color: rgb(229 231 235 / var(--tw-bg-opacity, 1));\n}\r\n.bg-gray-200\\/80 {\n  background-color: rgb(229 231 235 / 0.8);\n}\r\n.bg-gray-300 {\n  --tw-bg-opacity: 1;\n  background-color: rgb(209 213 219 / var(--tw-bg-opacity, 1));\n}\r\n.bg-gray-300\\/50 {\n  background-color: rgb(209 213 219 / 0.5);\n}\r\n.bg-gray-400\\/50 {\n  background-color: rgb(156 163 175 / 0.5);\n}\r\n.bg-gray-600 {\n  --tw-bg-opacity: 1;\n  background-color: rgb(75 85 99 / var(--tw-bg-opacity, 1));\n}\r\n.bg-gray-700 {\n  --tw-bg-opacity: 1;\n  background-color: rgb(55 65 81 / var(--tw-bg-opacity, 1));\n}\r\n.bg-gray-800 {\n  --tw-bg-opacity: 1;\n  background-color: rgb(31 41 55 / var(--tw-bg-opacity, 1));\n}\r\n.bg-gray-800\\/50 {\n  background-color: rgb(31 41 55 / 0.5);\n}\r\n.bg-gray-900 {\n  --tw-bg-opacity: 1;\n  background-color: rgb(17 24 39 / var(--tw-bg-opacity, 1));\n}\r\n.bg-gray-900\\/70 {\n  background-color: rgb(17 24 39 / 0.7);\n}\r\n.bg-green-100\\/50 {\n  background-color: rgb(220 252 231 / 0.5);\n}\r\n.bg-green-500 {\n  --tw-bg-opacity: 1;\n  background-color: rgb(34 197 94 / var(--tw-bg-opacity, 1));\n}\r\n.bg-green-600 {\n  --tw-bg-opacity: 1;\n  background-color: rgb(22 163 74 / var(--tw-bg-opacity, 1));\n}\r\n.bg-green-900\\/30 {\n  background-color: rgb(20 83 45 / 0.3);\n}\r\n.bg-orange-500 {\n  --tw-bg-opacity: 1;\n  background-color: rgb(249 115 22 / var(--tw-bg-opacity, 1));\n}\r\n.bg-orange-600 {\n  --tw-bg-opacity: 1;\n  background-color: rgb(234 88 12 / var(--tw-bg-opacity, 1));\n}\r\n.bg-red-50 {\n  --tw-bg-opacity: 1;\n  background-color: rgb(254 242 242 / var(--tw-bg-opacity, 1));\n}\r\n.bg-red-500 {\n  --tw-bg-opacity: 1;\n  background-color: rgb(239 68 68 / var(--tw-bg-opacity, 1));\n}\r\n.bg-red-600 {\n  --tw-bg-opacity: 1;\n  background-color: rgb(220 38 38 / var(--tw-bg-opacity, 1));\n}\r\n.bg-red-900\\/30 {\n  background-color: rgb(127 29 29 / 0.3);\n}\r\n.bg-transparent {\n  background-color: transparent;\n}\r\n.bg-white {\n  --tw-bg-opacity: 1;\n  background-color: rgb(255 255 255 / var(--tw-bg-opacity, 1));\n}\r\n.bg-yellow-50 {\n  --tw-bg-opacity: 1;\n  background-color: rgb(254 252 232 / var(--tw-bg-opacity, 1));\n}\r\n.bg-yellow-500 {\n  --tw-bg-opacity: 1;\n  background-color: rgb(234 179 8 / var(--tw-bg-opacity, 1));\n}\r\n.bg-yellow-600 {\n  --tw-bg-opacity: 1;\n  background-color: rgb(202 138 4 / var(--tw-bg-opacity, 1));\n}\r\n.bg-yellow-900\\/30 {\n  background-color: rgb(113 63 18 / 0.3);\n}\r\n.p-0 {\n  padding: 0px;\n}\r\n.p-1 {\n  padding: 0.25rem;\n}\r\n.p-3 {\n  padding: 0.75rem;\n}\r\n.p-4 {\n  padding: 1rem;\n}\r\n.p-6 {\n  padding: 1.5rem;\n}\r\n.px-1 {\n  padding-left: 0.25rem;\n  padding-right: 0.25rem;\n}\r\n.px-2 {\n  padding-left: 0.5rem;\n  padding-right: 0.5rem;\n}\r\n.px-3 {\n  padding-left: 0.75rem;\n  padding-right: 0.75rem;\n}\r\n.px-4 {\n  padding-left: 1rem;\n  padding-right: 1rem;\n}\r\n.py-0\\.5 {\n  padding-top: 0.125rem;\n  padding-bottom: 0.125rem;\n}\r\n.py-2 {\n  padding-top: 0.5rem;\n  padding-bottom: 0.5rem;\n}\r\n.pb-4 {\n  padding-bottom: 1rem;\n}\r\n.pl-2 {\n  padding-left: 0.5rem;\n}\r\n.text-center {\n  text-align: center;\n}\r\n.text-right {\n  text-align: right;\n}\r\n.align-middle {\n  vertical-align: middle;\n}\r\n.font-display {\n  font-family: Orbitron, sans-serif;\n}\r\n.font-mono {\n  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;\n}\r\n.font-sans {\n  font-family: Roboto, sans-serif;\n}\r\n.text-2xl {\n  font-size: 1.5rem;\n  line-height: 2rem;\n}\r\n.text-5xl {\n  font-size: 3rem;\n  line-height: 1;\n}\r\n.text-base {\n  font-size: 1rem;\n  line-height: 1.5rem;\n}\r\n.text-lg {\n  font-size: 1.125rem;\n  line-height: 1.75rem;\n}\r\n.text-sm {\n  font-size: 0.875rem;\n  line-height: 1.25rem;\n}\r\n.text-xl {\n  font-size: 1.25rem;\n  line-height: 1.75rem;\n}\r\n.text-xs {\n  font-size: 0.75rem;\n  line-height: 1rem;\n}\r\n.font-bold {\n  font-weight: 700;\n}\r\n.font-medium {\n  font-weight: 500;\n}\r\n.font-semibold {\n  font-weight: 600;\n}\r\n.italic {\n  font-style: italic;\n}\r\n.text-blue-700 {\n  --tw-text-opacity: 1;\n  color: rgb(29 78 216 / var(--tw-text-opacity, 1));\n}\r\n.text-blue-800 {\n  --tw-text-opacity: 1;\n  color: rgb(30 64 175 / var(--tw-text-opacity, 1));\n}\r\n.text-cyan-400 {\n  --tw-text-opacity: 1;\n  color: rgb(34 211 238 / var(--tw-text-opacity, 1));\n}\r\n.text-gray-300 {\n  --tw-text-opacity: 1;\n  color: rgb(209 213 219 / var(--tw-text-opacity, 1));\n}\r\n.text-gray-400 {\n  --tw-text-opacity: 1;\n  color: rgb(156 163 175 / var(--tw-text-opacity, 1));\n}\r\n.text-gray-500 {\n  --tw-text-opacity: 1;\n  color: rgb(107 114 128 / var(--tw-text-opacity, 1));\n}\r\n.text-gray-600 {\n  --tw-text-opacity: 1;\n  color: rgb(75 85 99 / var(--tw-text-opacity, 1));\n}\r\n.text-gray-700 {\n  --tw-text-opacity: 1;\n  color: rgb(55 65 81 / var(--tw-text-opacity, 1));\n}\r\n.text-gray-800 {\n  --tw-text-opacity: 1;\n  color: rgb(31 41 55 / var(--tw-text-opacity, 1));\n}\r\n.text-gray-900 {\n  --tw-text-opacity: 1;\n  color: rgb(17 24 39 / var(--tw-text-opacity, 1));\n}\r\n.text-green-400 {\n  --tw-text-opacity: 1;\n  color: rgb(74 222 128 / var(--tw-text-opacity, 1));\n}\r\n.text-green-400\\/80 {\n  color: rgb(74 222 128 / 0.8);\n}\r\n.text-green-700 {\n  --tw-text-opacity: 1;\n  color: rgb(21 128 61 / var(--tw-text-opacity, 1));\n}\r\n.text-orange-400 {\n  --tw-text-opacity: 1;\n  color: rgb(251 146 60 / var(--tw-text-opacity, 1));\n}\r\n.text-red-300\\/80 {\n  color: rgb(252 165 165 / 0.8);\n}\r\n.text-red-400 {\n  --tw-text-opacity: 1;\n  color: rgb(248 113 113 / var(--tw-text-opacity, 1));\n}\r\n.text-red-600 {\n  --tw-text-opacity: 1;\n  color: rgb(220 38 38 / var(--tw-text-opacity, 1));\n}\r\n.text-red-700 {\n  --tw-text-opacity: 1;\n  color: rgb(185 28 28 / var(--tw-text-opacity, 1));\n}\r\n.text-red-800 {\n  --tw-text-opacity: 1;\n  color: rgb(153 27 27 / var(--tw-text-opacity, 1));\n}\r\n.text-white {\n  --tw-text-opacity: 1;\n  color: rgb(255 255 255 / var(--tw-text-opacity, 1));\n}\r\n.text-yellow-200 {\n  --tw-text-opacity: 1;\n  color: rgb(254 240 138 / var(--tw-text-opacity, 1));\n}\r\n.text-yellow-200\\/80 {\n  color: rgb(254 240 138 / 0.8);\n}\r\n.text-yellow-300 {\n  --tw-text-opacity: 1;\n  color: rgb(253 224 71 / var(--tw-text-opacity, 1));\n}\r\n.text-yellow-400 {\n  --tw-text-opacity: 1;\n  color: rgb(250 204 21 / var(--tw-text-opacity, 1));\n}\r\n.text-yellow-400\\/60 {\n  color: rgb(250 204 21 / 0.6);\n}\r\n.text-yellow-600 {\n  --tw-text-opacity: 1;\n  color: rgb(202 138 4 / var(--tw-text-opacity, 1));\n}\r\n.text-yellow-700 {\n  --tw-text-opacity: 1;\n  color: rgb(161 98 7 / var(--tw-text-opacity, 1));\n}\r\n.shadow-2xl {\n  --tw-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);\n  --tw-shadow-colored: 0 25px 50px -12px var(--tw-shadow-color);\n  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);\n}\r\n.shadow-md {\n  --tw-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);\n  --tw-shadow-colored: 0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);\n  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);\n}\r\n.outline-none {\n  outline: 2px solid transparent;\n  outline-offset: 2px;\n}\r\n.outline {\n  outline-style: solid;\n}\r\n.drop-shadow {\n  --tw-drop-shadow: drop-shadow(0 1px 2px rgb(0 0 0 / 0.1)) drop-shadow(0 1px 1px rgb(0 0 0 / 0.06));\n  filter: var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow);\n}\r\n.filter {\n  filter: var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow);\n}\r\n.backdrop-blur-md {\n  --tw-backdrop-blur: blur(12px);\n  -webkit-backdrop-filter: var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);\n  backdrop-filter: var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);\n}\r\n.transition {\n  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-backdrop-filter;\n  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;\n  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-backdrop-filter;\n  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);\n  transition-duration: 150ms;\n}\r\n.transition-all {\n  transition-property: all;\n  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);\n  transition-duration: 150ms;\n}\r\n.transition-colors {\n  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;\n  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);\n  transition-duration: 150ms;\n}\r\n.transition-transform {\n  transition-property: transform;\n  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);\n  transition-duration: 150ms;\n}\r\n.duration-200 {\n  transition-duration: 200ms;\n}\r\n.duration-300 {\n  transition-duration: 300ms;\n}\r\n.ease-in {\n  transition-timing-function: cubic-bezier(0.4, 0, 1, 1);\n}\r\n.ease-in-out {\n  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);\n}\r\n.\\[appearance\\:textfield\\] {\n  -webkit-appearance: textfield;\n     -moz-appearance: textfield;\n          appearance: textfield;\n}\r\n\r\n/* Orbitron font - embedded as base64 during build */\r\n@font-face {\r\n  font-family: "Orbitron";\r\n  src: url("data:font/ttf;base64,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AKQApQCmAKcAqACpAAEAGgBPAFcAWABaAFsAYABhAGIAYwBpAGoAawBsAG0AbwB2AHcAeAB5AHwAfQCCAIMAhACFAIgAAwAAAAEACAABABgACQBiAFoAUgBMAEYAQAA6ADQALgABAAkAAQAyADMATwBqAIIAgwCEAIgAAgCPAKkAAgCOAKcAAgCNAKYAAgCMAKUAAgCLAJoAAgCKAJAAAwBGAEwATgADAEUASwBNAAIAOgBKAAEAAAABAAgAAgBSACYAOwA8AD0APgA/AEAAQQBCAEMARABHAEgASQCRAJIAkwCUAJUAlgCXAJgAmQCbAJwAnQCeAJ8AoAChAKIAowCkAKgAtAC1ALYAtwDGAAEAJgAKABUAGgAbAB0AHgAgACgAKQAqADQANQA4AFcAWABaAFsAYABhAGIAYwBpAGsAbABtAG8AdgB3AHgAeQB8AH0AhQCsAK4AsQCzAL8AAAABAAAAAAIsAAAAFAAAAAAAAAAAABgBCgAAAAEAAgADAAQABQAGAAcACAAJAAoACwAMAA0ADgAPABAAEQASABMAFAAVABYAFwAYABkAGgAbABwAHQAeAB8AIAAhACIAIwAkACUAJgAnACgAKQAqACsALAAtAC4ALwAwADEAMgAzADQANQA2ADcAOAA5ADoAOwA8AD0APgA/AEAAQQBCAEMARABFAEYARwBIAEkASgBLAEwATQBOAE8AUABRAFIAUwBUAFUAVgBXAFgAWQBaAFsAXABdAF4AXwBgAGEAYgBjAGQAZQBmAGcAaABpAGoAawBsAG0AbgBvAHAAcQByAHMAdAB1AHYAdwB4AHkAegB7AHwAfQB+AH8AgACBAIIAgwCEAIUAhgCHAIgAiQCKAIsAjACNAI4AjwCQAJEAkgCTAJQAlQCWAJcAmACZAJoAmwCcAJ0AngCfAKAAoQCiAKMApAClAKYApwCoAKkAqgCrAKwArQCuAK8AsACxALIAswC0ALUAtgC3ALgAuQC6ALsAvAC9AL4AvwDAAMEAwgDDAMQAxQDGAMcAyADJAMoAywDMAM0AzgDPANAA0QDSANMA1ADVANYA1wDYANkA2gDbANwA3QDeAN8A4ADhAOIA4wDkAOUA5gDnAOgA6QDqAOsA7ADtAO4A7wDwAPEA8gDzAPQA9QD2APcA+AD5APoA+wD8AP0A/gD/AQABAQECAQMBBAEFAQYBBwEIAQkAAQAAAR4AAQAAAAwBCgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADqAAAAAADbAAAAAAAAAAAAAAAAAAAAAAAAACEAABUAAAAAAAAAIwAAAAAAAAAAAAAAAA4AAAApAAAAAAAA7gAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAD/AAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAATMiFJAAAAAAAAGQAAAAAREwAAAAAAAAAAZ2dISBgbMjIAAAAAFgAACwAAAAAA7wAAAAAAAAAAAAAAAABlQtUATwAAAAAAAAAAAAAAANvqAAAAAAEAAQAAQABAAAH0ABQDRAA6A0QAOgNEADoDRAA6A0QAOgNEADoDRAA6BV8ANgNAADsDNgA4AzYAOANCADoC/gA6Av4AOgL+ADoC/gA6Av4AOgLTADoDPgA4A1MAOQDWAEIA1gA+ANb/9QDW/+gA1gApAwwABAMdADkDCwA5A6AAOANAADgDQAA4AzwANgM8ADYDPAA2AzwANgM8ADYDPAA2BV4ANQMXADgDdAA2AzkAOAM2ADMDNgAzAvcAFAM8ADYDPAA2AzwANgM8ADYDPAA2A+sAIwSbACMDLAAuAyYAIAMmACADJgAgAzUAMwM1ADMDBgAEAzYANAMyADEChQADAz0ANgSDADYDOwA2AzgANgNkADYDOgA2AywALgMGADYEkwAxAz0ANgM4ADMDMgAxAwYANgMGAAAEkAAAAzsANQSDADUCtgA0ArYANAK2ADQCtgA0ArYANAK2ADQCtgA0BJoANQKbADYCtwAzArcAMwKbABcCtAAzArQAMwK0ADMCtAAzArQAMwGXADUCqwApApwANgDQADQA1gBCANYAPADW//MA1v/mANYAJwDv/0UChgA2AS4ANAPSADYCuAA2ArgANgK0ADMCtAAzArQAMwK0ADMCtAAzArQAMwSZADQCmAA2ApgAFAIAADQCrgAwAq4AMANBADkBmgA1ArcANQK3ADUCtwA1ArcANQK3ADUDFgAVBC8AIwK0AC4CrQAqAq0AKgKtACoCugA2AroANgK1ADMCnQA2ArkANQPSADUCugA2ArQAMwLVADUCvAA2ArUAMwLBADYCfgA2Ak8ANgKyADMCywA2ANYANgKRAAUCqgA2ApMANgM4ADYCxQA2ArQAMwKUADYDAgAzArwANgKvADEChAAWArcANQMhABUENgAiArQALgKwABICugA2A0IAOQGHAAEDPgA5AzoANQLaAAYDPgA5AzQAOQKUAAMDQgA5AzwAMwMvADEC0wAJAwMALgMQAAwA1gA2AMEANgDWADYAwQAzAj4ANgDcADoA0gA1AqYAHwKjABMBcwCQAesAGQMdACACCQAGAggABQKbABsBFQA0ARYAOAEhABcBIQAzARMANgEUADMCBQA7AsQANgM2ADYDPAA2AWsALwFrADYAqAAhAKYANgF0ADsA4AA7ARAAAAEQAAADHwAjAnwAIQMUACIC3gAnAbEAEQIFADsCIgA1AfwAEgJ+ADsB2wA7AdkABQGUABgDxgAwA0AANgOqADUDQQA4AbcALQDWADYAAP97AAD/1gAA/7wAAP/RAAD/iQAA/5sAAP+uAAD/VgAAAW8B0gBkAOgASgE7AGYA1QA8AbkAZAEpADABHwAoAOkAIgGTACAB9ABXANUALwH0AL0DAwAuAxAADAMvADECmwAbAtMACQSQAAAEkwAxAwYANgAEADYAAgAAAAAAAP+cADIAAAAAAAAAAAAAAAAAAAAAAAAAAAEKAAAAJADJAMcAYgCtAGMArgCQACUAJgBkACcAKABlAMgAygDLACkAKgArACwAzADNAM4AzwAtAC4ALwAwADEAZgAyANAA0QBnANMArwCwADMANAA1ADYA5AA3ADgA1ADVAGgA1gA5ADoAOwA8AOsAuwA9AOYBAgEDAQQBBQEGAQcBCAEJAQoBCwEMAQ0BDgEPARABEQESARMBFAEVARYARABpAGsAbABqAG4AbQCgAEUARgBvAEcASABwAHIAcwBxAEkASgBLAEwA1wB0AHYAdwB1AE0ATgBPAFAAUQB4AFIAeQB7AHwAegB9ALEAUwBUAFUAVgDlAIkAVwBYAH4AgACBAH8AWQBaAFsAXADsALoAXQDnARcBGAEZARoBGwEcAR0BHgEfASABIQEiASMBJAElASYBJwEoASkBKgErASwBLQEuAS8BMAExATIBMwE0ATUBNgATABQAFQAWABcAGAAZABoAGwAcATcBOAE5AToAEQAPAB0AHgCrAAQAowAiAKIAhwANAAYAEgA/ATsACwAMAF4AYAA+AEAAEACyALMAQgC0ALUAtgC3AAUACgADATwBPQCEAAcAhQAOAO8A8AC4ACAAIQAfAGEACAAjAAkAiACDAF8BPgE/AUABQQFCAUMBRAFFAUYAjgDcAEMAjQDYAOEA2wDdANkA2gDeAOABRwFIAUkBSgFLAUwBTQFOAU8BUAVBLmFsdAVDLmFsdAVJLmFsdAVKLmFsdAVLLmFsdAVNLmFsdAVOLmFsdAVPLmFsdAVRLmFsdAVSLmFsdAVTLmFsdAVWLmFsdAVXLmFsdAVYLmFsdAVZLmFsdAVaLmFsdAZBLmFsdDIGVi5hbHQyBlcuYWx0MgZWLmFsdDMGVy5hbHQ0BWEuYWx0BWsuYWx0BXYuYWx0BXcuYWx0BXguYWx0BXouYWx0BGEuc2MEYi5zYwRjLnNjBGQuc2MEZS5zYwRmLnNjBGcuc2MEaC5zYwRpLnNjBGouc2MEay5zYwRsLnNjBG0uc2MEbi5zYwRvLnNjBHAuc2MEcS5zYwRyLnNjBHMuc2MEdC5zYwR1LnNjBHYuc2MEdy5zYwR4LnNjBHkuc2MEei5zYwd0d28uYWx0CGZvdXIuYWx0CXNldmVuLmFsdAhuaW5lLmFsdAxxdWVzdGlvbi5hbHQHdW5pMDBBMARFdXJvB3VuaTAzMDgHdW5pMDMwNwlncmF2ZWNvbWIJYWN1dGVjb21iB3VuaTAzMDIHdW5pMDMwQwd1bmkwMzBBCXRpbGRlY29tYgd1bmkwMzI3B3VuaUUwMDIHdW5pRTAwMwd1bmlFMDA1B3VuaUUwMDYHdW5pRTAwNwd1bmlFMDA4B3VuaUUwMDkHdW5pRTAwQQd1bmlFMDBCB3VuaUUwMEMAAAAAGwFKAAMAAQQJAAAA9gOoAAMAAQQJAAEAEAOYAAMAAQQJAAIADgOKAAMAAQQJAAMANgNUAAMAAQQJAAQAIAM0AAMAAQQJAAUAGgMaAAMAAQQJAAYAIAL6AAMAAQQJAAgANgLEAAMAAQQJAAkAHAKoAAMAAQQJAAsAUAJYAAMAAQQJAAwAHgI6AAMAAQQJAA0BIAEaAAMAAQQJAA4ANADmAAMAAQQJABkAEAOYAAMAAQQJAQAADADaAAMAAQQJAQEADgOKAAMAAQQJAQIADADOAAMAAQQJAQMAEAC+AAMAAQQJAQQACAC2AAMAAQQJAQUAEgCkAAMAAQQJAQYACgCaAAMAAQQJAQcAIAL6AAMAAQQJAQgAHgB8AAMAAQQJAQkAIgBaAAMAAQQJAQoAGgBAAAMAAQQJAQsAJAAcAAMAAQQJAQwAHAAAAE8AcgBiAGkAdAByAG8AbgAtAEIAbABhAGMAawBPAHIAYgBpAHQAcgBvAG4ALQBFAHgAdAByAGEAQgBvAGwAZABPAHIAYgBpAHQAcgBvAG4ALQBCAG8AbABkAE8AcgBiAGkAdAByAG8AbgAtAFMAZQBtAGkAQgBvAGwAZABPAHIAYgBpAHQAcgBvAG4ALQBNAGUAZABpAHUAbQBCAGwAYQBjAGsARQB4AHQAcgBhAEIAbwBsAGQAQgBvAGwAZABTAGUAbQBpAEIAbwBsAGQATQBlAGQAaQB1AG0AVwBlAGkAZwBoAHQAaAB0AHQAcAA6AC8ALwBzAGMAcgBpAHAAdABzAC4AcwBpAGwALgBvAHIAZwAvAE8ARgBMAFQAaABpAHMAIABGAG8AbgB0ACAAUwBvAGYAdAB3AGEAcgBlACAAaQBzACAAbABpAGMAZQBuAHMAZQBkACAAdQBuAGQAZQByACAAdABoAGUAIABTAEkATAAgAE8AcABlAG4AIABGAG8AbgB0ACAATABpAGMAZQBuAHMAZQAsACAAVgBlAHIAcwBpAG8AbgAgADEALgAxAC4AIABUAGgAaQBzACAAbABpAGMAZQBuAHMAZQAgAGkAcwAgAGEAdgBhAGkAbABhAGIAbABlACAAdwBpAHQAaAAgAGEAIABGAEEAUQAgAGEAdAA6ACAAaAB0AHQAcAA6AC8ALwBzAGMAcgBpAHAAdABzAC4AcwBpAGwALgBvAHIAZwAvAE8ARgBMAGgAdAB0AHAAOgAvAC8AbQBhAHQAdAAuAGMAYwAvAGgAdAB0AHAAcwA6AC8ALwB3AHcAdwAuAHQAaABlAGwAZQBhAGcAdQBlAG8AZgBtAG8AdgBlAGEAYgBsAGUAdAB5AHAAZQAuAGMAbwBtAC8ATQBhAHQAdAAgAE0AYwBJAG4AZQByAG4AZQB5AFQAaABlACAATABlAGEAZwB1AGUAIABvAGYAIABNAG8AdgBlAGEAYgBsAGUAIABUAHkAcABlAE8AcgBiAGkAdAByAG8AbgAtAFIAZQBnAHUAbABhAHIAVgBlAHIAcwBpAG8AbgAgADIALgAwADAAMQBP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") format("truetype");\r\n  font-weight: 400;\r\n  font-style: normal;\r\n  font-display: swap;\r\n}\r\n\r\n/* Orbitron display font for digital readouts */\r\n.orbitron-display {\r\n  font-family: "Orbitron", sans-serif;\r\n  font-optical-sizing: auto;\r\n  font-weight: 400;\r\n  font-style: normal;\r\n}\r\n\r\n/* Override GeoFS default positioning for our assistant menu */\r\n.geofs-efi-list {\r\n  position: relative !important;\r\n  left: auto !important;\r\n  top: auto !important;\r\n  transform: none !important;\r\n}\r\n\r\n/* Custom scrollbar styling for assistant menu */\r\n.geofs-efi-list::-webkit-scrollbar {\r\n  width: 6px;\r\n}\r\n\r\n.geofs-efi-list::-webkit-scrollbar-track {\r\n  background: transparent;\r\n}\r\n\r\n.geofs-efi-list::-webkit-scrollbar-thumb {\r\n  background-color: #4b5563;\r\n  border-radius: 3px;\r\n}\r\n\r\n.hover\\:cursor-pointer:hover {\n  cursor: pointer;\n}\r\n\r\n.hover\\:bg-amber-700:hover {\n  --tw-bg-opacity: 1;\n  background-color: rgb(180 83 9 / var(--tw-bg-opacity, 1));\n}\r\n\r\n.hover\\:bg-blue-600:hover {\n  --tw-bg-opacity: 1;\n  background-color: rgb(37 99 235 / var(--tw-bg-opacity, 1));\n}\r\n\r\n.hover\\:bg-blue-700:hover {\n  --tw-bg-opacity: 1;\n  background-color: rgb(29 78 216 / var(--tw-bg-opacity, 1));\n}\r\n\r\n.hover\\:bg-emerald-700:hover {\n  --tw-bg-opacity: 1;\n  background-color: rgb(4 120 87 / var(--tw-bg-opacity, 1));\n}\r\n\r\n.hover\\:bg-gray-300:hover {\n  --tw-bg-opacity: 1;\n  background-color: rgb(209 213 219 / var(--tw-bg-opacity, 1));\n}\r\n\r\n.hover\\:bg-gray-400\\/50:hover {\n  background-color: rgb(156 163 175 / 0.5);\n}\r\n\r\n.hover\\:bg-gray-600:hover {\n  --tw-bg-opacity: 1;\n  background-color: rgb(75 85 99 / var(--tw-bg-opacity, 1));\n}\r\n\r\n.hover\\:bg-gray-700:hover {\n  --tw-bg-opacity: 1;\n  background-color: rgb(55 65 81 / var(--tw-bg-opacity, 1));\n}\r\n\r\n.hover\\:bg-green-700:hover {\n  --tw-bg-opacity: 1;\n  background-color: rgb(21 128 61 / var(--tw-bg-opacity, 1));\n}\r\n\r\n.hover\\:bg-orange-700:hover {\n  --tw-bg-opacity: 1;\n  background-color: rgb(194 65 12 / var(--tw-bg-opacity, 1));\n}\r\n\r\n.hover\\:bg-red-700:hover {\n  --tw-bg-opacity: 1;\n  background-color: rgb(185 28 28 / var(--tw-bg-opacity, 1));\n}\r\n\r\n.hover\\:bg-yellow-700:hover {\n  --tw-bg-opacity: 1;\n  background-color: rgb(161 98 7 / var(--tw-bg-opacity, 1));\n}\r\n\r\n.hover\\:text-gray-900:hover {\n  --tw-text-opacity: 1;\n  color: rgb(17 24 39 / var(--tw-text-opacity, 1));\n}\r\n\r\n.focus\\:outline-none:focus {\n  outline: 2px solid transparent;\n  outline-offset: 2px;\n}\r\n\r\n.focus\\:ring-0:focus {\n  --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);\n  --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(0px + var(--tw-ring-offset-width)) var(--tw-ring-color);\n  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);\n}\r\n\r\n.group\\/engine[open] .group-open\\/engine\\:rotate-180 {\n  --tw-rotate: 180deg;\n  transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));\n}\r\n\r\n.group[open] .group-open\\:rotate-180 {\n  --tw-rotate: 180deg;\n  transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));\n}\r\n\r\n.dark\\:border-amber-700\\/50:is(.dark *) {\n  border-color: rgb(180 83 9 / 0.5);\n}\r\n\r\n.dark\\:border-blue-700\\/50:is(.dark *) {\n  border-color: rgb(29 78 216 / 0.5);\n}\r\n\r\n.dark\\:border-gray-600:is(.dark *) {\n  --tw-border-opacity: 1;\n  border-color: rgb(75 85 99 / var(--tw-border-opacity, 1));\n}\r\n\r\n.dark\\:border-green-700\\/50:is(.dark *) {\n  border-color: rgb(21 128 61 / 0.5);\n}\r\n\r\n.dark\\:border-red-700:is(.dark *) {\n  --tw-border-opacity: 1;\n  border-color: rgb(185 28 28 / var(--tw-border-opacity, 1));\n}\r\n\r\n.dark\\:border-yellow-800:is(.dark *) {\n  --tw-border-opacity: 1;\n  border-color: rgb(133 77 14 / var(--tw-border-opacity, 1));\n}\r\n\r\n.dark\\:bg-amber-900\\/30:is(.dark *) {\n  background-color: rgb(120 53 15 / 0.3);\n}\r\n\r\n.dark\\:bg-black:is(.dark *) {\n  --tw-bg-opacity: 1;\n  background-color: rgb(0 0 0 / var(--tw-bg-opacity, 1));\n}\r\n\r\n.dark\\:bg-black\\/30:is(.dark *) {\n  background-color: rgb(0 0 0 / 0.3);\n}\r\n\r\n.dark\\:bg-black\\/70:is(.dark *) {\n  background-color: rgb(0 0 0 / 0.7);\n}\r\n\r\n.dark\\:bg-blue-800\\/50:is(.dark *) {\n  background-color: rgb(30 64 175 / 0.5);\n}\r\n\r\n.dark\\:bg-blue-900\\/30:is(.dark *) {\n  background-color: rgb(30 58 138 / 0.3);\n}\r\n\r\n.dark\\:bg-gray-600:is(.dark *) {\n  --tw-bg-opacity: 1;\n  background-color: rgb(75 85 99 / var(--tw-bg-opacity, 1));\n}\r\n\r\n.dark\\:bg-gray-700:is(.dark *) {\n  --tw-bg-opacity: 1;\n  background-color: rgb(55 65 81 / var(--tw-bg-opacity, 1));\n}\r\n\r\n.dark\\:bg-gray-800\\/60:is(.dark *) {\n  background-color: rgb(31 41 55 / 0.6);\n}\r\n\r\n.dark\\:bg-gray-900\\/70:is(.dark *) {\n  background-color: rgb(17 24 39 / 0.7);\n}\r\n\r\n.dark\\:bg-green-900\\/30:is(.dark *) {\n  background-color: rgb(20 83 45 / 0.3);\n}\r\n\r\n.dark\\:bg-red-900\\/30:is(.dark *) {\n  background-color: rgb(127 29 29 / 0.3);\n}\r\n\r\n.dark\\:bg-yellow-900\\/20:is(.dark *) {\n  background-color: rgb(113 63 18 / 0.2);\n}\r\n\r\n.dark\\:text-blue-200:is(.dark *) {\n  --tw-text-opacity: 1;\n  color: rgb(191 219 254 / var(--tw-text-opacity, 1));\n}\r\n\r\n.dark\\:text-blue-300:is(.dark *) {\n  --tw-text-opacity: 1;\n  color: rgb(147 197 253 / var(--tw-text-opacity, 1));\n}\r\n\r\n.dark\\:text-gray-300:is(.dark *) {\n  --tw-text-opacity: 1;\n  color: rgb(209 213 219 / var(--tw-text-opacity, 1));\n}\r\n\r\n.dark\\:text-gray-400:is(.dark *) {\n  --tw-text-opacity: 1;\n  color: rgb(156 163 175 / var(--tw-text-opacity, 1));\n}\r\n\r\n.dark\\:text-green-300:is(.dark *) {\n  --tw-text-opacity: 1;\n  color: rgb(134 239 172 / var(--tw-text-opacity, 1));\n}\r\n\r\n.dark\\:text-neutral-400:is(.dark *) {\n  --tw-text-opacity: 1;\n  color: rgb(163 163 163 / var(--tw-text-opacity, 1));\n}\r\n\r\n.dark\\:text-red-200:is(.dark *) {\n  --tw-text-opacity: 1;\n  color: rgb(254 202 202 / var(--tw-text-opacity, 1));\n}\r\n\r\n.dark\\:text-red-300:is(.dark *) {\n  --tw-text-opacity: 1;\n  color: rgb(252 165 165 / var(--tw-text-opacity, 1));\n}\r\n\r\n.dark\\:text-red-400:is(.dark *) {\n  --tw-text-opacity: 1;\n  color: rgb(248 113 113 / var(--tw-text-opacity, 1));\n}\r\n\r\n.dark\\:text-white:is(.dark *) {\n  --tw-text-opacity: 1;\n  color: rgb(255 255 255 / var(--tw-text-opacity, 1));\n}\r\n\r\n.dark\\:text-yellow-300:is(.dark *) {\n  --tw-text-opacity: 1;\n  color: rgb(253 224 71 / var(--tw-text-opacity, 1));\n}\r\n\r\n.dark\\:text-yellow-400:is(.dark *) {\n  --tw-text-opacity: 1;\n  color: rgb(250 204 21 / var(--tw-text-opacity, 1));\n}\r\n\r\n.dark\\:hover\\:bg-gray-600:hover:is(.dark *) {\n  --tw-bg-opacity: 1;\n  background-color: rgb(75 85 99 / var(--tw-bg-opacity, 1));\n}\r\n\r\n.dark\\:hover\\:bg-gray-700\\/50:hover:is(.dark *) {\n  background-color: rgb(55 65 81 / 0.5);\n}\r\n\r\n.dark\\:hover\\:text-white:hover:is(.dark *) {\n  --tw-text-opacity: 1;\n  color: rgb(255 255 255 / var(--tw-text-opacity, 1));\n}\r\n\r\n.\\[\\&\\:\\:-webkit-details-marker\\]\\:hidden::-webkit-details-marker {\n  display: none;\n}\r\n\r\n.\\[\\&\\:\\:-webkit-inner-spin-button\\]\\:appearance-none::-webkit-inner-spin-button {\n  -webkit-appearance: none;\n          appearance: none;\n}\r\n\r\n.\\[\\&\\:\\:-webkit-outer-spin-button\\]\\:appearance-none::-webkit-outer-spin-button {\n  -webkit-appearance: none;\n          appearance: none;\n}', {});
-})();
-var __defProp = Object.defineProperty;
-var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
-var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
-const sharedConfig = {
-  context: void 0,
-  registry: void 0,
-  effects: void 0,
-  done: false,
-  getContextId() {
-    return getContextId(this.context.count);
-  },
-  getNextContextId() {
-    return getContextId(this.context.count++);
-  }
-};
-function getContextId(count) {
-  const num = String(count), len = num.length - 1;
-  return sharedConfig.context.id + (len ? String.fromCharCode(96 + len) : "") + num;
-}
-function setHydrateContext(context) {
-  sharedConfig.context = context;
-}
-const IS_DEV = false;
-const equalFn = (a, b) => a === b;
-const $PROXY = Symbol("solid-proxy");
-const SUPPORTS_PROXY = typeof Proxy === "function";
-const $TRACK = Symbol("solid-track");
-const signalOptions = {
-  equals: equalFn
-};
-let runEffects = runQueue;
-const STALE = 1;
-const PENDING = 2;
-const UNOWNED = {
-  owned: null,
-  cleanups: null,
-  context: null,
-  owner: null
-};
-const NO_INIT = {};
-var Owner = null;
-let Transition = null;
-let ExternalSourceConfig = null;
-let Listener = null;
-let Updates = null;
-let Effects = null;
-let ExecCount = 0;
-function createRoot(fn, detachedOwner) {
-  const listener = Listener, owner = Owner, unowned = fn.length === 0, current = detachedOwner === void 0 ? owner : detachedOwner, root2 = unowned ? UNOWNED : {
-    owned: null,
-    cleanups: null,
-    context: current ? current.context : null,
-    owner: current
-  }, updateFn = unowned ? fn : () => fn(() => untrack(() => cleanNode(root2)));
-  Owner = root2;
-  Listener = null;
-  try {
-    return runUpdates(updateFn, true);
-  } finally {
-    Listener = listener;
-    Owner = owner;
-  }
-}
-function createSignal(value, options2) {
-  options2 = options2 ? Object.assign({}, signalOptions, options2) : signalOptions;
-  const s = {
-    value,
-    observers: null,
-    observerSlots: null,
-    comparator: options2.equals || void 0
-  };
-  const setter = (value2) => {
-    if (typeof value2 === "function") {
-      value2 = value2(s.value);
-    }
-    return writeSignal(s, value2);
-  };
-  return [readSignal.bind(s), setter];
-}
-function createComputed(fn, value, options2) {
-  const c = createComputation(fn, value, true, STALE);
-  updateComputation(c);
-}
-function createRenderEffect(fn, value, options2) {
-  const c = createComputation(fn, value, false, STALE);
-  updateComputation(c);
-}
-function createEffect(fn, value, options2) {
-  runEffects = runUserEffects;
-  const c = createComputation(fn, value, false, STALE), s = SuspenseContext && useContext(SuspenseContext);
-  if (s) c.suspense = s;
-  if (!options2 || !options2.render) c.user = true;
-  Effects ? Effects.push(c) : updateComputation(c);
-}
-function createMemo(fn, value, options2) {
-  options2 = options2 ? Object.assign({}, signalOptions, options2) : signalOptions;
-  const c = createComputation(fn, value, true, 0);
-  c.observers = null;
-  c.observerSlots = null;
-  c.comparator = options2.equals || void 0;
-  updateComputation(c);
-  return readSignal.bind(c);
-}
-function isPromise(v) {
-  return v && typeof v === "object" && "then" in v;
-}
-function createResource(pSource, pFetcher, pOptions) {
-  let source;
-  let fetcher;
-  let options2;
-  {
-    source = true;
-    fetcher = pSource;
-    options2 = {};
-  }
-  let pr = null, initP = NO_INIT, id = null, loadedUnderTransition = false, scheduled = false, resolved = "initialValue" in options2, dynamic = typeof source === "function" && createMemo(source);
-  const contexts = /* @__PURE__ */ new Set(), [value, setValue] = (options2.storage || createSignal)(options2.initialValue), [error, setError] = createSignal(void 0), [track, trigger] = createSignal(void 0, {
-    equals: false
-  }), [state, setState] = createSignal(resolved ? "ready" : "unresolved");
-  if (sharedConfig.context) {
-    id = sharedConfig.getNextContextId();
-    if (options2.ssrLoadFrom === "initial") initP = options2.initialValue;
-    else if (sharedConfig.load && sharedConfig.has(id)) initP = sharedConfig.load(id);
-  }
-  function loadEnd(p, v, error2, key) {
-    if (pr === p) {
-      pr = null;
-      key !== void 0 && (resolved = true);
-      if ((p === initP || v === initP) && options2.onHydrated) queueMicrotask(() => options2.onHydrated(key, {
-        value: v
-      }));
-      initP = NO_INIT;
-      completeLoad(v, error2);
-    }
-    return v;
-  }
-  function completeLoad(v, err) {
-    runUpdates(() => {
-      if (err === void 0) setValue(() => v);
-      setState(err !== void 0 ? "errored" : resolved ? "ready" : "unresolved");
-      setError(err);
-      for (const c of contexts.keys()) c.decrement();
-      contexts.clear();
-    }, false);
-  }
-  function read() {
-    const c = SuspenseContext && useContext(SuspenseContext), v = value(), err = error();
-    if (err !== void 0 && !pr) throw err;
-    if (Listener && !Listener.user && c) {
-      createComputed(() => {
-        track();
-        if (pr) {
-          if (c.resolved && Transition && loadedUnderTransition) Transition.promises.add(pr);
-          else if (!contexts.has(c)) {
-            c.increment();
-            contexts.add(c);
-          }
-        }
-      });
-    }
-    return v;
-  }
-  function load(refetching = true) {
-    if (refetching !== false && scheduled) return;
-    scheduled = false;
-    const lookup = dynamic ? dynamic() : source;
-    loadedUnderTransition = Transition;
-    if (lookup == null || lookup === false) {
-      loadEnd(pr, untrack(value));
-      return;
-    }
-    let error2;
-    const p = initP !== NO_INIT ? initP : untrack(() => {
-      try {
-        return fetcher(lookup, {
-          value: value(),
-          refetching
-        });
-      } catch (fetcherError) {
-        error2 = fetcherError;
-      }
-    });
-    if (error2 !== void 0) {
-      loadEnd(pr, void 0, castError(error2), lookup);
-      return;
-    } else if (!isPromise(p)) {
-      loadEnd(pr, p, void 0, lookup);
-      return p;
-    }
-    pr = p;
-    if ("v" in p) {
-      if (p.s === 1) loadEnd(pr, p.v, void 0, lookup);
-      else loadEnd(pr, void 0, castError(p.v), lookup);
-      return p;
-    }
-    scheduled = true;
-    queueMicrotask(() => scheduled = false);
-    runUpdates(() => {
-      setState(resolved ? "refreshing" : "pending");
-      trigger();
-    }, false);
-    return p.then((v) => loadEnd(p, v, void 0, lookup), (e) => loadEnd(p, void 0, castError(e), lookup));
-  }
-  Object.defineProperties(read, {
-    state: {
-      get: () => state()
-    },
-    error: {
-      get: () => error()
-    },
-    loading: {
-      get() {
-        const s = state();
-        return s === "pending" || s === "refreshing";
-      }
-    },
-    latest: {
-      get() {
-        if (!resolved) return read();
-        const err = error();
-        if (err && !pr) throw err;
-        return value();
-      }
-    }
-  });
-  let owner = Owner;
-  if (dynamic) createComputed(() => (owner = Owner, load(false)));
-  else load(false);
-  return [read, {
-    refetch: (info) => runWithOwner(owner, () => load(info)),
-    mutate: setValue
-  }];
-}
-function batch(fn) {
-  return runUpdates(fn, false);
-}
-function untrack(fn) {
-  if (Listener === null) return fn();
-  const listener = Listener;
-  Listener = null;
-  try {
-    if (ExternalSourceConfig) ;
-    return fn();
-  } finally {
-    Listener = listener;
-  }
-}
-function on(deps, fn, options2) {
-  const isArray = Array.isArray(deps);
-  let prevInput;
-  return (prevValue) => {
-    let input;
-    if (isArray) {
-      input = Array(deps.length);
-      for (let i = 0; i < deps.length; i++) input[i] = deps[i]();
-    } else input = deps();
-    const result = untrack(() => fn(input, prevInput, prevValue));
-    prevInput = input;
-    return result;
-  };
-}
-function onMount(fn) {
-  createEffect(() => untrack(fn));
-}
-function onCleanup(fn) {
-  if (Owner === null) ;
-  else if (Owner.cleanups === null) Owner.cleanups = [fn];
-  else Owner.cleanups.push(fn);
-  return fn;
-}
-function getListener() {
-  return Listener;
-}
-function getOwner() {
-  return Owner;
-}
-function runWithOwner(o, fn) {
-  const prev = Owner;
-  const prevListener = Listener;
-  Owner = o;
-  Listener = null;
-  try {
-    return runUpdates(fn, true);
-  } catch (err) {
-    handleError(err);
-  } finally {
-    Owner = prev;
-    Listener = prevListener;
-  }
-}
-function resumeEffects(e) {
-  Effects.push.apply(Effects, e);
-  e.length = 0;
-}
-function createContext(defaultValue, options2) {
-  const id = Symbol("context");
-  return {
-    id,
-    Provider: createProvider(id),
-    defaultValue
-  };
-}
-function useContext(context) {
-  let value;
-  return Owner && Owner.context && (value = Owner.context[context.id]) !== void 0 ? value : context.defaultValue;
-}
-function children(fn) {
-  const children2 = createMemo(fn);
-  const memo2 = createMemo(() => resolveChildren(children2()));
-  memo2.toArray = () => {
-    const c = memo2();
-    return Array.isArray(c) ? c : c != null ? [c] : [];
-  };
-  return memo2;
-}
-let SuspenseContext;
-function getSuspenseContext() {
-  return SuspenseContext || (SuspenseContext = createContext());
-}
-function readSignal() {
-  if (this.sources && this.state) {
-    if (this.state === STALE) updateComputation(this);
-    else {
-      const updates = Updates;
-      Updates = null;
-      runUpdates(() => lookUpstream(this), false);
-      Updates = updates;
-    }
-  }
-  if (Listener) {
-    const sSlot = this.observers ? this.observers.length : 0;
-    if (!Listener.sources) {
-      Listener.sources = [this];
-      Listener.sourceSlots = [sSlot];
-    } else {
-      Listener.sources.push(this);
-      Listener.sourceSlots.push(sSlot);
-    }
-    if (!this.observers) {
-      this.observers = [Listener];
-      this.observerSlots = [Listener.sources.length - 1];
-    } else {
-      this.observers.push(Listener);
-      this.observerSlots.push(Listener.sources.length - 1);
-    }
-  }
-  return this.value;
-}
-function writeSignal(node, value, isComp) {
-  let current = node.value;
-  if (!node.comparator || !node.comparator(current, value)) {
-    node.value = value;
-    if (node.observers && node.observers.length) {
-      runUpdates(() => {
-        for (let i = 0; i < node.observers.length; i += 1) {
-          const o = node.observers[i];
-          const TransitionRunning = Transition && Transition.running;
-          if (TransitionRunning && Transition.disposed.has(o)) ;
-          if (TransitionRunning ? !o.tState : !o.state) {
-            if (o.pure) Updates.push(o);
-            else Effects.push(o);
-            if (o.observers) markDownstream(o);
-          }
-          if (!TransitionRunning) o.state = STALE;
-        }
-        if (Updates.length > 1e6) {
-          Updates = [];
-          if (IS_DEV) ;
-          throw new Error();
-        }
-      }, false);
-    }
-  }
-  return value;
-}
-function updateComputation(node) {
-  if (!node.fn) return;
-  cleanNode(node);
-  const time = ExecCount;
-  runComputation(node, node.value, time);
-}
-function runComputation(node, value, time) {
-  let nextValue;
-  const owner = Owner, listener = Listener;
-  Listener = Owner = node;
-  try {
-    nextValue = node.fn(value);
-  } catch (err) {
-    if (node.pure) {
-      {
-        node.state = STALE;
-        node.owned && node.owned.forEach(cleanNode);
-        node.owned = null;
-      }
-    }
-    node.updatedAt = time + 1;
-    return handleError(err);
-  } finally {
-    Listener = listener;
-    Owner = owner;
-  }
-  if (!node.updatedAt || node.updatedAt <= time) {
-    if (node.updatedAt != null && "observers" in node) {
-      writeSignal(node, nextValue);
-    } else node.value = nextValue;
-    node.updatedAt = time;
-  }
-}
-function createComputation(fn, init, pure, state = STALE, options2) {
-  const c = {
-    fn,
-    state,
-    updatedAt: null,
-    owned: null,
-    sources: null,
-    sourceSlots: null,
-    cleanups: null,
-    value: init,
-    owner: Owner,
-    context: Owner ? Owner.context : null,
-    pure
-  };
-  if (Owner === null) ;
-  else if (Owner !== UNOWNED) {
-    {
-      if (!Owner.owned) Owner.owned = [c];
-      else Owner.owned.push(c);
-    }
-  }
-  return c;
-}
-function runTop(node) {
-  if (node.state === 0) return;
-  if (node.state === PENDING) return lookUpstream(node);
-  if (node.suspense && untrack(node.suspense.inFallback)) return node.suspense.effects.push(node);
-  const ancestors = [node];
-  while ((node = node.owner) && (!node.updatedAt || node.updatedAt < ExecCount)) {
-    if (node.state) ancestors.push(node);
-  }
-  for (let i = ancestors.length - 1; i >= 0; i--) {
-    node = ancestors[i];
-    if (node.state === STALE) {
-      updateComputation(node);
-    } else if (node.state === PENDING) {
-      const updates = Updates;
-      Updates = null;
-      runUpdates(() => lookUpstream(node, ancestors[0]), false);
-      Updates = updates;
-    }
-  }
-}
-function runUpdates(fn, init) {
-  if (Updates) return fn();
-  let wait = false;
-  if (!init) Updates = [];
-  if (Effects) wait = true;
-  else Effects = [];
-  ExecCount++;
-  try {
-    const res = fn();
-    completeUpdates(wait);
-    return res;
-  } catch (err) {
-    if (!wait) Effects = null;
-    Updates = null;
-    handleError(err);
-  }
-}
-function completeUpdates(wait) {
-  if (Updates) {
-    runQueue(Updates);
-    Updates = null;
-  }
-  if (wait) return;
-  const e = Effects;
-  Effects = null;
-  if (e.length) runUpdates(() => runEffects(e), false);
-}
-function runQueue(queue) {
-  for (let i = 0; i < queue.length; i++) runTop(queue[i]);
-}
-function runUserEffects(queue) {
-  let i, userLength = 0;
-  for (i = 0; i < queue.length; i++) {
-    const e = queue[i];
-    if (!e.user) runTop(e);
-    else queue[userLength++] = e;
-  }
-  if (sharedConfig.context) {
-    if (sharedConfig.count) {
-      sharedConfig.effects || (sharedConfig.effects = []);
-      sharedConfig.effects.push(...queue.slice(0, userLength));
-      return;
-    }
-    setHydrateContext();
-  }
-  if (sharedConfig.effects && (sharedConfig.done || !sharedConfig.count)) {
-    queue = [...sharedConfig.effects, ...queue];
-    userLength += sharedConfig.effects.length;
-    delete sharedConfig.effects;
-  }
-  for (i = 0; i < userLength; i++) runTop(queue[i]);
-}
-function lookUpstream(node, ignore) {
-  node.state = 0;
-  for (let i = 0; i < node.sources.length; i += 1) {
-    const source = node.sources[i];
-    if (source.sources) {
-      const state = source.state;
-      if (state === STALE) {
-        if (source !== ignore && (!source.updatedAt || source.updatedAt < ExecCount)) runTop(source);
-      } else if (state === PENDING) lookUpstream(source, ignore);
-    }
-  }
-}
-function markDownstream(node) {
-  for (let i = 0; i < node.observers.length; i += 1) {
-    const o = node.observers[i];
-    if (!o.state) {
-      o.state = PENDING;
-      if (o.pure) Updates.push(o);
-      else Effects.push(o);
-      o.observers && markDownstream(o);
-    }
-  }
-}
-function cleanNode(node) {
-  let i;
-  if (node.sources) {
-    while (node.sources.length) {
-      const source = node.sources.pop(), index = node.sourceSlots.pop(), obs = source.observers;
-      if (obs && obs.length) {
-        const n = obs.pop(), s = source.observerSlots.pop();
-        if (index < obs.length) {
-          n.sourceSlots[s] = index;
-          obs[index] = n;
-          source.observerSlots[index] = s;
-        }
-      }
-    }
-  }
-  if (node.tOwned) {
-    for (i = node.tOwned.length - 1; i >= 0; i--) cleanNode(node.tOwned[i]);
-    delete node.tOwned;
-  }
-  if (node.owned) {
-    for (i = node.owned.length - 1; i >= 0; i--) cleanNode(node.owned[i]);
-    node.owned = null;
-  }
-  if (node.cleanups) {
-    for (i = node.cleanups.length - 1; i >= 0; i--) node.cleanups[i]();
-    node.cleanups = null;
-  }
-  node.state = 0;
-}
-function castError(err) {
-  if (err instanceof Error) return err;
-  return new Error(typeof err === "string" ? err : "Unknown error", {
-    cause: err
-  });
-}
-function handleError(err, owner = Owner) {
-  const error = castError(err);
-  throw error;
-}
-function resolveChildren(children2) {
-  if (typeof children2 === "function" && !children2.length) return resolveChildren(children2());
-  if (Array.isArray(children2)) {
-    const results = [];
-    for (let i = 0; i < children2.length; i++) {
-      const result = resolveChildren(children2[i]);
-      Array.isArray(result) ? results.push.apply(results, result) : results.push(result);
-    }
-    return results;
-  }
-  return children2;
-}
-function createProvider(id, options2) {
-  return function provider(props) {
-    let res;
-    createRenderEffect(() => res = untrack(() => {
-      Owner.context = {
-        ...Owner.context,
-        [id]: props.value
-      };
-      return children(() => props.children);
-    }), void 0);
-    return res;
-  };
-}
-const FALLBACK = Symbol("fallback");
-function dispose(d) {
-  for (let i = 0; i < d.length; i++) d[i]();
-}
-function mapArray(list, mapFn, options2 = {}) {
-  let items = [], mapped = [], disposers = [], len = 0, indexes = mapFn.length > 1 ? [] : null;
-  onCleanup(() => dispose(disposers));
-  return () => {
-    let newItems = list() || [], newLen = newItems.length, i, j;
-    newItems[$TRACK];
-    return untrack(() => {
-      let newIndices, newIndicesNext, temp, tempdisposers, tempIndexes, start, end, newEnd, item;
-      if (newLen === 0) {
-        if (len !== 0) {
-          dispose(disposers);
-          disposers = [];
-          items = [];
-          mapped = [];
-          len = 0;
-          indexes && (indexes = []);
-        }
-        if (options2.fallback) {
-          items = [FALLBACK];
-          mapped[0] = createRoot((disposer) => {
-            disposers[0] = disposer;
-            return options2.fallback();
-          });
-          len = 1;
-        }
-      } else if (len === 0) {
-        mapped = new Array(newLen);
-        for (j = 0; j < newLen; j++) {
-          items[j] = newItems[j];
-          mapped[j] = createRoot(mapper);
-        }
-        len = newLen;
-      } else {
-        temp = new Array(newLen);
-        tempdisposers = new Array(newLen);
-        indexes && (tempIndexes = new Array(newLen));
-        for (start = 0, end = Math.min(len, newLen); start < end && items[start] === newItems[start]; start++) ;
-        for (end = len - 1, newEnd = newLen - 1; end >= start && newEnd >= start && items[end] === newItems[newEnd]; end--, newEnd--) {
-          temp[newEnd] = mapped[end];
-          tempdisposers[newEnd] = disposers[end];
-          indexes && (tempIndexes[newEnd] = indexes[end]);
-        }
-        newIndices = /* @__PURE__ */ new Map();
-        newIndicesNext = new Array(newEnd + 1);
-        for (j = newEnd; j >= start; j--) {
-          item = newItems[j];
-          i = newIndices.get(item);
-          newIndicesNext[j] = i === void 0 ? -1 : i;
-          newIndices.set(item, j);
-        }
-        for (i = start; i <= end; i++) {
-          item = items[i];
-          j = newIndices.get(item);
-          if (j !== void 0 && j !== -1) {
-            temp[j] = mapped[i];
-            tempdisposers[j] = disposers[i];
-            indexes && (tempIndexes[j] = indexes[i]);
-            j = newIndicesNext[j];
-            newIndices.set(item, j);
-          } else disposers[i]();
-        }
-        for (j = start; j < newLen; j++) {
-          if (j in temp) {
-            mapped[j] = temp[j];
-            disposers[j] = tempdisposers[j];
-            if (indexes) {
-              indexes[j] = tempIndexes[j];
-              indexes[j](j);
-            }
-          } else mapped[j] = createRoot(mapper);
-        }
-        mapped = mapped.slice(0, len = newLen);
-        items = newItems.slice(0);
-      }
-      return mapped;
-    });
-    function mapper(disposer) {
-      disposers[j] = disposer;
-      if (indexes) {
-        const [s, set] = createSignal(j);
-        indexes[j] = set;
-        return mapFn(newItems[j], s);
-      }
-      return mapFn(newItems[j]);
-    }
-  };
-}
-function createComponent(Comp, props) {
-  return untrack(() => Comp(props || {}));
-}
-function trueFn() {
-  return true;
-}
-const propTraps = {
-  get(_, property, receiver) {
-    if (property === $PROXY) return receiver;
-    return _.get(property);
-  },
-  has(_, property) {
-    if (property === $PROXY) return true;
-    return _.has(property);
-  },
-  set: trueFn,
-  deleteProperty: trueFn,
-  getOwnPropertyDescriptor(_, property) {
-    return {
-      configurable: true,
-      enumerable: true,
-      get() {
-        return _.get(property);
-      },
-      set: trueFn,
-      deleteProperty: trueFn
-    };
-  },
-  ownKeys(_) {
-    return _.keys();
-  }
-};
-function resolveSource(s) {
-  return !(s = typeof s === "function" ? s() : s) ? {} : s;
-}
-function resolveSources() {
-  for (let i = 0, length = this.length; i < length; ++i) {
-    const v = this[i]();
-    if (v !== void 0) return v;
-  }
-}
-function mergeProps(...sources) {
-  let proxy = false;
-  for (let i = 0; i < sources.length; i++) {
-    const s = sources[i];
-    proxy = proxy || !!s && $PROXY in s;
-    sources[i] = typeof s === "function" ? (proxy = true, createMemo(s)) : s;
-  }
-  if (SUPPORTS_PROXY && proxy) {
-    return new Proxy({
-      get(property) {
-        for (let i = sources.length - 1; i >= 0; i--) {
-          const v = resolveSource(sources[i])[property];
-          if (v !== void 0) return v;
-        }
-      },
-      has(property) {
-        for (let i = sources.length - 1; i >= 0; i--) {
-          if (property in resolveSource(sources[i])) return true;
-        }
-        return false;
-      },
-      keys() {
-        const keys = [];
-        for (let i = 0; i < sources.length; i++) keys.push(...Object.keys(resolveSource(sources[i])));
-        return [...new Set(keys)];
-      }
-    }, propTraps);
-  }
-  const sourcesMap = {};
-  const defined = /* @__PURE__ */ Object.create(null);
-  for (let i = sources.length - 1; i >= 0; i--) {
-    const source = sources[i];
-    if (!source) continue;
-    const sourceKeys = Object.getOwnPropertyNames(source);
-    for (let i2 = sourceKeys.length - 1; i2 >= 0; i2--) {
-      const key = sourceKeys[i2];
-      if (key === "__proto__" || key === "constructor") continue;
-      const desc = Object.getOwnPropertyDescriptor(source, key);
-      if (!defined[key]) {
-        defined[key] = desc.get ? {
-          enumerable: true,
-          configurable: true,
-          get: resolveSources.bind(sourcesMap[key] = [desc.get.bind(source)])
-        } : desc.value !== void 0 ? desc : void 0;
-      } else {
-        const sources2 = sourcesMap[key];
-        if (sources2) {
-          if (desc.get) sources2.push(desc.get.bind(source));
-          else if (desc.value !== void 0) sources2.push(() => desc.value);
-        }
-      }
-    }
-  }
-  const target = {};
-  const definedKeys = Object.keys(defined);
-  for (let i = definedKeys.length - 1; i >= 0; i--) {
-    const key = definedKeys[i], desc = defined[key];
-    if (desc && desc.get) Object.defineProperty(target, key, desc);
-    else target[key] = desc ? desc.value : void 0;
-  }
-  return target;
-}
-function splitProps(props, ...keys) {
-  if (SUPPORTS_PROXY && $PROXY in props) {
-    const blocked = new Set(keys.length > 1 ? keys.flat() : keys[0]);
-    const res = keys.map((k) => {
-      return new Proxy({
-        get(property) {
-          return k.includes(property) ? props[property] : void 0;
-        },
-        has(property) {
-          return k.includes(property) && property in props;
-        },
-        keys() {
-          return k.filter((property) => property in props);
-        }
-      }, propTraps);
-    });
-    res.push(new Proxy({
-      get(property) {
-        return blocked.has(property) ? void 0 : props[property];
-      },
-      has(property) {
-        return blocked.has(property) ? false : property in props;
-      },
-      keys() {
-        return Object.keys(props).filter((k) => !blocked.has(k));
-      }
-    }, propTraps));
-    return res;
-  }
-  const otherObject = {};
-  const objects = keys.map(() => ({}));
-  for (const propName of Object.getOwnPropertyNames(props)) {
-    const desc = Object.getOwnPropertyDescriptor(props, propName);
-    const isDefaultDesc = !desc.get && !desc.set && desc.enumerable && desc.writable && desc.configurable;
-    let blocked = false;
-    let objectIndex = 0;
-    for (const k of keys) {
-      if (k.includes(propName)) {
-        blocked = true;
-        isDefaultDesc ? objects[objectIndex][propName] = desc.value : Object.defineProperty(objects[objectIndex], propName, desc);
-      }
-      ++objectIndex;
-    }
-    if (!blocked) {
-      isDefaultDesc ? otherObject[propName] = desc.value : Object.defineProperty(otherObject, propName, desc);
-    }
-  }
-  return [...objects, otherObject];
-}
-const narrowedError = (name) => `Stale read from <${name}>.`;
-function For(props) {
-  const fallback = "fallback" in props && {
-    fallback: () => props.fallback
-  };
-  return createMemo(mapArray(() => props.each, props.children, fallback || void 0));
-}
-function Show(props) {
-  const keyed = props.keyed;
-  const conditionValue = createMemo(() => props.when, void 0, void 0);
-  const condition = keyed ? conditionValue : createMemo(conditionValue, void 0, {
-    equals: (a, b) => !a === !b
-  });
-  return createMemo(() => {
-    const c = condition();
-    if (c) {
-      const child = props.children;
-      const fn = typeof child === "function" && child.length > 0;
-      return fn ? untrack(() => child(keyed ? c : () => {
-        if (!untrack(condition)) throw narrowedError("Show");
-        return conditionValue();
-      })) : child;
-    }
-    return props.fallback;
-  }, void 0, void 0);
-}
-function Switch(props) {
-  const chs = children(() => props.children);
-  const switchFunc = createMemo(() => {
-    const ch = chs();
-    const mps = Array.isArray(ch) ? ch : [ch];
-    let func = () => void 0;
-    for (let i = 0; i < mps.length; i++) {
-      const index = i;
-      const mp = mps[i];
-      const prevFunc = func;
-      const conditionValue = createMemo(() => prevFunc() ? void 0 : mp.when, void 0, void 0);
-      const condition = mp.keyed ? conditionValue : createMemo(conditionValue, void 0, {
-        equals: (a, b) => !a === !b
-      });
-      func = () => prevFunc() || (condition() ? [index, conditionValue, mp] : void 0);
-    }
-    return func;
-  });
-  return createMemo(() => {
-    const sel = switchFunc()();
-    if (!sel) return props.fallback;
-    const [index, conditionValue, mp] = sel;
-    const child = mp.children;
-    const fn = typeof child === "function" && child.length > 0;
-    return fn ? untrack(() => child(mp.keyed ? conditionValue() : () => {
-      var _a;
-      if (((_a = untrack(switchFunc)()) == null ? void 0 : _a[0]) !== index) throw narrowedError("Match");
-      return conditionValue();
-    })) : child;
-  }, void 0, void 0);
-}
-function Match(props) {
-  return props;
-}
-const SuspenseListContext = /* @__PURE__ */ createContext();
-function Suspense(props) {
-  let counter = 0, show, ctx, p, flicker, error;
-  const [inFallback, setFallback] = createSignal(false), SuspenseContext2 = getSuspenseContext(), store = {
-    increment: () => {
-      if (++counter === 1) setFallback(true);
-    },
-    decrement: () => {
-      if (--counter === 0) setFallback(false);
-    },
-    inFallback,
-    effects: [],
-    resolved: false
-  }, owner = getOwner();
-  if (sharedConfig.context && sharedConfig.load) {
-    const key = sharedConfig.getContextId();
-    let ref = sharedConfig.load(key);
-    if (ref) {
-      if (typeof ref !== "object" || ref.s !== 1) p = ref;
-      else sharedConfig.gather(key);
-    }
-    if (p && p !== "$$f") {
-      const [s, set] = createSignal(void 0, {
-        equals: false
-      });
-      flicker = s;
-      p.then(() => {
-        if (sharedConfig.done) return set();
-        sharedConfig.gather(key);
-        setHydrateContext(ctx);
-        set();
-        setHydrateContext();
-      }, (err) => {
-        error = err;
-        set();
-      });
-    }
-  }
-  const listContext = useContext(SuspenseListContext);
-  if (listContext) show = listContext.register(store.inFallback);
-  let dispose2;
-  onCleanup(() => dispose2 && dispose2());
-  return createComponent(SuspenseContext2.Provider, {
-    value: store,
-    get children() {
-      return createMemo(() => {
-        if (error) throw error;
-        ctx = sharedConfig.context;
-        if (flicker) {
-          flicker();
-          return flicker = void 0;
-        }
-        if (ctx && p === "$$f") setHydrateContext();
-        const rendered = createMemo(() => props.children);
-        return createMemo((prev) => {
-          const inFallback2 = store.inFallback(), {
-            showContent = true,
-            showFallback = true
-          } = show ? show() : {};
-          if ((!inFallback2 || p && p !== "$$f") && showContent) {
-            store.resolved = true;
-            dispose2 && dispose2();
-            dispose2 = ctx = p = void 0;
-            resumeEffects(store.effects);
-            return rendered();
-          }
-          if (!showFallback) return;
-          if (dispose2) return prev;
-          return createRoot((disposer) => {
-            dispose2 = disposer;
-            if (ctx) {
-              setHydrateContext({
-                id: ctx.id + "F",
-                count: 0
-              });
-              ctx = void 0;
-            }
-            return props.fallback;
-          }, owner);
-        });
-      });
-    }
-  });
-}
-const booleans = ["allowfullscreen", "async", "autofocus", "autoplay", "checked", "controls", "default", "disabled", "formnovalidate", "hidden", "indeterminate", "inert", "ismap", "loop", "multiple", "muted", "nomodule", "novalidate", "open", "playsinline", "readonly", "required", "reversed", "seamless", "selected"];
-const Properties = /* @__PURE__ */ new Set(["className", "value", "readOnly", "noValidate", "formNoValidate", "isMap", "noModule", "playsInline", ...booleans]);
-const ChildProperties = /* @__PURE__ */ new Set(["innerHTML", "textContent", "innerText", "children"]);
-const Aliases = /* @__PURE__ */ Object.assign(/* @__PURE__ */ Object.create(null), {
-  className: "class",
-  htmlFor: "for"
-});
-const PropAliases = /* @__PURE__ */ Object.assign(/* @__PURE__ */ Object.create(null), {
-  class: "className",
-  novalidate: {
-    $: "noValidate",
-    FORM: 1
-  },
-  formnovalidate: {
-    $: "formNoValidate",
-    BUTTON: 1,
-    INPUT: 1
-  },
-  ismap: {
-    $: "isMap",
-    IMG: 1
-  },
-  nomodule: {
-    $: "noModule",
-    SCRIPT: 1
-  },
-  playsinline: {
-    $: "playsInline",
-    VIDEO: 1
-  },
-  readonly: {
-    $: "readOnly",
-    INPUT: 1,
-    TEXTAREA: 1
-  }
-});
-function getPropAlias(prop, tagName) {
-  const a = PropAliases[prop];
-  return typeof a === "object" ? a[tagName] ? a["$"] : void 0 : a;
-}
-const DelegatedEvents = /* @__PURE__ */ new Set(["beforeinput", "click", "dblclick", "contextmenu", "focusin", "focusout", "input", "keydown", "keyup", "mousedown", "mousemove", "mouseout", "mouseover", "mouseup", "pointerdown", "pointermove", "pointerout", "pointerover", "pointerup", "touchend", "touchmove", "touchstart"]);
-const SVGElements = /* @__PURE__ */ new Set([
-  "altGlyph",
-  "altGlyphDef",
-  "altGlyphItem",
-  "animate",
-  "animateColor",
-  "animateMotion",
-  "animateTransform",
-  "circle",
-  "clipPath",
-  "color-profile",
-  "cursor",
-  "defs",
-  "desc",
-  "ellipse",
-  "feBlend",
-  "feColorMatrix",
-  "feComponentTransfer",
-  "feComposite",
-  "feConvolveMatrix",
-  "feDiffuseLighting",
-  "feDisplacementMap",
-  "feDistantLight",
-  "feDropShadow",
-  "feFlood",
-  "feFuncA",
-  "feFuncB",
-  "feFuncG",
-  "feFuncR",
-  "feGaussianBlur",
-  "feImage",
-  "feMerge",
-  "feMergeNode",
-  "feMorphology",
-  "feOffset",
-  "fePointLight",
-  "feSpecularLighting",
-  "feSpotLight",
-  "feTile",
-  "feTurbulence",
-  "filter",
-  "font",
-  "font-face",
-  "font-face-format",
-  "font-face-name",
-  "font-face-src",
-  "font-face-uri",
-  "foreignObject",
-  "g",
-  "glyph",
-  "glyphRef",
-  "hkern",
-  "image",
-  "line",
-  "linearGradient",
-  "marker",
-  "mask",
-  "metadata",
-  "missing-glyph",
-  "mpath",
-  "path",
-  "pattern",
-  "polygon",
-  "polyline",
-  "radialGradient",
-  "rect",
-  "set",
-  "stop",
-  "svg",
-  "switch",
-  "symbol",
-  "text",
-  "textPath",
-  "tref",
-  "tspan",
-  "use",
-  "view",
-  "vkern"
-]);
-const SVGNamespace = {
-  xlink: "http://www.w3.org/1999/xlink",
-  xml: "http://www.w3.org/XML/1998/namespace"
-};
-const memo = (fn) => createMemo(() => fn());
-function reconcileArrays(parentNode, a, b) {
-  let bLength = b.length, aEnd = a.length, bEnd = bLength, aStart = 0, bStart = 0, after = a[aEnd - 1].nextSibling, map = null;
-  while (aStart < aEnd || bStart < bEnd) {
-    if (a[aStart] === b[bStart]) {
-      aStart++;
-      bStart++;
-      continue;
-    }
-    while (a[aEnd - 1] === b[bEnd - 1]) {
-      aEnd--;
-      bEnd--;
-    }
-    if (aEnd === aStart) {
-      const node = bEnd < bLength ? bStart ? b[bStart - 1].nextSibling : b[bEnd - bStart] : after;
-      while (bStart < bEnd) parentNode.insertBefore(b[bStart++], node);
-    } else if (bEnd === bStart) {
-      while (aStart < aEnd) {
-        if (!map || !map.has(a[aStart])) a[aStart].remove();
-        aStart++;
-      }
-    } else if (a[aStart] === b[bEnd - 1] && b[bStart] === a[aEnd - 1]) {
-      const node = a[--aEnd].nextSibling;
-      parentNode.insertBefore(b[bStart++], a[aStart++].nextSibling);
-      parentNode.insertBefore(b[--bEnd], node);
-      a[aEnd] = b[bEnd];
-    } else {
-      if (!map) {
-        map = /* @__PURE__ */ new Map();
-        let i = bStart;
-        while (i < bEnd) map.set(b[i], i++);
-      }
-      const index = map.get(a[aStart]);
-      if (index != null) {
-        if (bStart < index && index < bEnd) {
-          let i = aStart, sequence = 1, t;
-          while (++i < aEnd && i < bEnd) {
-            if ((t = map.get(a[i])) == null || t !== index + sequence) break;
-            sequence++;
-          }
-          if (sequence > index - bStart) {
-            const node = a[aStart];
-            while (bStart < index) parentNode.insertBefore(b[bStart++], node);
-          } else parentNode.replaceChild(b[bStart++], a[aStart++]);
-        } else aStart++;
-      } else a[aStart++].remove();
-    }
-  }
-}
-const $$EVENTS = "_$DX_DELEGATE";
-function render(code, element, init, options2 = {}) {
-  let disposer;
-  createRoot((dispose2) => {
-    disposer = dispose2;
-    element === document ? code() : insert(element, code(), element.firstChild ? null : void 0, init);
-  }, options2.owner);
-  return () => {
-    disposer();
-    element.textContent = "";
-  };
-}
-function template(html, isImportNode, isSVG, isMathML) {
-  let node;
-  const create = () => {
-    const t = document.createElement("template");
-    t.innerHTML = html;
-    return isSVG ? t.content.firstChild.firstChild : t.content.firstChild;
-  };
-  const fn = isImportNode ? () => untrack(() => document.importNode(node || (node = create()), true)) : () => (node || (node = create())).cloneNode(true);
-  fn.cloneNode = fn;
-  return fn;
-}
-function delegateEvents(eventNames, document2 = window.document) {
-  const e = document2[$$EVENTS] || (document2[$$EVENTS] = /* @__PURE__ */ new Set());
-  for (let i = 0, l = eventNames.length; i < l; i++) {
-    const name = eventNames[i];
-    if (!e.has(name)) {
-      e.add(name);
-      document2.addEventListener(name, eventHandler);
-    }
-  }
-}
-function setAttribute(node, name, value) {
-  if (isHydrating(node)) return;
-  if (value == null) node.removeAttribute(name);
-  else node.setAttribute(name, value);
-}
-function setAttributeNS(node, namespace, name, value) {
-  if (isHydrating(node)) return;
-  if (value == null) node.removeAttributeNS(namespace, name);
-  else node.setAttributeNS(namespace, name, value);
-}
-function setBoolAttribute(node, name, value) {
-  if (isHydrating(node)) return;
-  value ? node.setAttribute(name, "") : node.removeAttribute(name);
-}
-function className(node, value) {
-  if (isHydrating(node)) return;
-  if (value == null) node.removeAttribute("class");
-  else node.className = value;
-}
-function addEventListener(node, name, handler, delegate) {
-  if (delegate) {
-    if (Array.isArray(handler)) {
-      node[`$$${name}`] = handler[0];
-      node[`$$${name}Data`] = handler[1];
-    } else node[`$$${name}`] = handler;
-  } else if (Array.isArray(handler)) {
-    const handlerFn = handler[0];
-    node.addEventListener(name, handler[0] = (e) => handlerFn.call(node, handler[1], e));
-  } else node.addEventListener(name, handler, typeof handler !== "function" && handler);
-}
-function classList(node, value, prev = {}) {
-  const classKeys = Object.keys(value || {}), prevKeys = Object.keys(prev);
-  let i, len;
-  for (i = 0, len = prevKeys.length; i < len; i++) {
-    const key = prevKeys[i];
-    if (!key || key === "undefined" || value[key]) continue;
-    toggleClassKey(node, key, false);
-    delete prev[key];
-  }
-  for (i = 0, len = classKeys.length; i < len; i++) {
-    const key = classKeys[i], classValue = !!value[key];
-    if (!key || key === "undefined" || prev[key] === classValue || !classValue) continue;
-    toggleClassKey(node, key, true);
-    prev[key] = classValue;
-  }
-  return prev;
-}
-function style(node, value, prev) {
-  if (!value) return prev ? setAttribute(node, "style") : value;
-  const nodeStyle = node.style;
-  if (typeof value === "string") return nodeStyle.cssText = value;
-  typeof prev === "string" && (nodeStyle.cssText = prev = void 0);
-  prev || (prev = {});
-  value || (value = {});
-  let v, s;
-  for (s in prev) {
-    value[s] == null && nodeStyle.removeProperty(s);
-    delete prev[s];
-  }
-  for (s in value) {
-    v = value[s];
-    if (v !== prev[s]) {
-      nodeStyle.setProperty(s, v);
-      prev[s] = v;
-    }
-  }
-  return prev;
-}
-function spread(node, props = {}, isSVG, skipChildren) {
-  const prevProps = {};
-  if (!skipChildren) {
-    createRenderEffect(() => prevProps.children = insertExpression(node, props.children, prevProps.children));
-  }
-  createRenderEffect(() => typeof props.ref === "function" && use(props.ref, node));
-  createRenderEffect(() => assign(node, props, isSVG, true, prevProps, true));
-  return prevProps;
-}
-function use(fn, element, arg) {
-  return untrack(() => fn(element, arg));
-}
-function insert(parent, accessor, marker, initial) {
-  if (marker !== void 0 && !initial) initial = [];
-  if (typeof accessor !== "function") return insertExpression(parent, accessor, initial, marker);
-  createRenderEffect((current) => insertExpression(parent, accessor(), current, marker), initial);
-}
-function assign(node, props, isSVG, skipChildren, prevProps = {}, skipRef = false) {
-  props || (props = {});
-  for (const prop in prevProps) {
-    if (!(prop in props)) {
-      if (prop === "children") continue;
-      prevProps[prop] = assignProp(node, prop, null, prevProps[prop], isSVG, skipRef, props);
-    }
-  }
-  for (const prop in props) {
-    if (prop === "children") {
-      continue;
-    }
-    const value = props[prop];
-    prevProps[prop] = assignProp(node, prop, value, prevProps[prop], isSVG, skipRef, props);
-  }
-}
-function getNextElement(template2) {
-  let node, key, hydrating = isHydrating();
-  if (!hydrating || !(node = sharedConfig.registry.get(key = getHydrationKey()))) {
-    return template2();
-  }
-  if (sharedConfig.completed) sharedConfig.completed.add(node);
-  sharedConfig.registry.delete(key);
-  return node;
-}
-function isHydrating(node) {
-  return !!sharedConfig.context && !sharedConfig.done && (!node || node.isConnected);
-}
-function toPropertyName(name) {
-  return name.toLowerCase().replace(/-([a-z])/g, (_, w) => w.toUpperCase());
-}
-function toggleClassKey(node, key, value) {
-  const classNames = key.trim().split(/\s+/);
-  for (let i = 0, nameLen = classNames.length; i < nameLen; i++) node.classList.toggle(classNames[i], value);
-}
-function assignProp(node, prop, value, prev, isSVG, skipRef, props) {
-  let isCE, isProp, isChildProp, propAlias, forceProp;
-  if (prop === "style") return style(node, value, prev);
-  if (prop === "classList") return classList(node, value, prev);
-  if (value === prev) return prev;
-  if (prop === "ref") {
-    if (!skipRef) value(node);
-  } else if (prop.slice(0, 3) === "on:") {
-    const e = prop.slice(3);
-    prev && node.removeEventListener(e, prev, typeof prev !== "function" && prev);
-    value && node.addEventListener(e, value, typeof value !== "function" && value);
-  } else if (prop.slice(0, 10) === "oncapture:") {
-    const e = prop.slice(10);
-    prev && node.removeEventListener(e, prev, true);
-    value && node.addEventListener(e, value, true);
-  } else if (prop.slice(0, 2) === "on") {
-    const name = prop.slice(2).toLowerCase();
-    const delegate = DelegatedEvents.has(name);
-    if (!delegate && prev) {
-      const h = Array.isArray(prev) ? prev[0] : prev;
-      node.removeEventListener(name, h);
-    }
-    if (delegate || value) {
-      addEventListener(node, name, value, delegate);
-      delegate && delegateEvents([name]);
-    }
-  } else if (prop.slice(0, 5) === "attr:") {
-    setAttribute(node, prop.slice(5), value);
-  } else if (prop.slice(0, 5) === "bool:") {
-    setBoolAttribute(node, prop.slice(5), value);
-  } else if ((forceProp = prop.slice(0, 5) === "prop:") || (isChildProp = ChildProperties.has(prop)) || !isSVG && ((propAlias = getPropAlias(prop, node.tagName)) || (isProp = Properties.has(prop))) || (isCE = node.nodeName.includes("-") || "is" in props)) {
-    if (forceProp) {
-      prop = prop.slice(5);
-      isProp = true;
-    } else if (isHydrating(node)) return value;
-    if (prop === "class" || prop === "className") className(node, value);
-    else if (isCE && !isProp && !isChildProp) node[toPropertyName(prop)] = value;
-    else node[propAlias || prop] = value;
-  } else {
-    const ns = isSVG && prop.indexOf(":") > -1 && SVGNamespace[prop.split(":")[0]];
-    if (ns) setAttributeNS(node, ns, prop, value);
-    else setAttribute(node, Aliases[prop] || prop, value);
-  }
-  return value;
-}
-function eventHandler(e) {
-  if (sharedConfig.registry && sharedConfig.events) {
-    if (sharedConfig.events.find(([el, ev]) => ev === e)) return;
-  }
-  let node = e.target;
-  const key = `$$${e.type}`;
-  const oriTarget = e.target;
-  const oriCurrentTarget = e.currentTarget;
-  const retarget = (value) => Object.defineProperty(e, "target", {
-    configurable: true,
-    value
-  });
-  const handleNode = () => {
-    const handler = node[key];
-    if (handler && !node.disabled) {
-      const data = node[`${key}Data`];
-      data !== void 0 ? handler.call(node, data, e) : handler.call(node, e);
-      if (e.cancelBubble) return;
-    }
-    node.host && typeof node.host !== "string" && !node.host._$host && node.contains(e.target) && retarget(node.host);
-    return true;
-  };
-  const walkUpTree = () => {
-    while (handleNode() && (node = node._$host || node.parentNode || node.host)) ;
-  };
-  Object.defineProperty(e, "currentTarget", {
-    configurable: true,
-    get() {
-      return node || document;
-    }
-  });
-  if (sharedConfig.registry && !sharedConfig.done) sharedConfig.done = _$HY.done = true;
-  if (e.composedPath) {
-    const path = e.composedPath();
-    retarget(path[0]);
-    for (let i = 0; i < path.length - 2; i++) {
-      node = path[i];
-      if (!handleNode()) break;
-      if (node._$host) {
-        node = node._$host;
-        walkUpTree();
-        break;
-      }
-      if (node.parentNode === oriCurrentTarget) {
-        break;
-      }
-    }
-  } else walkUpTree();
-  retarget(oriTarget);
-}
-function insertExpression(parent, value, current, marker, unwrapArray) {
-  const hydrating = isHydrating(parent);
-  if (hydrating) {
-    !current && (current = [...parent.childNodes]);
-    let cleaned = [];
-    for (let i = 0; i < current.length; i++) {
-      const node = current[i];
-      if (node.nodeType === 8 && node.data.slice(0, 2) === "!$") node.remove();
-      else cleaned.push(node);
-    }
-    current = cleaned;
-  }
-  while (typeof current === "function") current = current();
-  if (value === current) return current;
-  const t = typeof value, multi = marker !== void 0;
-  parent = multi && current[0] && current[0].parentNode || parent;
-  if (t === "string" || t === "number") {
-    if (hydrating) return current;
-    if (t === "number") {
-      value = value.toString();
-      if (value === current) return current;
-    }
-    if (multi) {
-      let node = current[0];
-      if (node && node.nodeType === 3) {
-        node.data !== value && (node.data = value);
-      } else node = document.createTextNode(value);
-      current = cleanChildren(parent, current, marker, node);
-    } else {
-      if (current !== "" && typeof current === "string") {
-        current = parent.firstChild.data = value;
-      } else current = parent.textContent = value;
-    }
-  } else if (value == null || t === "boolean") {
-    if (hydrating) return current;
-    current = cleanChildren(parent, current, marker);
-  } else if (t === "function") {
-    createRenderEffect(() => {
-      let v = value();
-      while (typeof v === "function") v = v();
-      current = insertExpression(parent, v, current, marker);
-    });
-    return () => current;
-  } else if (Array.isArray(value)) {
-    const array = [];
-    const currentArray = current && Array.isArray(current);
-    if (normalizeIncomingArray(array, value, current, unwrapArray)) {
-      createRenderEffect(() => current = insertExpression(parent, array, current, marker, true));
-      return () => current;
-    }
-    if (hydrating) {
-      if (!array.length) return current;
-      if (marker === void 0) return current = [...parent.childNodes];
-      let node = array[0];
-      if (node.parentNode !== parent) return current;
-      const nodes = [node];
-      while ((node = node.nextSibling) !== marker) nodes.push(node);
-      return current = nodes;
-    }
-    if (array.length === 0) {
-      current = cleanChildren(parent, current, marker);
-      if (multi) return current;
-    } else if (currentArray) {
-      if (current.length === 0) {
-        appendNodes(parent, array, marker);
-      } else reconcileArrays(parent, current, array);
-    } else {
-      current && cleanChildren(parent);
-      appendNodes(parent, array);
-    }
-    current = array;
-  } else if (value.nodeType) {
-    if (hydrating && value.parentNode) return current = multi ? [value] : value;
-    if (Array.isArray(current)) {
-      if (multi) return current = cleanChildren(parent, current, marker, value);
-      cleanChildren(parent, current, null, value);
-    } else if (current == null || current === "" || !parent.firstChild) {
-      parent.appendChild(value);
-    } else parent.replaceChild(value, parent.firstChild);
-    current = value;
-  } else ;
-  return current;
-}
-function normalizeIncomingArray(normalized, array, current, unwrap2) {
-  let dynamic = false;
-  for (let i = 0, len = array.length; i < len; i++) {
-    let item = array[i], prev = current && current[normalized.length], t;
-    if (item == null || item === true || item === false) ;
-    else if ((t = typeof item) === "object" && item.nodeType) {
-      normalized.push(item);
-    } else if (Array.isArray(item)) {
-      dynamic = normalizeIncomingArray(normalized, item, prev) || dynamic;
-    } else if (t === "function") {
-      if (unwrap2) {
-        while (typeof item === "function") item = item();
-        dynamic = normalizeIncomingArray(normalized, Array.isArray(item) ? item : [item], Array.isArray(prev) ? prev : [prev]) || dynamic;
-      } else {
-        normalized.push(item);
-        dynamic = true;
-      }
-    } else {
-      const value = String(item);
-      if (prev && prev.nodeType === 3 && prev.data === value) normalized.push(prev);
-      else normalized.push(document.createTextNode(value));
-    }
-  }
-  return dynamic;
-}
-function appendNodes(parent, array, marker = null) {
-  for (let i = 0, len = array.length; i < len; i++) parent.insertBefore(array[i], marker);
-}
-function cleanChildren(parent, current, marker, replacement) {
-  if (marker === void 0) return parent.textContent = "";
-  const node = replacement || document.createTextNode("");
-  if (current.length) {
-    let inserted = false;
-    for (let i = current.length - 1; i >= 0; i--) {
-      const el = current[i];
-      if (node !== el) {
-        const isParent = el.parentNode === parent;
-        if (!inserted && !i) isParent ? parent.replaceChild(node, el) : parent.insertBefore(node, marker);
-        else isParent && el.remove();
-      } else inserted = true;
-    }
-  } else parent.insertBefore(node, marker);
-  return [node];
-}
-function getHydrationKey() {
-  return sharedConfig.getNextContextId();
-}
-const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
-function createElement(tagName, isSVG = false) {
-  return isSVG ? document.createElementNS(SVG_NAMESPACE, tagName) : document.createElement(tagName);
-}
-function Portal(props) {
-  const {
-    useShadow
-  } = props, marker = document.createTextNode(""), mount = () => props.mount || document.body, owner = getOwner();
-  let content;
-  let hydrating = !!sharedConfig.context;
-  createEffect(() => {
-    if (hydrating) getOwner().user = hydrating = false;
-    content || (content = runWithOwner(owner, () => createMemo(() => props.children)));
-    const el = mount();
-    if (el instanceof HTMLHeadElement) {
-      const [clean, setClean] = createSignal(false);
-      const cleanup = () => setClean(true);
-      createRoot((dispose2) => insert(el, () => !clean() ? content() : dispose2(), null));
-      onCleanup(cleanup);
-    } else {
-      const container = createElement(props.isSVG ? "g" : "div", props.isSVG), renderRoot = useShadow && container.attachShadow ? container.attachShadow({
-        mode: "open"
-      }) : container;
-      Object.defineProperty(container, "_$host", {
-        get() {
-          return marker.parentNode;
-        },
-        configurable: true
-      });
-      insert(renderRoot, content);
-      el.appendChild(container);
-      props.ref && props.ref(container);
-      onCleanup(() => el.removeChild(container));
-    }
-  }, void 0, {
-    render: !hydrating
-  });
-  return marker;
-}
-function createDynamic(component, props) {
-  const cached = createMemo(component);
-  return createMemo(() => {
-    const component2 = cached();
-    switch (typeof component2) {
-      case "function":
-        return untrack(() => component2(props));
-      case "string":
-        const isSvg = SVGElements.has(component2);
-        const el = sharedConfig.context ? getNextElement() : createElement(component2, isSvg);
-        spread(el, props, isSvg);
-        return el;
-    }
-  });
-}
-function Dynamic(props) {
-  const [, others] = splitProps(props, ["component"]);
-  return createDynamic(() => props.component, others);
-}
-const $RAW = Symbol("store-raw"), $NODE = Symbol("store-node"), $HAS = Symbol("store-has"), $SELF = Symbol("store-self");
-function wrap$1(value) {
-  let p = value[$PROXY];
-  if (!p) {
-    Object.defineProperty(value, $PROXY, {
-      value: p = new Proxy(value, proxyTraps$1)
-    });
-    if (!Array.isArray(value)) {
-      const keys = Object.keys(value), desc = Object.getOwnPropertyDescriptors(value);
-      for (let i = 0, l = keys.length; i < l; i++) {
-        const prop = keys[i];
-        if (desc[prop].get) {
-          Object.defineProperty(value, prop, {
-            enumerable: desc[prop].enumerable,
-            get: desc[prop].get.bind(p)
-          });
-        }
-      }
-    }
-  }
-  return p;
-}
-function isWrappable(obj) {
-  let proto;
-  return obj != null && typeof obj === "object" && (obj[$PROXY] || !(proto = Object.getPrototypeOf(obj)) || proto === Object.prototype || Array.isArray(obj));
-}
-function unwrap(item, set = /* @__PURE__ */ new Set()) {
-  let result, unwrapped, v, prop;
-  if (result = item != null && item[$RAW]) return result;
-  if (!isWrappable(item) || set.has(item)) return item;
-  if (Array.isArray(item)) {
-    if (Object.isFrozen(item)) item = item.slice(0);
-    else set.add(item);
-    for (let i = 0, l = item.length; i < l; i++) {
-      v = item[i];
-      if ((unwrapped = unwrap(v, set)) !== v) item[i] = unwrapped;
-    }
-  } else {
-    if (Object.isFrozen(item)) item = Object.assign({}, item);
-    else set.add(item);
-    const keys = Object.keys(item), desc = Object.getOwnPropertyDescriptors(item);
-    for (let i = 0, l = keys.length; i < l; i++) {
-      prop = keys[i];
-      if (desc[prop].get) continue;
-      v = item[prop];
-      if ((unwrapped = unwrap(v, set)) !== v) item[prop] = unwrapped;
-    }
-  }
-  return item;
-}
-function getNodes(target, symbol) {
-  let nodes = target[symbol];
-  if (!nodes) Object.defineProperty(target, symbol, {
-    value: nodes = /* @__PURE__ */ Object.create(null)
-  });
-  return nodes;
-}
-function getNode(nodes, property, value) {
-  if (nodes[property]) return nodes[property];
-  const [s, set] = createSignal(value, {
-    equals: false,
-    internal: true
-  });
-  s.$ = set;
-  return nodes[property] = s;
-}
-function proxyDescriptor$1(target, property) {
-  const desc = Reflect.getOwnPropertyDescriptor(target, property);
-  if (!desc || desc.get || !desc.configurable || property === $PROXY || property === $NODE) return desc;
-  delete desc.value;
-  delete desc.writable;
-  desc.get = () => target[$PROXY][property];
-  return desc;
-}
-function trackSelf(target) {
-  getListener() && getNode(getNodes(target, $NODE), $SELF)();
-}
-function ownKeys(target) {
-  trackSelf(target);
-  return Reflect.ownKeys(target);
-}
-const proxyTraps$1 = {
-  get(target, property, receiver) {
-    if (property === $RAW) return target;
-    if (property === $PROXY) return receiver;
-    if (property === $TRACK) {
-      trackSelf(target);
-      return receiver;
-    }
-    const nodes = getNodes(target, $NODE);
-    const tracked = nodes[property];
-    let value = tracked ? tracked() : target[property];
-    if (property === $NODE || property === $HAS || property === "__proto__") return value;
-    if (!tracked) {
-      const desc = Object.getOwnPropertyDescriptor(target, property);
-      if (getListener() && (typeof value !== "function" || target.hasOwnProperty(property)) && !(desc && desc.get)) value = getNode(nodes, property, value)();
-    }
-    return isWrappable(value) ? wrap$1(value) : value;
-  },
-  has(target, property) {
-    if (property === $RAW || property === $PROXY || property === $TRACK || property === $NODE || property === $HAS || property === "__proto__") return true;
-    getListener() && getNode(getNodes(target, $HAS), property)();
-    return property in target;
-  },
-  set() {
-    return true;
-  },
-  deleteProperty() {
-    return true;
-  },
-  ownKeys,
-  getOwnPropertyDescriptor: proxyDescriptor$1
-};
-function setProperty(state, property, value, deleting = false) {
-  if (!deleting && state[property] === value) return;
-  const prev = state[property], len = state.length;
-  if (value === void 0) {
-    delete state[property];
-    if (state[$HAS] && state[$HAS][property] && prev !== void 0) state[$HAS][property].$();
-  } else {
-    state[property] = value;
-    if (state[$HAS] && state[$HAS][property] && prev === void 0) state[$HAS][property].$();
-  }
-  let nodes = getNodes(state, $NODE), node;
-  if (node = getNode(nodes, property, prev)) node.$(() => value);
-  if (Array.isArray(state) && state.length !== len) {
-    for (let i = state.length; i < len; i++) (node = nodes[i]) && node.$();
-    (node = getNode(nodes, "length", len)) && node.$(state.length);
-  }
-  (node = nodes[$SELF]) && node.$();
-}
-function mergeStoreNode(state, value) {
-  const keys = Object.keys(value);
-  for (let i = 0; i < keys.length; i += 1) {
-    const key = keys[i];
-    setProperty(state, key, value[key]);
-  }
-}
-function updateArray(current, next) {
-  if (typeof next === "function") next = next(current);
-  next = unwrap(next);
-  if (Array.isArray(next)) {
-    if (current === next) return;
-    let i = 0, len = next.length;
-    for (; i < len; i++) {
-      const value = next[i];
-      if (current[i] !== value) setProperty(current, i, value);
-    }
-    setProperty(current, "length", len);
-  } else mergeStoreNode(current, next);
-}
-function updatePath(current, path, traversed = []) {
-  let part, prev = current;
-  if (path.length > 1) {
-    part = path.shift();
-    const partType = typeof part, isArray = Array.isArray(current);
-    if (Array.isArray(part)) {
-      for (let i = 0; i < part.length; i++) {
-        updatePath(current, [part[i]].concat(path), traversed);
-      }
-      return;
-    } else if (isArray && partType === "function") {
-      for (let i = 0; i < current.length; i++) {
-        if (part(current[i], i)) updatePath(current, [i].concat(path), traversed);
-      }
-      return;
-    } else if (isArray && partType === "object") {
-      const {
-        from = 0,
-        to = current.length - 1,
-        by = 1
-      } = part;
-      for (let i = from; i <= to; i += by) {
-        updatePath(current, [i].concat(path), traversed);
-      }
-      return;
-    } else if (path.length > 1) {
-      updatePath(current[part], path, [part].concat(traversed));
-      return;
-    }
-    prev = current[part];
-    traversed = [part].concat(traversed);
-  }
-  let value = path[0];
-  if (typeof value === "function") {
-    value = value(prev, traversed);
-    if (value === prev) return;
-  }
-  if (part === void 0 && value == void 0) return;
-  value = unwrap(value);
-  if (part === void 0 || isWrappable(prev) && isWrappable(value) && !Array.isArray(value)) {
-    mergeStoreNode(prev, value);
-  } else setProperty(current, part, value);
-}
-function createStore(...[store, options2]) {
-  const unwrappedStore = unwrap(store || {});
-  const isArray = Array.isArray(unwrappedStore);
-  const wrappedStore = wrap$1(unwrappedStore);
-  function setStore(...args) {
-    batch(() => {
-      isArray && args.length === 1 ? updateArray(unwrappedStore, args[0]) : updatePath(unwrappedStore, args);
-    });
-  }
-  return [wrappedStore, setStore];
-}
-const $ROOT = Symbol("store-root");
-function applyState(target, parent, property, merge, key) {
-  const previous = parent[property];
-  if (target === previous) return;
-  const isArray = Array.isArray(target);
-  if (property !== $ROOT && (!isWrappable(target) || !isWrappable(previous) || isArray !== Array.isArray(previous) || key && target[key] !== previous[key])) {
-    setProperty(parent, property, target);
-    return;
-  }
-  if (isArray) {
-    if (target.length && previous.length && (!merge || key && target[0] && target[0][key] != null)) {
-      let i, j, start, end, newEnd, item, newIndicesNext, keyVal;
-      for (start = 0, end = Math.min(previous.length, target.length); start < end && (previous[start] === target[start] || key && previous[start] && target[start] && previous[start][key] === target[start][key]); start++) {
-        applyState(target[start], previous, start, merge, key);
-      }
-      const temp = new Array(target.length), newIndices = /* @__PURE__ */ new Map();
-      for (end = previous.length - 1, newEnd = target.length - 1; end >= start && newEnd >= start && (previous[end] === target[newEnd] || key && previous[end] && target[newEnd] && previous[end][key] === target[newEnd][key]); end--, newEnd--) {
-        temp[newEnd] = previous[end];
-      }
-      if (start > newEnd || start > end) {
-        for (j = start; j <= newEnd; j++) setProperty(previous, j, target[j]);
-        for (; j < target.length; j++) {
-          setProperty(previous, j, temp[j]);
-          applyState(target[j], previous, j, merge, key);
-        }
-        if (previous.length > target.length) setProperty(previous, "length", target.length);
-        return;
-      }
-      newIndicesNext = new Array(newEnd + 1);
-      for (j = newEnd; j >= start; j--) {
-        item = target[j];
-        keyVal = key && item ? item[key] : item;
-        i = newIndices.get(keyVal);
-        newIndicesNext[j] = i === void 0 ? -1 : i;
-        newIndices.set(keyVal, j);
-      }
-      for (i = start; i <= end; i++) {
-        item = previous[i];
-        keyVal = key && item ? item[key] : item;
-        j = newIndices.get(keyVal);
-        if (j !== void 0 && j !== -1) {
-          temp[j] = previous[i];
-          j = newIndicesNext[j];
-          newIndices.set(keyVal, j);
-        }
-      }
-      for (j = start; j < target.length; j++) {
-        if (j in temp) {
-          setProperty(previous, j, temp[j]);
-          applyState(target[j], previous, j, merge, key);
-        } else setProperty(previous, j, target[j]);
-      }
-    } else {
-      for (let i = 0, len = target.length; i < len; i++) {
-        applyState(target[i], previous, i, merge, key);
-      }
-    }
-    if (previous.length > target.length) setProperty(previous, "length", target.length);
-    return;
-  }
-  const targetKeys = Object.keys(target);
-  for (let i = 0, len = targetKeys.length; i < len; i++) {
-    applyState(target[targetKeys[i]], previous, targetKeys[i], merge, key);
-  }
-  const previousKeys = Object.keys(previous);
-  for (let i = 0, len = previousKeys.length; i < len; i++) {
-    if (target[previousKeys[i]] === void 0) setProperty(previous, previousKeys[i], void 0);
-  }
-}
-function reconcile(value, options2 = {}) {
-  const {
-    merge,
-    key = "id"
-  } = options2, v = unwrap(value);
-  return (state) => {
-    if (!isWrappable(state) || !isWrappable(v)) return v;
-    const res = applyState(v, {
-      [$ROOT]: state
-    }, $ROOT, merge, key);
-    return res === void 0 ? state : res;
-  };
-}
-const producers = /* @__PURE__ */ new WeakMap();
-const setterTraps = {
-  get(target, property) {
-    if (property === $RAW) return target;
-    const value = target[property];
-    let proxy;
-    return isWrappable(value) ? producers.get(value) || (producers.set(value, proxy = new Proxy(value, setterTraps)), proxy) : value;
-  },
-  set(target, property, value) {
-    setProperty(target, property, unwrap(value));
-    return true;
-  },
-  deleteProperty(target, property) {
-    setProperty(target, property, void 0, true);
-    return true;
-  }
-};
-function produce(fn) {
-  return (state) => {
-    if (isWrappable(state)) {
-      let proxy;
-      if (!(proxy = producers.get(state))) {
-        producers.set(state, proxy = new Proxy(state, setterTraps));
-      }
-      fn(proxy);
-    }
-    return state;
-  };
-}
-const makeTimer = (fn, delay, timer) => {
-  const intervalId = timer(fn, delay);
-  const clear = () => clearInterval(intervalId);
-  return onCleanup(clear);
-};
-const createTimer = (fn, delay, timer) => {
-  if (typeof delay === "number") {
-    makeTimer(fn, delay, timer);
-    return;
-  }
-  let done = false;
-  let prevTime = performance.now();
-  let fractionDone = 0;
-  let shouldHandleFraction = false;
-  const callHandler = () => {
-    untrack(fn);
-    prevTime = performance.now();
-    done = timer === setTimeout;
-  };
-  createEffect((prevDelay) => {
-    if (done)
-      return;
-    const currDelay = delay();
-    if (currDelay === false) {
-      if (prevDelay)
-        fractionDone += (performance.now() - prevTime) / prevDelay;
-      return currDelay;
-    }
-    if (prevDelay === false)
-      prevTime = performance.now();
-    if (shouldHandleFraction) {
-      if (prevDelay)
-        fractionDone += (performance.now() - prevTime) / prevDelay;
-      prevTime = performance.now();
-      if (fractionDone >= 1) {
-        fractionDone = 0;
-        callHandler();
-      } else if (fractionDone > 0) {
-        const [listen, rerunEffect] = createSignal(void 0, { equals: false });
-        listen();
-        makeTimer(() => {
-          fractionDone = 0;
-          shouldHandleFraction = false;
-          rerunEffect();
-          callHandler();
-        }, (1 - fractionDone) * currDelay, setTimeout);
-        return currDelay;
-      }
-    }
-    shouldHandleFraction = true;
-    makeTimer(callHandler, currDelay, timer);
-    return currDelay;
-  });
-};
-const asArray = (value) => Array.isArray(value) ? value : value ? [value] : [];
-const promiseTimeout = (ms, throwOnTimeout = false, reason = "Timeout") => new Promise((resolve, reject) => throwOnTimeout ? setTimeout(() => reject(reason), ms) : setTimeout(resolve, ms));
-function raceTimeout(input, ms, throwOnTimeout = false, reason = "Timeout") {
-  return new Promise((resolve, reject) => {
-    let resolved = false;
-    const promises = asArray(input);
-    const timeout = promiseTimeout(ms, throwOnTimeout, reason).catch((e) => {
-      !resolved && reject(e);
-    });
-    const race = Promise.race([...promises, timeout]);
-    race.then(resolve, reject);
-    race.finally(() => {
-      resolved = true;
-      promises.forEach(
-        // inputted promises can have .dispose() method on them,
-        // it will be called when the first promise resolves, to stop the rest
-        (p) => {
-          p && typeof p === "object" && typeof p.dispose === "function" && p.dispose();
-        }
-      );
-    });
-  });
-}
-const propsData = [
-  {
-    name: "Definition",
-    options: {
-      source: { target: "geofs.aircraft.instance", prop: "definition" },
-      reactive: true,
-      reset: true,
-      allowed: [
-        { name: "startupTime", type: "float" },
-        { name: "shutdownTime", type: "float" },
-        { name: "optionalAnimatedPartTravelTime", type: "float" },
-        { name: "airbrakesTravelTime", type: "float" },
-        { name: "accessoriesTravelTime", type: "float" },
-        { name: "flapsTravelTime", type: "float" },
-        { name: "flapsSteps", type: "int" },
-        { name: "gearTravelTime", type: "float" },
-        { name: "zeroThrustAltitude", type: "int" },
-        { name: "zeroRPMAltitude", type: "int" },
-        { name: "mass", type: "int" },
-        { name: "minRPM", type: "int", comment: "not recommended" },
-        { name: "maxRPM", type: "int", comment: "not recommended" }
-      ],
-      ignored: [
-        "object",
-        "function",
-        "undefined",
-        "null",
-        "boolean",
-        "symbol",
-        "array"
-      ]
-    }
-  },
-  {
-    name: "Icons",
-    options: {
-      source: {
-        target: "geofs.map",
-        prop: "icons"
-      },
-      reactive: true
-    }
-  },
-  {
-    name: "Engines",
-    options: {
-      source: {
-        target: "geofs.aircraft.instance",
-        prop: "engines"
-      },
-      reactive: true,
-      reset: true,
-      allowed: [
-        { name: "thrust", type: "int" },
-        { name: "afterBurnerThrust", type: "int" },
-        { name: "reverseThrust", type: "int" }
-      ],
-      ignored: [
-        "object",
-        "function",
-        "undefined",
-        "null",
-        "boolean",
-        "symbol",
-        "array"
-      ]
-    }
-  },
-  {
-    name: "ExperimentalFeatures",
-    options: {
-      allowed: [
-        { name: "fuelSystem", type: "boolean", label: "Fuel Management System" },
-        { name: "aircraftMarkers", type: "boolean", label: "Special Aircraft Markers" },
-        { name: "aircraftRadar", type: "boolean", label: "Aircraft Radar" }
-      ],
-      ignored: []
-    }
-  }
-];
-function getObjectFromPath(path, safe = false) {
-  if (typeof path !== "string") {
-    return path;
-  }
-  const parts = path.split(".");
-  let obj = unsafeWindow;
-  for (let part of parts) {
-    obj = obj[part];
-    if (obj === void 0) {
-      if (safe) {
-        return null;
-      }
-      throw new Error(`Path ${path} does not exist`);
-    }
-  }
-  return obj;
-}
-function formatLabel(name) {
-  if (!name) return "";
-  let s = String(name).replace(/[_-]+/g, " ");
-  s = s.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2");
-  s = s.split(" ").map((w) => w.length ? w.charAt(0).toUpperCase() + w.slice(1) : "").join(" ");
-  return s.trim();
-}
-const LOG_LEVELS = {
-  debug: 0,
-  info: 1,
-  warn: 2,
-  error: 3
-};
-const LOG_STYLES = {
-  debug: "color: #888; font-style: italic;",
-  info: "color: #2196F3;",
-  warn: "color: #FF9800; font-weight: bold;",
-  error: "color: #F44336; font-weight: bold;"
-};
-const _Logger = class _Logger {
-  constructor(module) {
-    __publicField(this, "module");
-    this.module = module;
-  }
-  static configure(config) {
-    _Logger._config = {
-      ..._Logger._config,
-      ...config
-    };
-    if (config.devMode) {
-      _Logger._config.minLevel = "debug";
-    }
-  }
-  static setDevMode(enabled) {
-    _Logger._config.devMode = enabled;
-    _Logger._config.minLevel = enabled ? "debug" : "info";
-  }
-  static isDevMode() {
-    return _Logger._config.devMode;
-  }
-  static create(module) {
-    return new _Logger(module);
-  }
-  shouldLog(level) {
-    if (!_Logger._config.enabled) return false;
-    return LOG_LEVELS[level] >= LOG_LEVELS[_Logger._config.minLevel];
-  }
-  formatPrefix(_level) {
-    const parts = [];
-    if (_Logger._config.showTimestamp) {
-      parts.push((/* @__PURE__ */ new Date()).toISOString().substr(11, 12));
-    }
-    parts.push(`[${_Logger._config.prefix}]`);
-    parts.push(`[${this.module}]`);
-    return parts.join(" ");
-  }
-  debug(message, ...args) {
-    if (!this.shouldLog("debug")) return;
-    console.log(`%c${this.formatPrefix("debug")} ${message}`, LOG_STYLES.debug, ...args);
-  }
-  info(message, ...args) {
-    if (!this.shouldLog("info")) return;
-    console.log(`%c${this.formatPrefix("info")} ${message}`, LOG_STYLES.info, ...args);
-  }
-  warn(message, ...args) {
-    if (!this.shouldLog("warn")) return;
-    console.warn(`%c${this.formatPrefix("warn")} ${message}`, LOG_STYLES.warn, ...args);
-  }
-  error(message, ...args) {
-    if (!this.shouldLog("error")) return;
-    console.error(`%c${this.formatPrefix("error")} ${message}`, LOG_STYLES.error, ...args);
-  }
-  log(level, message, ...args) {
-    switch (level) {
-      case "debug":
-        this.debug(message, ...args);
-        break;
-      case "info":
-        this.info(message, ...args);
-        break;
-      case "warn":
-        this.warn(message, ...args);
-        break;
-      case "error":
-        this.error(message, ...args);
-        break;
-    }
-  }
-  group(label, collapsed = true) {
-    if (!_Logger._config.enabled) return;
-    const method = collapsed ? console.groupCollapsed : console.group;
-    method(`${this.formatPrefix("info")} ${label}`);
-  }
-  groupEnd() {
-    if (!_Logger._config.enabled) return;
-    console.groupEnd();
-  }
-  time(label) {
-    if (!_Logger._config.enabled) return;
-    console.time(`${this.formatPrefix("debug")} ${label}`);
-  }
-  timeEnd(label) {
-    if (!_Logger._config.enabled) return;
-    console.timeEnd(`${this.formatPrefix("debug")} ${label}`);
-  }
-  table(data) {
-    if (!_Logger._config.enabled) return;
-    console.log(`${this.formatPrefix("info")} Table:`);
-    console.table(data);
-  }
-};
-__publicField(_Logger, "_config", {
-  enabled: true,
-  minLevel: "info",
-  prefix: "EFI",
-  showTimestamp: false,
-  devMode: false
-});
-let Logger = _Logger;
-const log$e = Logger.create("Reactive");
-class Reactive {
-  static set cache(value) {
-    this._cache = value;
-  }
-  static get cache() {
-    return this._cache;
-  }
-  static parse(target, propName) {
-    if (target[propName] === void 0) {
-      throw new Error("Invalid path.");
-    }
-    const originalValue = target[propName];
-    const [prop, setProp] = createSignal(originalValue);
-    const originalDescriptor = Object.getOwnPropertyDescriptor(target, propName);
-    Object.defineProperty(target, propName, {
-      get: function() {
-        return prop();
-      },
-      set: function(newValue) {
-        setProp(newValue);
-        if (originalDescriptor && originalDescriptor.set) {
-          originalDescriptor.set.call(this, newValue);
-        }
-      },
-      configurable: true,
-      enumerable: true
-    });
-    if (Object.getOwnPropertyDescriptor(target, propName) === void 0) {
-      throw new Error("Reactive property not created.");
-    }
-    this._cache[propName] = true;
-    return [prop, setProp];
-  }
-  static smartParse(target, propName) {
-    if (typeof target === "string" && typeof propName === "string") {
-      return this.parse(getObjectFromPath(target), propName);
-    } else if (typeof target === "object" && typeof propName === "string") {
-      return this.parse(target, propName);
-    } else {
-      throw new Error("The target must be a string or an object. The property must be a string.");
-    }
-  }
-  static cleanup() {
-    log$e.debug("Starting cleanup, cache size:", Object.keys(this._cache).length);
-    this._cache = {};
-    log$e.debug("Cleanup completed");
-  }
-}
-__publicField(Reactive, "_cache", {});
-const log$d = Logger.create("Props");
-class Props {
-  static get reactive() {
-    return this._reactive;
-  }
-  static set reactive(value) {
-    this._reactive = value;
-  }
-  static async load(...arr) {
-    return await new Promise((resolve, reject) => {
-      try {
-        if (!arr.length) {
-          throw new Error("No props to load");
-        }
-        if (!Array.isArray(arr)) {
-          throw new Error("Props must be an array");
-        }
-        for (const item of arr[0]) {
-          const {
-            name,
-            options: options2
-          } = item;
-          const {
-            source
-          } = options2;
-          if (options2.reactive) {
-            if (!options2.source) {
-              throw new Error("Reactive props require a source");
-            }
-            if (!options2.source.target || !options2.source.prop) {
-              throw new Error("Reactive props require a target and prop");
-            }
-            Reactive.smartParse(source.target, source.prop);
-          }
-          Object.defineProperty(this, name, {
-            get: function() {
-              return this._data[name];
-            },
-            set: function(newValue) {
-              this._data[name] = newValue;
-            },
-            configurable: true,
-            enumerable: true
-          });
-          this[name] = {
-            allowed: options2.allowed || [],
-            ignored: options2.ignored || [],
-            reset: options2.reset || false
-          };
-        }
-        resolve(true);
-      } catch (e) {
-        reject(e);
-      }
-    });
-  }
-  static cleanup() {
-    log$d.debug("Starting cleanup...");
-    if (this._reactive) {
-      Reactive.cleanup();
-    }
-    const propsToDelete = Object.keys(this._data);
-    log$d.debug("Properties to delete:", propsToDelete);
-    this._data = {};
-    for (const key of propsToDelete) {
-      try {
-        delete this[key];
-        log$d.debug(`Deleted property: ${key}`);
-      } catch (error) {
-        log$d.warn(`Could not delete property ${key}:`, error);
-      }
-    }
-    log$d.debug("Cleanup completed");
-  }
-}
-__publicField(Props, "_reactive");
-__publicField(Props, "_data", {});
-const _Aircraft = class _Aircraft {
-  get instance() {
-    return _Aircraft._instance;
-  }
-  set instance(value) {
-    _Aircraft._instance = value;
-  }
-  static refresh() {
-    _Aircraft._instance = geofs.aircraft.instance;
-  }
-  static getAllowed(group) {
-    var _a;
-    const propsData2 = Props._data;
-    const groupName = group === "definition" ? "Definition" : "Engines";
-    return ((_a = propsData2[groupName]) == null ? void 0 : _a.allowed) || [];
-  }
-  static isAllowed(group, itemName) {
-    const allowed = this.getAllowed(group);
-    return allowed.find((p) => p.name === itemName);
-  }
-  static definitions() {
-    var _a;
-    const definitions = (_a = this._instance) == null ? void 0 : _a.definition;
-    if (!definitions) return [];
-    const response = [];
-    for (const [name, value] of Object.entries(definitions)) {
-      const allowedItem = this.isAllowed("definition", name);
-      if (allowedItem) {
-        response.push([name, value, allowedItem.type]);
-      }
-    }
-    return response;
-  }
-  static engines() {
-    var _a;
-    const engines = (_a = this._instance) == null ? void 0 : _a.engines;
-    if (!engines) return [];
-    const response = [];
-    for (let i = 0; i < engines.length; i++) {
-      const engineProps = [];
-      for (const [name, value] of Object.entries(engines[i])) {
-        const allowedItem = this.isAllowed("engines", name);
-        if (allowedItem) {
-          engineProps.push([name, value, allowedItem.type]);
-        }
-      }
-      if (engineProps.length) {
-        response.push(engineProps);
-      }
-    }
-    return response;
-  }
-};
-__publicField(_Aircraft, "aircrafts", geofs.aircraftList);
-__publicField(_Aircraft, "_instance");
-let Aircraft = _Aircraft;
-const log$c = Logger.create("Storage");
-class Storage {
-  static get version() {
-    return this._version;
-  }
-  static set version(value) {
-    this._version = value;
-  }
-  static get options() {
-    return this._options;
-  }
-  static set options(value) {
-    this._options = value;
-  }
-  static config(version, options2 = {
-    prefix: ""
-  }) {
-    this._version = version;
-    this._options = options2;
-    log$c.info(`Configured v${version} with prefix: "${options2.prefix}"`);
-  }
-  static setCaching(enabled, timeout = 5e3) {
-    this._cacheEnabled = enabled;
-    this._cacheTimeout = timeout;
-    if (!enabled) {
-      this.clearCache();
-    }
-    log$c.debug(`Caching ${enabled ? "enabled" : "disabled"} (timeout: ${timeout}ms)`);
-  }
-  static clearCache() {
-    this._cache.clear();
-    this._cacheTimestamps.clear();
-  }
-  static isCacheValid(key) {
-    if (!this._cacheEnabled) return false;
-    const timestamp = this._cacheTimestamps.get(key);
-    if (!timestamp) return false;
-    return Date.now() - timestamp < this._cacheTimeout;
-  }
-  static setCache(key, value) {
-    if (!this._cacheEnabled) return;
-    this._cache.set(key, value);
-    this._cacheTimestamps.set(key, Date.now());
-  }
-  static getCache(key) {
-    if (!this._cacheEnabled) return null;
-    if (!this.isCacheValid(key)) {
-      this._cache.delete(key);
-      this._cacheTimestamps.delete(key);
-      return null;
-    }
-    return this._cache.get(key);
-  }
-  static _prefix(key) {
-    return this._options.prefix + key;
-  }
-  static _unprefix(key) {
-    return key.substring(this._options.prefix.length);
-  }
-  static _parse(value) {
-    if (value === null || value === void 0) return value;
-    if (typeof value === "string") {
-      try {
-        return JSON.parse(value);
-      } catch {
-        return value;
-      }
-    }
-    return value;
-  }
-  static _stringify(value) {
-    if (value === null || value === void 0) return String(value);
-    if (typeof value === "string") return value;
-    try {
-      return JSON.stringify(value);
-    } catch (error) {
-      log$c.error("Failed to stringify value:", error);
-      return String(value);
-    }
-  }
-  static _isUndefined(value) {
-    return value === void 0;
-  }
-  static _isType(value, type) {
-    return (value == null ? void 0 : value.constructor) === type;
-  }
-  static async read(key, defaultValue) {
-    try {
-      const cached = this.getCache(key);
-      if (cached !== null) {
-        return cached;
-      }
-      const prefixedKey = this._prefix(key);
-      const raw = await GM.getValue(prefixedKey, defaultValue);
-      const parsed = this._parse(raw);
-      this.setCache(key, parsed);
-      return parsed;
-    } catch (error) {
-      log$c.error(`Failed to read key "${key}":`, error);
-      return defaultValue;
-    }
-  }
-  static write(key, value) {
-    try {
-      const prefixedKey = this._prefix(key);
-      const stringified = this._stringify(value);
-      GM.setValue(prefixedKey, stringified);
-      this.setCache(key, value);
-    } catch (error) {
-      log$c.error(`Failed to write key "${key}":`, error);
-      throw error;
-    }
-  }
-  static delete(key) {
-    try {
-      const prefixedKey = this._prefix(key);
-      GM.deleteValue(prefixedKey);
-      this._cache.delete(key);
-      this._cacheTimestamps.delete(key);
-      return true;
-    } catch (error) {
-      log$c.error(`Failed to delete key "${key}":`, error);
-      return false;
-    }
-  }
-  static async readKeys() {
-    try {
-      const keys = await GM.listValues();
-      return Array.isArray(keys) ? keys : [];
-    } catch (error) {
-      log$c.error("Failed to read keys:", error);
-      return [];
-    }
-  }
-  static async get(key, defaultValue) {
-    return await this.read(key, defaultValue);
-  }
-  static async set(key, value) {
-    try {
-      const savedVal = await this.read(key);
-      if (this._isUndefined(savedVal) || !savedVal) {
-        return await this.add(key, value);
-      } else {
-        this.write(key, value);
-        return true;
-      }
-    } catch (error) {
-      log$c.error(`Failed to set key "${key}":`, error);
-      return false;
-    }
-  }
-  static async add(key, value) {
-    try {
-      const savedVal = await this.read(key, false);
-      if (this._isUndefined(savedVal) || !savedVal) {
-        this.write(key, value);
-        return true;
-      } else {
-        if (Array.isArray(savedVal)) {
-          const arr = savedVal;
-          if (!arr.includes(value)) {
-            arr.push(value);
-            this.write(key, arr);
-            return true;
-          }
-          return false;
-        }
-        if (this._isType(savedVal, Object) && this._isType(value, Object)) {
-          const merged = Object.assign({}, savedVal, value);
-          this.write(key, merged);
-          return true;
-        }
-        return false;
-      }
-    } catch (error) {
-      log$c.error(`Failed to add key "${key}":`, error);
-      return false;
-    }
-  }
-  static async replace(key, itemFind, itemReplacement) {
-    try {
-      const savedVal = await this.read(key, false);
-      if (this._isUndefined(savedVal) || !savedVal) {
-        return false;
-      }
-      if (Array.isArray(savedVal)) {
-        const arr = savedVal;
-        const index = arr.indexOf(itemFind);
-        if (index !== -1) {
-          arr[index] = itemReplacement;
-          this.write(key, arr);
-          return true;
-        }
-        return false;
-      }
-      if (this._isType(savedVal, Object) && !Array.isArray(savedVal)) {
-        const obj = savedVal;
-        if (itemFind in obj) {
-          obj[itemFind] = itemReplacement;
-          this.write(key, obj);
-          return true;
-        }
-      }
-      return false;
-    } catch (error) {
-      log$c.error(`Failed to replace in key "${key}":`, error);
-      return false;
-    }
-  }
-  static async remove(key, value) {
-    try {
-      if (this._isUndefined(value)) {
-        return this.delete(key);
-      }
-      const savedVal = await this.read(key);
-      if (this._isUndefined(savedVal) || !savedVal) {
-        return true;
-      }
-      if (Array.isArray(savedVal)) {
-        const index = savedVal.indexOf(value);
-        if (index !== -1) {
-          savedVal.splice(index, 1);
-          this.write(key, savedVal);
-          return true;
-        }
-        return false;
-      }
-      if (this._isType(savedVal, Object) && !Array.isArray(savedVal)) {
-        const obj = savedVal;
-        if (value in obj) {
-          delete obj[value];
-          this.write(key, obj);
-          return true;
-        }
-      }
-      return false;
-    } catch (error) {
-      log$c.error(`Failed to remove from key "${key}":`, error);
-      return false;
-    }
-  }
-  static async getAll() {
-    try {
-      const keys = await this._listKeys();
-      const obj = {};
-      for (const key of keys) {
-        obj[key] = await this.read(key);
-      }
-      return obj;
-    } catch (error) {
-      log$c.error("Failed to get all:", error);
-      return {};
-    }
-  }
-  static async getKeys() {
-    return await this._listKeys();
-  }
-  static getPrefix() {
-    return this._options.prefix;
-  }
-  static async empty() {
-    try {
-      const keys = await this._listKeys();
-      for (const key of keys) {
-        this.delete(key);
-      }
-      this.clearCache();
-      log$c.debug("All data cleared");
-    } catch (error) {
-      log$c.error("Failed to empty storage:", error);
-    }
-  }
-  static async has(key) {
-    try {
-      const value = await this.get(key);
-      return value !== null && value !== void 0;
-    } catch (error) {
-      log$c.error(`Failed to check key "${key}":`, error);
-      return false;
-    }
-  }
-  static async forEach(callback) {
-    try {
-      const allContent = await this.getAll();
-      for (const key in allContent) {
-        if (Object.prototype.hasOwnProperty.call(allContent, key)) {
-          callback(key, allContent[key]);
-        }
-      }
-    } catch (error) {
-      log$c.error("Failed to iterate:", error);
-    }
-  }
-  static async _listKeys(usePrefix = false) {
-    try {
-      const prefixed = await this.readKeys();
-      if (usePrefix) {
-        return prefixed;
-      }
-      return prefixed.filter((key) => key.startsWith(this._options.prefix)).map((key) => this._unprefix(key));
-    } catch (error) {
-      log$c.error("Failed to list keys:", error);
-      return [];
-    }
-  }
-  static async setMany(entries) {
-    try {
-      for (const [key, value] of Object.entries(entries)) {
-        await this.set(key, value);
-      }
-    } catch (error) {
-      log$c.error("Failed to set many:", error);
-      throw error;
-    }
-  }
-  static async getMany(keys) {
-    const result = {};
-    try {
-      for (const key of keys) {
-        result[key] = await this.get(key);
-      }
-    } catch (error) {
-      log$c.error("Failed to get many:", error);
-    }
-    return result;
-  }
-  static async deleteMany(keys) {
-    try {
-      for (const key of keys) {
-        await this.delete(key);
-      }
-    } catch (error) {
-      log$c.error("Failed to delete many:", error);
-    }
-  }
-  static async export() {
-    return {
-      version: this._version,
-      timestamp: (/* @__PURE__ */ new Date()).toISOString(),
-      data: await this.getAll()
-    };
-  }
-  static async import(exportData) {
-    try {
-      if (exportData.data) {
-        await this.setMany(exportData.data);
-      }
-      log$c.debug("Import successful");
-    } catch (error) {
-      log$c.error("Import failed:", error);
-      throw error;
-    }
-  }
-  static async getSize() {
-    try {
-      const allData = await this.getAll();
-      const json = JSON.stringify(allData);
-      return new Blob([json]).size;
-    } catch (error) {
-      log$c.error("Failed to calculate size:", error);
-      return 0;
-    }
-  }
-  static async getStats() {
-    const keys = await this.getKeys();
-    const size = await this.getSize();
-    return {
-      totalKeys: keys.length,
-      totalSize: size,
-      prefix: this._options.prefix,
-      version: this._version,
-      cacheEnabled: this._cacheEnabled,
-      cacheSize: this._cache.size
-    };
-  }
-}
-__publicField(Storage, "_version", "1.0.0");
-__publicField(Storage, "_options", {
-  prefix: ""
-});
-__publicField(Storage, "_cache", /* @__PURE__ */ new Map());
-__publicField(Storage, "_cacheEnabled", true);
-__publicField(Storage, "_cacheTimeout", 5e3);
-__publicField(Storage, "_cacheTimestamps", /* @__PURE__ */ new Map());
-var _tmpl$$D = /* @__PURE__ */ template(`<div class=sonner-loading-wrapper><div class=sonner-spinner>`), _tmpl$2$6 = /* @__PURE__ */ template(`<div class=sonner-loading-bar>`), _tmpl$3$4 = /* @__PURE__ */ template(`<svg xmlns=http://www.w3.org/2000/svg viewBox="0 0 20 20"fill=currentColor height=20 width=20><path fill-rule=evenodd d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z"clip-rule=evenodd>`), _tmpl$4$4 = /* @__PURE__ */ template(`<svg xmlns=http://www.w3.org/2000/svg viewBox="0 0 24 24"fill=currentColor height=20 width=20><path fill-rule=evenodd d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003zM12 8.25a.75.75 0 01.75.75v3.75a.75.75 0 01-1.5 0V9a.75.75 0 01.75-.75zm0 8.25a.75.75 0 100-1.5.75.75 0 000 1.5z"clip-rule=evenodd>`), _tmpl$5$4 = /* @__PURE__ */ template(`<svg xmlns=http://www.w3.org/2000/svg viewBox="0 0 20 20"fill=currentColor height=20 width=20><path fill-rule=evenodd d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a.75.75 0 000 1.5h.253a.25.25 0 01.244.304l-.459 2.066A1.75 1.75 0 0010.747 15H11a.75.75 0 000-1.5h-.253a.25.25 0 01-.244-.304l.459-2.066A1.75 1.75 0 009.253 9H9z"clip-rule=evenodd>`), _tmpl$6$4 = /* @__PURE__ */ template(`<svg xmlns=http://www.w3.org/2000/svg viewBox="0 0 20 20"fill=currentColor height=20 width=20><path fill-rule=evenodd d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-5a.75.75 0 01.75.75v4.5a.75.75 0 01-1.5 0v-4.5A.75.75 0 0110 5zm0 10a1 1 0 100-2 1 1 0 000 2z"clip-rule=evenodd>`), _tmpl$7$4 = /* @__PURE__ */ template(`<div class=sonner-loader>`), _tmpl$8$2 = /* @__PURE__ */ template(`<button aria-label="Close toast"data-close-button><svg xmlns=http://www.w3.org/2000/svg width=12 height=12 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=1.5 stroke-linecap=round stroke-linejoin=round><line x1=18 y1=6 x2=6 y2=18></line><line x1=6 y1=6 x2=18 y2=18>`), _tmpl$9$2 = /* @__PURE__ */ template(`<li aria-atomic=true role=status tabindex=0 data-sonner-toast="">`), _tmpl$10$2 = /* @__PURE__ */ template(`<div data-icon="">`), _tmpl$11$1 = /* @__PURE__ */ template(`<div data-description="">`), _tmpl$12$1 = /* @__PURE__ */ template(`<div data-content=""><div data-title="">`), _tmpl$13$1 = /* @__PURE__ */ template(`<button data-button data-cancel>`), _tmpl$14$1 = /* @__PURE__ */ template(`<button data-button="">`), _tmpl$15$1 = /* @__PURE__ */ template(`<section tabindex=-1>`), _tmpl$16$1 = /* @__PURE__ */ template(`<ol tabindex=-1 data-sonner-toaster>`);
-function styleInject(css, {
-  insertAt
-} = {}) {
-  if (typeof document === "undefined") return;
-  const head = document.head || document.getElementsByTagName("head")[0];
-  const style2 = document.createElement("style");
-  style2.type = "text/css";
-  if (insertAt === "top") {
-    if (head.firstChild) {
-      head.insertBefore(style2, head.firstChild);
-    } else {
-      head.appendChild(style2);
-    }
-  } else {
-    head.appendChild(style2);
-  }
-  if (style2.styleSheet) {
-    style2.styleSheet.cssText = css;
-  } else {
-    style2.appendChild(document.createTextNode(css));
-  }
-}
-styleInject(':where(html[dir=ltr]),\n:where([data-sonner-toaster][dir=ltr]) {\n  --toast-icon-margin-start: -3px;\n  --toast-icon-margin-end: 4px;\n  --toast-svg-margin-start: -1px;\n  --toast-svg-margin-end: 0px;\n  --toast-button-margin-start: auto;\n  --toast-button-margin-end: 0;\n  --toast-close-button-start: 0;\n  --toast-close-button-end: unset;\n  --toast-close-button-transform: translate(-35%, -35%);\n}\n:where(html[dir=rtl]),\n:where([data-sonner-toaster][dir=rtl]) {\n  --toast-icon-margin-start: 4px;\n  --toast-icon-margin-end: -3px;\n  --toast-svg-margin-start: 0px;\n  --toast-svg-margin-end: -1px;\n  --toast-button-margin-start: 0;\n  --toast-button-margin-end: auto;\n  --toast-close-button-start: unset;\n  --toast-close-button-end: 0;\n  --toast-close-button-transform: translate(35%, -35%);\n}\n:where([data-sonner-toaster]) {\n  position: fixed;\n  width: var(--width);\n  font-family:\n    ui-sans-serif,\n    system-ui,\n    -apple-system,\n    BlinkMacSystemFont,\n    Segoe UI,\n    Roboto,\n    Helvetica Neue,\n    Arial,\n    Noto Sans,\n    sans-serif,\n    Apple Color Emoji,\n    Segoe UI Emoji,\n    Segoe UI Symbol,\n    Noto Color Emoji;\n  --gray1: hsl(0, 0%, 99%);\n  --gray2: hsl(0, 0%, 97.3%);\n  --gray3: hsl(0, 0%, 95.1%);\n  --gray4: hsl(0, 0%, 93%);\n  --gray5: hsl(0, 0%, 90.9%);\n  --gray6: hsl(0, 0%, 88.7%);\n  --gray7: hsl(0, 0%, 85.8%);\n  --gray8: hsl(0, 0%, 78%);\n  --gray9: hsl(0, 0%, 56.1%);\n  --gray10: hsl(0, 0%, 52.3%);\n  --gray11: hsl(0, 0%, 43.5%);\n  --gray12: hsl(0, 0%, 9%);\n  --border-radius: 8px;\n  box-sizing: border-box;\n  padding: 0;\n  margin: 0;\n  list-style: none;\n  outline: none;\n  z-index: 999999999;\n}\n:where([data-sonner-toaster][data-x-position=right]) {\n  right: max(var(--offset), env(safe-area-inset-right));\n}\n:where([data-sonner-toaster][data-x-position=left]) {\n  left: max(var(--offset), env(safe-area-inset-left));\n}\n:where([data-sonner-toaster][data-x-position=center]) {\n  left: 50%;\n  transform: translateX(-50%);\n}\n:where([data-sonner-toaster][data-y-position=top]) {\n  top: max(var(--offset), env(safe-area-inset-top));\n}\n:where([data-sonner-toaster][data-y-position=bottom]) {\n  bottom: max(var(--offset), env(safe-area-inset-bottom));\n}\n:where([data-sonner-toast]) {\n  --y: translateY(100%);\n  --lift-amount: calc(var(--lift) * var(--gap));\n  z-index: var(--z-index);\n  position: absolute;\n  opacity: 0;\n  transform: var(--y);\n  filter: blur(0);\n  touch-action: none;\n  transition:\n    transform 400ms,\n    opacity 400ms,\n    height 400ms,\n    box-shadow 200ms;\n  box-sizing: border-box;\n  outline: none;\n  overflow-wrap: anywhere;\n}\n:where([data-sonner-toast][data-styled=true]) {\n  padding: 16px;\n  background: var(--normal-bg);\n  border: 1px solid var(--normal-border);\n  color: var(--normal-text);\n  border-radius: var(--border-radius);\n  box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.1);\n  width: var(--width);\n  font-size: 13px;\n  display: flex;\n  align-items: center;\n  gap: 6px;\n}\n:where([data-sonner-toast]:focus-visible) {\n  box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.1), 0 0 0 2px rgba(0, 0, 0, 0.2);\n}\n:where([data-sonner-toast][data-y-position=top]) {\n  top: 0;\n  --y: translateY(-100%);\n  --lift: 1;\n  --lift-amount: calc(1 * var(--gap));\n}\n:where([data-sonner-toast][data-y-position=bottom]) {\n  bottom: 0;\n  --y: translateY(100%);\n  --lift: -1;\n  --lift-amount: calc(var(--lift) * var(--gap));\n}\n:where([data-sonner-toast]) :where([data-description]) {\n  font-weight: 400;\n  line-height: 1.4;\n  color: inherit;\n}\n:where([data-sonner-toast]) :where([data-title]) {\n  font-weight: 500;\n  line-height: 1.5;\n  color: inherit;\n}\n:where([data-sonner-toast]) :where([data-icon]) {\n  display: flex;\n  height: 16px;\n  width: 16px;\n  position: relative;\n  justify-content: flex-start;\n  align-items: center;\n  flex-shrink: 0;\n  margin-left: var(--toast-icon-margin-start);\n  margin-right: var(--toast-icon-margin-end);\n}\n:where([data-sonner-toast][data-promise=true]) :where([data-icon]) > svg {\n  opacity: 0;\n  transform: scale(0.8);\n  transform-origin: center;\n  animation: sonner-fade-in 300ms ease forwards;\n}\n:where([data-sonner-toast]) :where([data-icon]) > * {\n  flex-shrink: 0;\n}\n:where([data-sonner-toast]) :where([data-icon]) svg {\n  margin-left: var(--toast-svg-margin-start);\n  margin-right: var(--toast-svg-margin-end);\n}\n:where([data-sonner-toast]) :where([data-content]) {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n[data-sonner-toast][data-styled=true] [data-button] {\n  border-radius: 4px;\n  padding-left: 8px;\n  padding-right: 8px;\n  height: 24px;\n  font-size: 12px;\n  color: var(--normal-bg);\n  background: var(--normal-text);\n  margin-left: var(--toast-button-margin-start);\n  margin-right: var(--toast-button-margin-end);\n  border: none;\n  cursor: pointer;\n  outline: none;\n  display: flex;\n  align-items: center;\n  flex-shrink: 0;\n  transition: opacity 400ms, box-shadow 200ms;\n}\n:where([data-sonner-toast]) :where([data-button]):focus-visible {\n  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.4);\n}\n:where([data-sonner-toast]) :where([data-button]):first-of-type {\n  margin-left: var(--toast-button-margin-start);\n  margin-right: var(--toast-button-margin-end);\n}\n:where([data-sonner-toast]) :where([data-cancel]) {\n  color: var(--normal-text);\n  background: rgba(0, 0, 0, 0.08);\n}\n:where([data-sonner-toast][data-theme=dark]) :where([data-cancel]) {\n  background: rgba(255, 255, 255, 0.3);\n}\n:where([data-sonner-toast]) :where([data-close-button]) {\n  position: absolute;\n  left: var(--toast-close-button-start);\n  right: var(--toast-close-button-end);\n  top: 0;\n  height: 20px;\n  width: 20px;\n  display: flex;\n  justify-content: center;\n  align-items: center;\n  padding: 0;\n  background: var(--gray1);\n  color: var(--gray12);\n  border: 1px solid var(--gray4);\n  transform: var(--toast-close-button-transform);\n  border-radius: 50%;\n  cursor: pointer;\n  z-index: 1;\n  transition:\n    opacity 100ms,\n    background 200ms,\n    border-color 200ms;\n}\n:where([data-sonner-toast]) :where([data-close-button]):focus-visible {\n  box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.1), 0 0 0 2px rgba(0, 0, 0, 0.2);\n}\n:where([data-sonner-toast]) :where([data-disabled=true]) {\n  cursor: not-allowed;\n}\n:where([data-sonner-toast]):hover :where([data-close-button]):hover {\n  background: var(--gray2);\n  border-color: var(--gray5);\n}\n:where([data-sonner-toast][data-swiping=true])::before {\n  content: "";\n  position: absolute;\n  left: 0;\n  right: 0;\n  height: 100%;\n  z-index: -1;\n}\n:where([data-sonner-toast][data-y-position=top][data-swiping=true])::before {\n  bottom: 50%;\n  transform: scaleY(3) translateY(50%);\n}\n:where([data-sonner-toast][data-y-position=bottom][data-swiping=true])::before {\n  top: 50%;\n  transform: scaleY(3) translateY(-50%);\n}\n:where([data-sonner-toast][data-swiping=false][data-removed=true])::before {\n  content: "";\n  position: absolute;\n  inset: 0;\n  transform: scaleY(2);\n}\n:where([data-sonner-toast])::after {\n  content: "";\n  position: absolute;\n  left: 0;\n  height: calc(var(--gap) + 1px);\n  bottom: 100%;\n  width: 100%;\n}\n:where([data-sonner-toast][data-mounted=true]) {\n  --y: translateY(0);\n  opacity: 1;\n}\n:where([data-sonner-toast][data-expanded=false][data-front=false]) {\n  --scale: var(--toasts-before) * 0.05 + 1;\n  --y: translateY(calc(var(--lift-amount) * var(--toasts-before))) scale(calc(-1 * var(--scale)));\n  height: var(--front-toast-height);\n}\n:where([data-sonner-toast]) > * {\n  transition: opacity 400ms;\n}\n:where([data-sonner-toast][data-expanded=false][data-front=false][data-styled=true]) > * {\n  opacity: 0;\n}\n:where([data-sonner-toast][data-visible=false]) {\n  opacity: 0;\n  pointer-events: none;\n}\n:where([data-sonner-toast][data-mounted=true][data-expanded=true]) {\n  --y: translateY(calc(var(--lift) * var(--offset)));\n  height: var(--initial-height);\n}\n:where([data-sonner-toast][data-removed=true][data-front=true][data-swipe-out=false]) {\n  --y: translateY(calc(var(--lift) * -100%));\n  opacity: 0;\n}\n:where([data-sonner-toast][data-removed=true][data-front=false][data-swipe-out=false][data-expanded=true]) {\n  --y: translateY(calc(var(--lift) * var(--offset) + var(--lift) * -100%));\n  opacity: 0;\n}\n:where([data-sonner-toast][data-removed=true][data-front=false][data-swipe-out=false][data-expanded=false]) {\n  --y: translateY(40%);\n  opacity: 0;\n  transition: transform 500ms, opacity 200ms;\n}\n:where([data-sonner-toast][data-removed=true][data-front=false])::before {\n  height: calc(var(--initial-height) + 20%);\n}\n[data-sonner-toast][data-swiping=true] {\n  transform: var(--y) translateY(var(--swipe-amount, 0px));\n  transition: none;\n}\n[data-sonner-toast][data-swipe-out=true][data-y-position=bottom],\n[data-sonner-toast][data-swipe-out=true][data-y-position=top] {\n  animation: swipe-out 200ms ease-out forwards;\n}\n@keyframes swipe-out {\n  from {\n    transform: translateY(calc(var(--lift) * var(--offset) + var(--swipe-amount)));\n    opacity: 1;\n  }\n  to {\n    transform: translateY(calc(var(--lift) * var(--offset) + var(--swipe-amount) + var(--lift) * -100%));\n    opacity: 0;\n  }\n}\n@media (max-width: 600px) {\n  [data-sonner-toaster] {\n    position: fixed;\n    --mobile-offset: 16px;\n    right: var(--mobile-offset);\n    left: var(--mobile-offset);\n    width: 100%;\n  }\n  [data-sonner-toaster] [data-sonner-toast] {\n    left: 0;\n    right: 0;\n    width: calc(100% - var(--mobile-offset) * 2);\n  }\n  [data-sonner-toaster][data-x-position=left] {\n    left: var(--mobile-offset);\n  }\n  [data-sonner-toaster][data-y-position=bottom] {\n    bottom: 20px;\n  }\n  [data-sonner-toaster][data-y-position=top] {\n    top: 20px;\n  }\n  [data-sonner-toaster][data-x-position=center] {\n    left: var(--mobile-offset);\n    right: var(--mobile-offset);\n    transform: none;\n  }\n}\n[data-sonner-toaster][data-theme=light] {\n  --normal-bg: #fff;\n  --normal-border: var(--gray4);\n  --normal-text: var(--gray12);\n  --success-bg: hsl(143, 85%, 96%);\n  --success-border: hsl(145, 92%, 91%);\n  --success-text: hsl(140, 100%, 27%);\n  --info-bg: hsl(208, 100%, 97%);\n  --info-border: hsl(221, 91%, 91%);\n  --info-text: hsl(210, 92%, 45%);\n  --warning-bg: hsl(49, 100%, 97%);\n  --warning-border: hsl(49, 91%, 91%);\n  --warning-text: hsl(31, 92%, 45%);\n  --error-bg: hsl(359, 100%, 97%);\n  --error-border: hsl(359, 100%, 94%);\n  --error-text: hsl(360, 100%, 45%);\n}\n[data-sonner-toaster][data-theme=light] [data-sonner-toast][data-invert=true] {\n  --normal-bg: #000;\n  --normal-border: hsl(0, 0%, 20%);\n  --normal-text: var(--gray1);\n}\n[data-sonner-toaster][data-theme=dark] [data-sonner-toast][data-invert=true] {\n  --normal-bg: #fff;\n  --normal-border: var(--gray3);\n  --normal-text: var(--gray12);\n}\n[data-sonner-toaster][data-theme=dark] {\n  --normal-bg: #000;\n  --normal-border: hsl(0, 0%, 20%);\n  --normal-text: var(--gray1);\n  --success-bg: hsl(150, 100%, 6%);\n  --success-border: hsl(147, 100%, 12%);\n  --success-text: hsl(150, 86%, 65%);\n  --info-bg: hsl(215, 100%, 6%);\n  --info-border: hsl(223, 100%, 12%);\n  --info-text: hsl(216, 87%, 65%);\n  --warning-bg: hsl(64, 100%, 6%);\n  --warning-border: hsl(60, 100%, 12%);\n  --warning-text: hsl(46, 87%, 65%);\n  --error-bg: hsl(358, 76%, 10%);\n  --error-border: hsl(357, 89%, 16%);\n  --error-text: hsl(358, 100%, 81%);\n}\n[data-rich-colors=true] [data-sonner-toast][data-type=success] {\n  background: var(--success-bg);\n  border-color: var(--success-border);\n  color: var(--success-text);\n}\n[data-rich-colors=true] [data-sonner-toast][data-type=success] [data-close-button] {\n  background: var(--success-bg);\n  border-color: var(--success-border);\n  color: var(--success-text);\n}\n[data-rich-colors=true] [data-sonner-toast][data-type=info] {\n  background: var(--info-bg);\n  border-color: var(--info-border);\n  color: var(--info-text);\n}\n[data-rich-colors=true] [data-sonner-toast][data-type=info] [data-close-button] {\n  background: var(--info-bg);\n  border-color: var(--info-border);\n  color: var(--info-text);\n}\n[data-rich-colors=true] [data-sonner-toast][data-type=warning] {\n  background: var(--warning-bg);\n  border-color: var(--warning-border);\n  color: var(--warning-text);\n}\n[data-rich-colors=true] [data-sonner-toast][data-type=warning] [data-close-button] {\n  background: var(--warning-bg);\n  border-color: var(--warning-border);\n  color: var(--warning-text);\n}\n[data-rich-colors=true] [data-sonner-toast][data-type=error] {\n  background: var(--error-bg);\n  border-color: var(--error-border);\n  color: var(--error-text);\n}\n[data-rich-colors=true] [data-sonner-toast][data-type=error] [data-close-button] {\n  background: var(--error-bg);\n  border-color: var(--error-border);\n  color: var(--error-text);\n}\n.sonner-loading-wrapper {\n  --size: 16px;\n  height: var(--size);\n  width: var(--size);\n  position: absolute;\n  inset: 0;\n  z-index: 10;\n}\n.sonner-loading-wrapper[data-visible=false] {\n  transform-origin: center;\n  animation: sonner-fade-out 0.2s ease forwards;\n}\n.sonner-spinner {\n  position: relative;\n  top: 50%;\n  left: 50%;\n  height: var(--size);\n  width: var(--size);\n}\n.sonner-loading-bar {\n  animation: sonner-spin 1.2s linear infinite;\n  background: var(--gray11);\n  border-radius: 6px;\n  height: 8%;\n  left: -10%;\n  position: absolute;\n  top: -3.9%;\n  width: 24%;\n}\n.sonner-loading-bar:nth-child(1) {\n  animation-delay: -1.2s;\n  transform: rotate(0.0001deg) translate(146%);\n}\n.sonner-loading-bar:nth-child(2) {\n  animation-delay: -1.1s;\n  transform: rotate(30deg) translate(146%);\n}\n.sonner-loading-bar:nth-child(3) {\n  animation-delay: -1s;\n  transform: rotate(60deg) translate(146%);\n}\n.sonner-loading-bar:nth-child(4) {\n  animation-delay: -0.9s;\n  transform: rotate(90deg) translate(146%);\n}\n.sonner-loading-bar:nth-child(5) {\n  animation-delay: -0.8s;\n  transform: rotate(120deg) translate(146%);\n}\n.sonner-loading-bar:nth-child(6) {\n  animation-delay: -0.7s;\n  transform: rotate(150deg) translate(146%);\n}\n.sonner-loading-bar:nth-child(7) {\n  animation-delay: -0.6s;\n  transform: rotate(180deg) translate(146%);\n}\n.sonner-loading-bar:nth-child(8) {\n  animation-delay: -0.5s;\n  transform: rotate(210deg) translate(146%);\n}\n.sonner-loading-bar:nth-child(9) {\n  animation-delay: -0.4s;\n  transform: rotate(240deg) translate(146%);\n}\n.sonner-loading-bar:nth-child(10) {\n  animation-delay: -0.3s;\n  transform: rotate(270deg) translate(146%);\n}\n.sonner-loading-bar:nth-child(11) {\n  animation-delay: -0.2s;\n  transform: rotate(300deg) translate(146%);\n}\n.sonner-loading-bar:nth-child(12) {\n  animation-delay: -0.1s;\n  transform: rotate(330deg) translate(146%);\n}\n@keyframes sonner-fade-in {\n  0% {\n    opacity: 0;\n    transform: scale(0.8);\n  }\n  100% {\n    opacity: 1;\n    transform: scale(1);\n  }\n}\n@keyframes sonner-fade-out {\n  0% {\n    opacity: 1;\n    transform: scale(1);\n  }\n  100% {\n    opacity: 0;\n    transform: scale(0.8);\n  }\n}\n@keyframes sonner-spin {\n  0% {\n    opacity: 1;\n  }\n  100% {\n    opacity: 0.15;\n  }\n}\n@media (prefers-reduced-motion) {\n  [data-sonner-toast],\n  [data-sonner-toast] > *,\n  .sonner-loading-bar {\n    transition: none !important;\n    animation: none !important;\n  }\n}\n.sonner-loader {\n  position: absolute;\n  top: 50%;\n  left: 50%;\n  transform: translate(-50%, -50%);\n  transform-origin: center;\n  transition: opacity 200ms, transform 200ms;\n}\n.sonner-loader[data-visible=false] {\n  opacity: 0;\n  transform: scale(0.8) translate(-50%, -50%);\n}\n');
-var bars = Array(12).fill(0);
-function Loader(props) {
-  return (() => {
-    var _el$ = _tmpl$$D(), _el$2 = _el$.firstChild;
-    insert(_el$2, createComponent(For, {
-      each: bars,
-      children: () => _tmpl$2$6()
-    }));
-    createRenderEffect(() => setAttribute(_el$, "data-visible", props.visible));
-    return _el$;
-  })();
-}
-function SuccessIcon() {
-  return _tmpl$3$4();
-}
-function WarningIcon() {
-  return _tmpl$4$4();
-}
-function InfoIcon() {
-  return _tmpl$5$4();
-}
-function ErrorIcon() {
-  return _tmpl$6$4();
-}
-function getAsset(type) {
-  switch (type) {
-    case "success":
-      return SuccessIcon;
-    case "info":
-      return InfoIcon;
-    case "warning":
-      return WarningIcon;
-    case "error":
-      return ErrorIcon;
-    default:
-      return null;
-  }
-}
-var toastsCounter = 0;
-var Observer = class {
-  constructor() {
-    __publicField(this, "subscribers");
-    __publicField(this, "toasts");
-    // We use arrow functions to maintain the correct `this` reference
-    __publicField(this, "subscribe", (subscriber) => {
-      this.subscribers.push(subscriber);
-      return () => {
-        const index = this.subscribers.indexOf(subscriber);
-        this.subscribers.splice(index, 1);
-      };
-    });
-    __publicField(this, "publish", (data) => {
-      this.subscribers.forEach((subscriber) => subscriber(data));
-    });
-    __publicField(this, "addToast", (data) => {
-      this.publish(data);
-      this.toasts = [...this.toasts, data];
-    });
-    __publicField(this, "create", (data) => {
-      var _a;
-      const {
-        message,
-        ...rest
-      } = data;
-      const id = typeof (data == null ? void 0 : data.id) === "number" || data.id && ((_a = data.id) == null ? void 0 : _a.length) > 0 ? data.id : toastsCounter++;
-      const alreadyExists = this.toasts.find((toast2) => {
-        return toast2.id === id;
-      });
-      if (alreadyExists) {
-        this.toasts = this.toasts.map((toast2) => {
-          if (toast2.id === id) {
-            this.publish({
-              ...toast2,
-              ...data,
-              id,
-              title: message
-            });
-            return {
-              ...toast2,
-              ...data,
-              id,
-              title: message
-            };
-          }
-          return toast2;
-        });
-      } else {
-        this.addToast({
-          title: message,
-          ...rest,
-          id
-        });
-      }
-      return id;
-    });
-    __publicField(this, "dismiss", (id) => {
-      if (!id) {
-        this.toasts.forEach((toast2) => {
-          this.subscribers.forEach((subscriber) => subscriber({
-            id: toast2.id,
-            dismiss: true
-          }));
-        });
-      }
-      this.subscribers.forEach((subscriber) => subscriber({
-        id,
-        dismiss: true
-      }));
-      return id;
-    });
-    __publicField(this, "message", (message, data) => {
-      return this.create({
-        ...data,
-        message
-      });
-    });
-    __publicField(this, "error", (message, data) => {
-      return this.create({
-        ...data,
-        message,
-        type: "error"
-      });
-    });
-    __publicField(this, "success", (message, data) => {
-      return this.create({
-        ...data,
-        type: "success",
-        message
-      });
-    });
-    __publicField(this, "info", (message, data) => {
-      return this.create({
-        ...data,
-        type: "info",
-        message
-      });
-    });
-    __publicField(this, "warning", (message, data) => {
-      return this.create({
-        ...data,
-        type: "warning",
-        message
-      });
-    });
-    __publicField(this, "promise", (promise, data) => {
-      if (!data) {
-        return;
-      }
-      let id;
-      if (data.loading !== void 0) {
-        id = this.create({
-          ...data,
-          promise,
-          type: "loading",
-          message: data.loading
-        });
-      }
-      const p = promise instanceof Promise ? promise : promise();
-      let shouldDismiss = id !== void 0;
-      p.then((response) => {
-        if (response && typeof response.ok === "boolean" && !response.ok) {
-          shouldDismiss = false;
-          const message = typeof data.error === "function" ? data.error(`HTTP error! status: ${response.status}`) : data.error;
-          this.create({
-            id,
-            type: "error",
-            message
-          });
-        } else if (data.success !== void 0) {
-          shouldDismiss = false;
-          const message = typeof data.success === "function" ? data.success(response) : data.success;
-          this.create({
-            id,
-            type: "success",
-            message
-          });
-        }
-      }).catch((error) => {
-        if (data.error !== void 0) {
-          shouldDismiss = false;
-          const message = typeof data.error === "function" ? data.error(error) : data.error;
-          this.create({
-            id,
-            type: "error",
-            message
-          });
-        }
-      }).finally(() => {
-        var _a;
-        if (shouldDismiss) {
-          this.dismiss(id);
-          id = void 0;
-        }
-        (_a = data.finally) == null ? void 0 : _a.call(data);
-      });
-      return id;
-    });
-    __publicField(this, "loading", (message, data) => {
-      return this.create({
-        ...data,
-        type: "loading",
-        message
-      });
-    });
-    // We can't provide the toast we just created as a prop as we didn't create it yet, so we can create a default toast object, I just don't know how to use function in argument when calling()?
-    __publicField(this, "custom", (jsx, data) => {
-      const id = (data == null ? void 0 : data.id) || toastsCounter++;
-      this.publish({
-        jsx: jsx(id),
-        id,
-        ...data
-      });
-      return id;
-    });
-    this.subscribers = [];
-    this.toasts = [];
-  }
-};
-var ToastState = new Observer();
-function toastFunction(message, data) {
-  const id = (data == null ? void 0 : data.id) || toastsCounter++;
-  ToastState.addToast({
-    title: message,
-    ...data,
-    id
-  });
-  return id;
-}
-var basicToast = toastFunction;
-var toast = Object.assign(basicToast, {
-  success: ToastState.success,
-  info: ToastState.info,
-  warning: ToastState.warning,
-  error: ToastState.error,
-  custom: ToastState.custom,
-  message: ToastState.message,
-  promise: ToastState.promise,
-  dismiss: ToastState.dismiss,
-  loading: ToastState.loading
-});
-function useIsDocumentHidden() {
-  const [isDocumentHidden, setIsDocumentHidden] = createSignal(false);
-  onMount(() => {
-    const callback = () => {
-      setIsDocumentHidden(document.hidden);
-    };
-    document.addEventListener("visibilitychange", callback);
-    onCleanup(() => {
-      window.removeEventListener("visibilitychange", callback);
-    });
-  });
-  return isDocumentHidden;
-}
-var VISIBLE_TOASTS_AMOUNT = 3;
-var VIEWPORT_OFFSET = "32px";
-var TOAST_LIFETIME = 4e3;
-var TOAST_WIDTH = 356;
-var GAP = 14;
-var SWIPE_TRESHOLD = 20;
-var TIME_BEFORE_UNMOUNT = 200;
-function _cn(...classes) {
-  return classes.filter(Boolean).join(" ");
-}
-var Toast = (props) => {
-  const [mounted, setMounted] = createSignal(false);
-  const [removed, setRemoved] = createSignal(false);
-  const [swiping, setSwiping] = createSignal(false);
-  const [swipeOut, setSwipeOut] = createSignal(false);
-  const [offsetBeforeRemove, setOffsetBeforeRemove] = createSignal(0);
-  const [initialHeight, setInitialHeight] = createSignal(0);
-  let toastRef;
-  const isFront = () => props.index === 0;
-  const isVisible = () => props.index + 1 <= props.visibleToasts;
-  const toastType = () => props.toast.type;
-  const toastClassname = () => props.toast.class || "";
-  const toastDescriptionClassname = () => props.toast.descriptionClass || "";
-  const propsWithDefaults = mergeProps({
-    gap: GAP
-  }, props);
-  const heightIndex = () => props.heights.findIndex((height) => height.toastId === props.toast.id) || 0;
-  const duration = () => props.toast.duration || props.duration || TOAST_LIFETIME;
-  let closeTimerStartTimeRef = 0;
-  let lastCloseTimerStartTimeRef = 0;
-  const [pointerStartRef, setPointerStartRef] = createSignal(null);
-  const coords = () => props.position.split("-");
-  const toastsHeightBefore = () => {
-    return props.heights.reduce((prev, curr, reducerIndex) => {
-      if (reducerIndex >= heightIndex()) return prev;
-      return prev + curr.height;
-    }, 0);
-  };
-  const isDocumentHidden = useIsDocumentHidden();
-  const invert = () => props.toast.invert || props.invert;
-  const disabled = () => toastType() === "loading";
-  const offset = () => heightIndex() * propsWithDefaults.gap + toastsHeightBefore();
-  function getLoadingIcon() {
-    var _a;
-    if ((_a = props.icons) == null ? void 0 : _a.loading) {
-      return (() => {
-        var _el$8 = _tmpl$7$4();
-        insert(_el$8, () => props.icons.loading);
-        createRenderEffect(() => setAttribute(_el$8, "data-visible", toastType() === "loading"));
-        return _el$8;
-      })();
-    }
-    return createComponent(Loader, {
-      get visible() {
-        return toastType() === "loading";
-      }
-    });
-  }
-  onMount(() => {
-    setMounted(true);
-  });
-  onMount(() => {
-    const toastNode = toastRef;
-    const originalHeight = toastNode.style.height;
-    toastNode.style.height = "auto";
-    const newHeight = toastNode.getBoundingClientRect().height;
-    toastNode.style.height = originalHeight;
-    setInitialHeight(newHeight);
-    createEffect(() => {
-      props.setHeights((heights) => {
-        const alreadyExists = heights.find((height) => height.toastId === props.toast.id);
-        if (!alreadyExists) return [{
-          toastId: props.toast.id,
-          height: newHeight,
-          position: props.toast.position
-        }, ...heights];
-        else return heights.map((height) => height.toastId === props.toast.id ? {
-          ...height,
-          height: newHeight
-        } : height);
-      });
-    });
-  });
-  const deleteToast = () => {
-    setRemoved(true);
-    setOffsetBeforeRemove(offset());
-    props.setHeights((h) => h.filter((height) => height.toastId !== props.toast.id));
-    setTimeout(() => {
-      props.removeToast(props.toast);
-    }, TIME_BEFORE_UNMOUNT);
-  };
-  let remainingTime = duration();
-  createEffect(on(() => [props.expanded, props.interacting, props.toast, duration(), props.toast.promise, toastType(), props.pauseWhenPageIsHidden, isDocumentHidden()], ([expanded, interacting, toast2, duration2, promise, toastType2, pauseWhenPageIsHidden, isDocumentHidden2]) => {
-    if (promise && toastType2 === "loading" || duration2 === Number.POSITIVE_INFINITY) return;
-    let timeoutId;
-    const pauseTimer = () => {
-      if (lastCloseTimerStartTimeRef < closeTimerStartTimeRef) {
-        const elapsedTime = (/* @__PURE__ */ new Date()).getTime() - closeTimerStartTimeRef;
-        remainingTime = remainingTime - elapsedTime;
-      }
-      lastCloseTimerStartTimeRef = (/* @__PURE__ */ new Date()).getTime();
-    };
-    const startTimer = () => {
-      closeTimerStartTimeRef = (/* @__PURE__ */ new Date()).getTime();
-      timeoutId = setTimeout(() => {
-        var _a;
-        (_a = toast2.onAutoClose) == null ? void 0 : _a.call(toast2, toast2);
-        deleteToast();
-      }, remainingTime);
-    };
-    if (expanded || interacting || pauseWhenPageIsHidden && isDocumentHidden2) pauseTimer();
-    else startTimer();
-    onCleanup(() => {
-      clearTimeout(timeoutId);
-    });
-  }));
-  createEffect(on(() => props.toast.id, (toastId) => {
-    const toastNode = toastRef;
-    if (toastNode) {
-      const height = toastNode.getBoundingClientRect().height;
-      setInitialHeight(height);
-      props.setHeights((h) => [{
-        toastId,
-        height,
-        position: props.toast.position
-      }, ...h]);
-      onCleanup(() => {
-        props.setHeights((h) => h.filter((height2) => height2.toastId !== toastId));
-      });
-    }
-  }));
-  createEffect(on(() => props.toast.delete, (d) => {
-    if (d) deleteToast();
-  }));
-  return (() => {
-    var _el$9 = _tmpl$9$2();
-    _el$9.$$pointermove = (event) => {
-      if (!pointerStartRef()) return;
-      const yPosition = event.clientY - pointerStartRef().y;
-      const xPosition = event.clientX - pointerStartRef().x;
-      const clamp = coords()[0] === "top" ? Math.min : Math.max;
-      const clampedY = clamp(0, yPosition);
-      const swipeStartThreshold = event.pointerType === "touch" ? 10 : 2;
-      const isAllowedToSwipe = Math.abs(clampedY) > swipeStartThreshold;
-      if (isAllowedToSwipe) {
-        toastRef == null ? void 0 : toastRef.style.setProperty("--swipe-amount", `${yPosition}px`);
-      } else if (Math.abs(xPosition) > swipeStartThreshold) {
-        setPointerStartRef(null);
-      }
-    };
-    _el$9.$$pointerup = () => {
-      var _a, _b;
-      if (swipeOut()) return;
-      setPointerStartRef(null);
-      const swipeAmount = Number((toastRef == null ? void 0 : toastRef.style.getPropertyValue("--swipe-amount").replace("px", "")) || 0);
-      if (Math.abs(swipeAmount) >= SWIPE_TRESHOLD) {
-        setOffsetBeforeRemove(offset());
-        (_b = (_a = props.toast).onDismiss) == null ? void 0 : _b.call(_a, props.toast);
-        deleteToast();
-        setSwipeOut(true);
-        return;
-      }
-      toastRef == null ? void 0 : toastRef.style.setProperty("--swipe-amount", "0px");
-      setSwiping(false);
-    };
-    _el$9.$$pointerdown = (event) => {
-      if (disabled()) return;
-      setOffsetBeforeRemove(offset());
-      event.target.setPointerCapture(event.pointerId);
-      if (event.target.tagName === "BUTTON") return;
-      setSwiping(true);
-      setPointerStartRef({
-        x: event.clientX,
-        y: event.clientY
-      });
-    };
-    var _ref$ = toastRef;
-    typeof _ref$ === "function" ? use(_ref$, _el$9) : toastRef = _el$9;
-    insert(_el$9, createComponent(Show, {
-      get when() {
-        return props.closeButton && !props.toast.jsx;
-      },
-      get children() {
-        var _el$10 = _tmpl$8$2();
-        addEventListener(_el$10, "click", disabled() ? void 0 : () => {
-          var _a, _b;
-          deleteToast();
-          (_b = (_a = props.toast).onDismiss) == null ? void 0 : _b.call(_a, props.toast);
-        }, true);
-        createRenderEffect((_p$) => {
-          var _a, _b, _c;
-          var _v$ = disabled(), _v$2 = _cn((_a = props.classes) == null ? void 0 : _a.closeButton, (_c = (_b = props.toast) == null ? void 0 : _b.classes) == null ? void 0 : _c.closeButton);
-          _v$ !== _p$.e && setAttribute(_el$10, "data-disabled", _p$.e = _v$);
-          _v$2 !== _p$.t && className(_el$10, _p$.t = _v$2);
-          return _p$;
-        }, {
-          e: void 0,
-          t: void 0
-        });
-        return _el$10;
-      }
-    }), null);
-    insert(_el$9, createComponent(Show, {
-      get when() {
-        return props.toast.jsx || props.toast.title instanceof Element;
-      },
-      get fallback() {
-        return [createComponent(Show, {
-          get when() {
-            return toastType() || props.toast.icon || props.toast.promise;
-          },
-          get children() {
-            var _el$11 = _tmpl$10$2();
-            insert(_el$11, (() => {
-              var _c$ = memo(() => !!(props.toast.promise || props.toast.type === "loading" && !props.toast.icon));
-              return () => _c$() ? props.toast.icon || getLoadingIcon() : null;
-            })(), null);
-            insert(_el$11, (() => {
-              var _c$2 = memo(() => props.toast.type !== "loading");
-              return () => {
-                var _a;
-                return _c$2() ? props.toast.icon || ((_a = props.icons) == null ? void 0 : _a[toastType()]) || getAsset(toastType())() : null;
-              };
-            })(), null);
-            return _el$11;
-          }
-        }), (() => {
-          var _el$12 = _tmpl$12$1(), _el$13 = _el$12.firstChild;
-          insert(_el$13, () => props.toast.title);
-          insert(_el$12, createComponent(Show, {
-            get when() {
-              return props.toast.description;
-            },
-            get children() {
-              var _el$14 = _tmpl$11$1();
-              insert(_el$14, () => props.toast.description);
-              createRenderEffect(() => {
-                var _a, _b, _c;
-                return className(_el$14, _cn(props.descriptionClass, toastDescriptionClassname(), (_a = props.classes) == null ? void 0 : _a.description, (_c = (_b = props.toast) == null ? void 0 : _b.classes) == null ? void 0 : _c.description));
-              });
-              return _el$14;
-            }
-          }), null);
-          createRenderEffect(() => {
-            var _a, _b, _c;
-            return className(_el$13, _cn((_a = props.classes) == null ? void 0 : _a.title, (_c = (_b = props.toast) == null ? void 0 : _b.classes) == null ? void 0 : _c.title));
-          });
-          return _el$12;
-        })(), createComponent(Show, {
-          get when() {
-            return props.toast.cancel;
-          },
-          get children() {
-            var _el$15 = _tmpl$13$1();
-            _el$15.$$click = () => {
-              var _a;
-              deleteToast();
-              if ((_a = props.toast.cancel) == null ? void 0 : _a.onClick) props.toast.cancel.onClick();
-            };
-            insert(_el$15, () => props.toast.cancel.label);
-            createRenderEffect((_p$) => {
-              var _a, _b, _c;
-              var _v$20 = props.toast.cancelButtonStyle || props.cancelButtonStyle, _v$21 = _cn((_a = props.classes) == null ? void 0 : _a.cancelButton, (_c = (_b = props.toast) == null ? void 0 : _b.classes) == null ? void 0 : _c.cancelButton);
-              _p$.e = style(_el$15, _v$20, _p$.e);
-              _v$21 !== _p$.t && className(_el$15, _p$.t = _v$21);
-              return _p$;
-            }, {
-              e: void 0,
-              t: void 0
-            });
-            return _el$15;
-          }
-        }), createComponent(Show, {
-          get when() {
-            return props.toast.action;
-          },
-          get children() {
-            var _el$16 = _tmpl$14$1();
-            _el$16.$$click = (event) => {
-              var _a;
-              (_a = props.toast.action) == null ? void 0 : _a.onClick(event);
-              if (event.defaultPrevented) return;
-              deleteToast();
-            };
-            insert(_el$16, () => props.toast.action.label);
-            createRenderEffect((_p$) => {
-              var _a, _b, _c;
-              var _v$22 = props.toast.actionButtonStyle || props.actionButtonStyle, _v$23 = _cn((_a = props.classes) == null ? void 0 : _a.actionButton, (_c = (_b = props.toast) == null ? void 0 : _b.classes) == null ? void 0 : _c.actionButton);
-              _p$.e = style(_el$16, _v$22, _p$.e);
-              _v$23 !== _p$.t && className(_el$16, _p$.t = _v$23);
-              return _p$;
-            }, {
-              e: void 0,
-              t: void 0
-            });
-            return _el$16;
-          }
-        })];
-      },
-      get children() {
-        return props.toast.jsx || props.toast.title;
-      }
-    }), null);
-    createRenderEffect((_p$) => {
-      var _a, _b, _c, _d, _e, _f, _g;
-      var _v$3 = props.toast.important ? "assertive" : "polite", _v$4 = _cn(props.class, toastClassname(), (_a = props.classes) == null ? void 0 : _a.toast, (_c = (_b = props.toast) == null ? void 0 : _b.classes) == null ? void 0 : _c.toast, (_d = props.classes) == null ? void 0 : _d.default, (_e = props.classes) == null ? void 0 : _e[toastType()], (_g = (_f = props.toast) == null ? void 0 : _f.classes) == null ? void 0 : _g[toastType()]), _v$5 = !(props.toast.jsx || props.toast.unstyled || props.unstyled), _v$6 = mounted(), _v$7 = Boolean(props.toast.promise), _v$8 = removed(), _v$9 = isVisible(), _v$10 = coords()[0], _v$11 = coords()[1], _v$12 = props.index, _v$13 = isFront(), _v$14 = swiping(), _v$15 = toastType(), _v$16 = invert(), _v$17 = swipeOut(), _v$18 = Boolean(props.expanded || props.expandByDefault && mounted()), _v$19 = {
-        "--index": props.index,
-        "--toasts-before": props.index,
-        "--z-index": props.toasts.length - props.index,
-        "--offset": `${removed() ? offsetBeforeRemove() : offset()}px`,
-        "--initial-height": props.expandByDefault ? "auto" : `${initialHeight()}px`,
-        ...props.style,
-        ...props.toast.style
-      };
-      _v$3 !== _p$.e && setAttribute(_el$9, "aria-live", _p$.e = _v$3);
-      _v$4 !== _p$.t && className(_el$9, _p$.t = _v$4);
-      _v$5 !== _p$.a && setAttribute(_el$9, "data-styled", _p$.a = _v$5);
-      _v$6 !== _p$.o && setAttribute(_el$9, "data-mounted", _p$.o = _v$6);
-      _v$7 !== _p$.i && setAttribute(_el$9, "data-promise", _p$.i = _v$7);
-      _v$8 !== _p$.n && setAttribute(_el$9, "data-removed", _p$.n = _v$8);
-      _v$9 !== _p$.s && setAttribute(_el$9, "data-visible", _p$.s = _v$9);
-      _v$10 !== _p$.h && setAttribute(_el$9, "data-y-position", _p$.h = _v$10);
-      _v$11 !== _p$.r && setAttribute(_el$9, "data-x-position", _p$.r = _v$11);
-      _v$12 !== _p$.d && setAttribute(_el$9, "data-index", _p$.d = _v$12);
-      _v$13 !== _p$.l && setAttribute(_el$9, "data-front", _p$.l = _v$13);
-      _v$14 !== _p$.u && setAttribute(_el$9, "data-swiping", _p$.u = _v$14);
-      _v$15 !== _p$.c && setAttribute(_el$9, "data-type", _p$.c = _v$15);
-      _v$16 !== _p$.w && setAttribute(_el$9, "data-invert", _p$.w = _v$16);
-      _v$17 !== _p$.m && setAttribute(_el$9, "data-swipe-out", _p$.m = _v$17);
-      _v$18 !== _p$.f && setAttribute(_el$9, "data-expanded", _p$.f = _v$18);
-      _p$.y = style(_el$9, _v$19, _p$.y);
-      return _p$;
-    }, {
-      e: void 0,
-      t: void 0,
-      a: void 0,
-      o: void 0,
-      i: void 0,
-      n: void 0,
-      s: void 0,
-      h: void 0,
-      r: void 0,
-      d: void 0,
-      l: void 0,
-      u: void 0,
-      c: void 0,
-      w: void 0,
-      m: void 0,
-      f: void 0,
-      y: void 0
-    });
-    return _el$9;
-  })();
-};
-function getDocumentDirection() {
-  if (typeof window === "undefined") return "ltr";
-  if (typeof document === "undefined") return "ltr";
-  const dirAttribute = document.documentElement.getAttribute("dir");
-  if (dirAttribute === "auto" || !dirAttribute) return window.getComputedStyle(document.documentElement).direction;
-  return dirAttribute;
-}
-var Toaster$1 = (props) => {
-  const propsWithDefaults = mergeProps({
-    position: "bottom-right",
-    hotkey: ["altKey", "KeyT"],
-    theme: "light",
-    visibleToasts: VISIBLE_TOASTS_AMOUNT,
-    dir: getDocumentDirection()
-  }, props);
-  const [toastsStore, setToastsStore] = createStore({
-    toasts: []
-  });
-  const possiblePositions = () => {
-    return Array.from(new Set([propsWithDefaults.position].concat(toastsStore.toasts.filter((toast2) => toast2.position).map((toast2) => toast2.position))));
-  };
-  const [heights, setHeights] = createSignal([]);
-  const [expanded, setExpanded] = createSignal(false);
-  const [interacting, setInteracting] = createSignal(false);
-  let listRef;
-  const hotkeyLabel = () => propsWithDefaults.hotkey.join("+").replace(/Key/g, "").replace(/Digit/g, "");
-  const [lastFocusedElementRef, setLastFocusedElementRef] = createSignal(null);
-  const [isFocusedWithinRef, setIsFocusedWithinRef] = createSignal(false);
-  const [actualTheme, setActualTheme] = createSignal(propsWithDefaults.theme !== "system" ? propsWithDefaults.theme : typeof window !== "undefined" ? window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light" : "light");
-  const removeToast = (toast2) => setToastsStore("toasts", (toasts) => toasts.filter(({
-    id
-  }) => id !== toast2.id));
-  onMount(() => {
-    const unsub = ToastState.subscribe((toast2) => {
-      if (toast2.dismiss) {
-        setToastsStore("toasts", produce((_toasts) => {
-          _toasts.forEach((t) => {
-            if (t.id === toast2.id) t.delete = true;
-          });
-        }));
-        return;
-      }
-      const changedIndex = toastsStore.toasts.findIndex((t) => t.id === toast2.id);
-      if (changedIndex !== -1) {
-        setToastsStore("toasts", [changedIndex], reconcile(toast2));
-        return;
-      }
-      setToastsStore("toasts", produce((_toasts) => {
-        _toasts.unshift(toast2);
-      }));
-    });
-    onCleanup(() => {
-      unsub();
-    });
-  });
-  createEffect(on(() => propsWithDefaults.theme, (theme) => {
-    if (theme !== "system") {
-      setActualTheme(theme);
-      return;
-    }
-    if (typeof window === "undefined") return;
-    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", ({
-      matches
-    }) => {
-      if (matches) setActualTheme("dark");
-      else setActualTheme("light");
-    });
-  }));
-  createEffect(() => {
-    if (toastsStore.toasts.length <= 1) setExpanded(false);
-  });
-  onMount(() => {
-    const handleKeyDown = (event) => {
-      const isHotkeyPressed = propsWithDefaults.hotkey.every((key) => event[key] || event.code === key);
-      if (isHotkeyPressed) {
-        setExpanded(true);
-        listRef == null ? void 0 : listRef.focus();
-      }
-      if (event.code === "Escape" && (document.activeElement === listRef || (listRef == null ? void 0 : listRef.contains(document.activeElement)))) setExpanded(false);
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    onCleanup(() => {
-      document.removeEventListener("keydown", handleKeyDown);
-    });
-  });
-  createEffect(on(() => listRef, (ref) => {
-    if (ref) {
-      onCleanup(() => {
-        var _a;
-        if (lastFocusedElementRef()) {
-          (_a = lastFocusedElementRef()) == null ? void 0 : _a.focus({
-            preventScroll: true
-          });
-          setLastFocusedElementRef(null);
-          setIsFocusedWithinRef(false);
-        }
-      });
-    }
-  }));
-  return createComponent(Show, {
-    get when() {
-      return toastsStore.toasts.length > 0;
-    },
-    get children() {
-      var _el$17 = _tmpl$15$1();
-      insert(_el$17, createComponent(For, {
-        get each() {
-          return possiblePositions();
-        },
-        children: (position, index) => {
-          const [y, x] = position.split("-");
-          return (() => {
-            var _el$18 = _tmpl$16$1();
-            _el$18.$$pointerup = () => setInteracting(false);
-            _el$18.$$pointerdown = () => {
-              setInteracting(true);
-            };
-            _el$18.addEventListener("mouseleave", () => {
-              if (!interacting()) setExpanded(false);
-            });
-            _el$18.$$mousemove = () => setExpanded(true);
-            _el$18.addEventListener("mouseenter", () => setExpanded(true));
-            _el$18.addEventListener("focus", (event) => {
-              if (!isFocusedWithinRef()) {
-                setIsFocusedWithinRef(true);
-                setLastFocusedElementRef(event.relatedTarget);
-              }
-            });
-            _el$18.addEventListener("blur", (event) => {
-              var _a;
-              if (isFocusedWithinRef() && !event.currentTarget.contains(event.relatedTarget)) {
-                setIsFocusedWithinRef(false);
-                if (lastFocusedElementRef()) {
-                  (_a = lastFocusedElementRef()) == null ? void 0 : _a.focus({
-                    preventScroll: true
-                  });
-                  setLastFocusedElementRef(null);
-                }
-              }
-            });
-            var _ref$2 = listRef;
-            typeof _ref$2 === "function" ? use(_ref$2, _el$18) : listRef = _el$18;
-            setAttribute(_el$18, "data-y-position", y);
-            setAttribute(_el$18, "data-x-position", x);
-            insert(_el$18, createComponent(For, {
-              get each() {
-                return toastsStore.toasts.filter((toast2) => !toast2.position && index() === 0 || toast2.position === position);
-              },
-              children: (toast2, index2) => createComponent(Toast, {
-                get index() {
-                  return index2();
-                },
-                get icons() {
-                  return propsWithDefaults.icons;
-                },
-                toast: toast2,
-                get duration() {
-                  var _a;
-                  return ((_a = propsWithDefaults.toastOptions) == null ? void 0 : _a.duration) ?? props.duration;
-                },
-                get ["class"]() {
-                  var _a;
-                  return (_a = propsWithDefaults.toastOptions) == null ? void 0 : _a.class;
-                },
-                get classes() {
-                  var _a;
-                  return (_a = propsWithDefaults.toastOptions) == null ? void 0 : _a.classes;
-                },
-                get cancelButtonStyle() {
-                  var _a;
-                  return (_a = propsWithDefaults.toastOptions) == null ? void 0 : _a.cancelButtonStyle;
-                },
-                get actionButtonStyle() {
-                  var _a;
-                  return (_a = propsWithDefaults.toastOptions) == null ? void 0 : _a.actionButtonStyle;
-                },
-                get descriptionClass() {
-                  var _a;
-                  return (_a = propsWithDefaults.toastOptions) == null ? void 0 : _a.descriptionClass;
-                },
-                get invert() {
-                  return Boolean(propsWithDefaults.invert);
-                },
-                get visibleToasts() {
-                  return propsWithDefaults.visibleToasts;
-                },
-                get closeButton() {
-                  return Boolean(propsWithDefaults.closeButton);
-                },
-                get interacting() {
-                  return interacting();
-                },
-                get position() {
-                  return propsWithDefaults.position;
-                },
-                get style() {
-                  var _a;
-                  return (_a = propsWithDefaults.toastOptions) == null ? void 0 : _a.style;
-                },
-                get unstyled() {
-                  var _a;
-                  return (_a = propsWithDefaults.toastOptions) == null ? void 0 : _a.unstyled;
-                },
-                removeToast,
-                get toasts() {
-                  return toastsStore.toasts;
-                },
-                get heights() {
-                  return heights();
-                },
-                setHeights,
-                get expandByDefault() {
-                  return Boolean(propsWithDefaults.expand);
-                },
-                get gap() {
-                  return propsWithDefaults.gap;
-                },
-                get expanded() {
-                  return expanded();
-                },
-                get pauseWhenPageIsHidden() {
-                  return propsWithDefaults.pauseWhenPageIsHidden;
-                }
-              })
-            }));
-            createRenderEffect((_p$) => {
-              var _a;
-              var _v$24 = propsWithDefaults.dir === "auto" ? getDocumentDirection() : propsWithDefaults.dir, _v$25 = propsWithDefaults.class, _v$26 = actualTheme(), _v$27 = propsWithDefaults.richColors, _v$28 = {
-                "--front-toast-height": `${(_a = heights()[0]) == null ? void 0 : _a.height}px`,
-                "--offset": typeof propsWithDefaults.offset === "number" ? `${propsWithDefaults.offset}px` : propsWithDefaults.offset || VIEWPORT_OFFSET,
-                "--width": `${TOAST_WIDTH}px`,
-                "--gap": `${GAP}px`,
-                ...propsWithDefaults.style
-              };
-              _v$24 !== _p$.e && setAttribute(_el$18, "dir", _p$.e = _v$24);
-              _v$25 !== _p$.t && className(_el$18, _p$.t = _v$25);
-              _v$26 !== _p$.a && setAttribute(_el$18, "data-theme", _p$.a = _v$26);
-              _v$27 !== _p$.o && setAttribute(_el$18, "data-rich-colors", _p$.o = _v$27);
-              _p$.i = style(_el$18, _v$28, _p$.i);
-              return _p$;
-            }, {
-              e: void 0,
-              t: void 0,
-              a: void 0,
-              o: void 0,
-              i: void 0
-            });
-            return _el$18;
-          })();
-        }
-      }));
-      createRenderEffect(() => setAttribute(_el$17, "aria-label", `Notifications ${hotkeyLabel()}`));
-      return _el$17;
-    }
-  });
-};
-/*!
+// dist/index.js
+(function(){"use strict";(function(o,t){try{if(typeof document<"u"){var r=document.createElement("style");for(const A in t.attributes)r.setAttribute(A,t.attributes[A]);r.appendChild(document.createTextNode(o)),document.head.appendChild(r)}}catch(A){console.error("vite-plugin-css-injected-by-js",A)}})('*,:before,:after{--tw-border-spacing-x: 0;--tw-border-spacing-y: 0;--tw-translate-x: 0;--tw-translate-y: 0;--tw-rotate: 0;--tw-skew-x: 0;--tw-skew-y: 0;--tw-scale-x: 1;--tw-scale-y: 1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness: proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width: 0px;--tw-ring-offset-color: #fff;--tw-ring-color: rgb(59 130 246 / .5);--tw-ring-offset-shadow: 0 0 #0000;--tw-ring-shadow: 0 0 #0000;--tw-shadow: 0 0 #0000;--tw-shadow-colored: 0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x: 0;--tw-border-spacing-y: 0;--tw-translate-x: 0;--tw-translate-y: 0;--tw-rotate: 0;--tw-skew-x: 0;--tw-skew-y: 0;--tw-scale-x: 1;--tw-scale-y: 1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness: proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width: 0px;--tw-ring-offset-color: #fff;--tw-ring-color: rgb(59 130 246 / .5);--tw-ring-offset-shadow: 0 0 #0000;--tw-ring-shadow: 0 0 #0000;--tw-shadow: 0 0 #0000;--tw-shadow-colored: 0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }*,:before,:after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}:before,:after{--tw-content: ""}html,:host{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:Roboto,sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,samp,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dl,dd,h1,h2,h3,h4,h5,h6,hr,figure,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}ol,ul,menu{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}button,[role=button]{cursor:pointer}:disabled{cursor:default}img,svg,video,canvas,audio,iframe,embed,object{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.container{width:100%}@media (min-width: 640px){.container{max-width:640px}}@media (min-width: 768px){.container{max-width:768px}}@media (min-width: 1024px){.container{max-width:1024px}}@media (min-width: 1280px){.container{max-width:1280px}}@media (min-width: 1536px){.container{max-width:1536px}}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.visible{visibility:visible}.invisible{visibility:hidden}.static{position:static}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.inset-0{top:0;right:0;bottom:0;left:0}.-top-1\\.5{top:-.375rem}.left-0{left:0}.left-1\\/2{left:50%}.left-2{left:.5rem}.left-2\\.5{left:.625rem}.right-0{right:0}.top-1\\.5{top:.375rem}.top-2{top:.5rem}.z-\\[100000\\]{z-index:100000}.z-\\[100010\\]{z-index:100010}.z-\\[999999\\]{z-index:999999}.col-span-full{grid-column:1 / -1}.my-1{margin-top:.25rem;margin-bottom:.25rem}.mb-1{margin-bottom:.25rem}.mb-1\\.5{margin-bottom:.375rem}.mb-2{margin-bottom:.5rem}.mb-3{margin-bottom:.75rem}.mb-4{margin-bottom:1rem}.ml-1{margin-left:.25rem}.mr-2{margin-right:.5rem}.mt-0\\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-1\\.5{margin-top:.375rem}.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.mt-4{margin-top:1rem}.mt-auto{margin-top:auto}.block{display:block}.inline-block{display:inline-block}.inline{display:inline}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.size-3\\.5{width:.875rem;height:.875rem}.h-0\\.5{height:.125rem}.h-10{height:2.5rem}.h-2{height:.5rem}.h-2\\.5{height:.625rem}.h-28{height:7rem}.h-4{height:1rem}.h-48{height:12rem}.h-5{height:1.25rem}.h-6{height:1.5rem}.h-64{height:16rem}.h-7{height:1.75rem}.h-8{height:2rem}.h-9{height:2.25rem}.h-\\[88vh\\]{height:88vh}.h-\\[90vh\\]{height:90vh}.h-full{height:100%}.max-h-\\[85vh\\]{max-height:85vh}.max-h-\\[88vh\\]{max-height:88vh}.min-h-\\[420px\\]{min-height:420px}.w-10{width:2.5rem}.w-12{width:3rem}.w-14{width:3.5rem}.w-2{width:.5rem}.w-2\\.5{width:.625rem}.w-28{width:7rem}.w-4{width:1rem}.w-44{width:11rem}.w-48{width:12rem}.w-5{width:1.25rem}.w-56{width:14rem}.w-6{width:1.5rem}.w-64{width:16rem}.w-7{width:1.75rem}.w-8{width:2rem}.w-9{width:2.25rem}.w-\\[90vw\\]{width:90vw}.w-\\[94vw\\]{width:94vw}.w-\\[95vw\\]{width:95vw}.w-full{width:100%}.min-w-0{min-width:0px}.max-w-2xl{max-width:42rem}.max-w-4xl{max-width:56rem}.max-w-5xl{max-width:64rem}.max-w-6xl{max-width:72rem}.max-w-\\[140px\\]{max-width:140px}.max-w-\\[180px\\]{max-width:180px}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.max-w-xl{max-width:36rem}.flex-1{flex:1 1 0%}.flex-shrink-0,.shrink-0{flex-shrink:0}.-translate-x-1\\/2{--tw-translate-x: -50%;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skew(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.translate-y-0{--tw-translate-y: 0px;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skew(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.translate-y-4{--tw-translate-y: 1rem;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skew(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.scale-100{--tw-scale-x: 1;--tw-scale-y: 1;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skew(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.scale-95{--tw-scale-x: .95;--tw-scale-y: .95;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skew(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skew(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes bounce{0%,to{transform:translateY(-25%);animation-timing-function:cubic-bezier(.8,0,1,1)}50%{transform:none;animation-timing-function:cubic-bezier(0,0,.2,1)}}.animate-bounce{animation:bounce 1s infinite}@keyframes ping{75%,to{transform:scale(2);opacity:0}}.animate-ping{animation:ping 1s cubic-bezier(0,0,.2,1) infinite}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(.4,0,.6,1) infinite}@keyframes spin{to{transform:rotate(360deg)}}.animate-spin{animation:spin 1s linear infinite}.cursor-not-allowed{cursor:not-allowed}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;-moz-user-select:none;user-select:none}.select-text{-webkit-user-select:text;-moz-user-select:text;user-select:text}.resize{resize:both}.list-disc{list-style-type:disc}.list-none{list-style-type:none}.appearance-none{-webkit-appearance:none;-moz-appearance:none;appearance:none}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.space-x-1>:not([hidden])~:not([hidden]){--tw-space-x-reverse: 0;margin-right:calc(.25rem * var(--tw-space-x-reverse));margin-left:calc(.25rem * calc(1 - var(--tw-space-x-reverse)))}.space-x-1\\.5>:not([hidden])~:not([hidden]){--tw-space-x-reverse: 0;margin-right:calc(.375rem * var(--tw-space-x-reverse));margin-left:calc(.375rem * calc(1 - var(--tw-space-x-reverse)))}.space-x-2>:not([hidden])~:not([hidden]){--tw-space-x-reverse: 0;margin-right:calc(.5rem * var(--tw-space-x-reverse));margin-left:calc(.5rem * calc(1 - var(--tw-space-x-reverse)))}.space-x-3>:not([hidden])~:not([hidden]){--tw-space-x-reverse: 0;margin-right:calc(.75rem * var(--tw-space-x-reverse));margin-left:calc(.75rem * calc(1 - var(--tw-space-x-reverse)))}.space-y-0\\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(.125rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.125rem * var(--tw-space-y-reverse))}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem * var(--tw-space-y-reverse))}.space-y-1\\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem * var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem * var(--tw-space-y-reverse))}.space-y-2\\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.625rem * var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem * var(--tw-space-y-reverse))}.space-y-3\\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.875rem * var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-6>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(1.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.5rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-nowrap{white-space:nowrap}.whitespace-pre-wrap{white-space:pre-wrap}.break-words{overflow-wrap:break-word}.break-all{word-break:break-all}.rounded{border-radius:.25rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-md{border-radius:.375rem}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-4{border-width:4px}.border-b{border-bottom-width:1px}.border-r{border-right-width:1px}.border-t{border-top-width:1px}.border-none{border-style:none}.border-amber-300\\/50{border-color:#fcd34d80}.border-amber-500\\/50{border-color:#f59e0b80}.border-amber-700\\/40{border-color:#b4530966}.border-amber-700\\/60{border-color:#b4530999}.border-amber-800{--tw-border-opacity: 1;border-color:rgb(146 64 14 / var(--tw-border-opacity, 1))}.border-amber-800\\/50{border-color:#92400e80}.border-amber-800\\/80{border-color:#92400ecc}.border-amber-900\\/60{border-color:#78350f99}.border-blue-300\\/50{border-color:#93c5fd80}.border-blue-500\\/50{border-color:#3b82f680}.border-blue-700\\/50{border-color:#1d4ed880}.border-blue-800{--tw-border-opacity: 1;border-color:rgb(30 64 175 / var(--tw-border-opacity, 1))}.border-blue-800\\/50{border-color:#1e40af80}.border-cyan-500\\/30{border-color:#06b6d44d}.border-cyan-500\\/40{border-color:#06b6d466}.border-cyan-800\\/40{border-color:#155e7566}.border-emerald-300\\/50{border-color:#6ee7b780}.border-emerald-500\\/30{border-color:#10b9814d}.border-emerald-500\\/40{border-color:#10b98166}.border-emerald-500\\/50{border-color:#10b98180}.border-emerald-700\\/50{border-color:#04785780}.border-emerald-700\\/60{border-color:#04785799}.border-emerald-800\\/40{border-color:#065f4666}.border-emerald-800\\/50{border-color:#065f4680}.border-gray-200{--tw-border-opacity: 1;border-color:rgb(229 231 235 / var(--tw-border-opacity, 1))}.border-gray-300{--tw-border-opacity: 1;border-color:rgb(209 213 219 / var(--tw-border-opacity, 1))}.border-gray-300\\/60{border-color:#d1d5db99}.border-gray-600{--tw-border-opacity: 1;border-color:rgb(75 85 99 / var(--tw-border-opacity, 1))}.border-gray-700{--tw-border-opacity: 1;border-color:rgb(55 65 81 / var(--tw-border-opacity, 1))}.border-gray-700\\/30{border-color:#3741514d}.border-gray-700\\/40{border-color:#37415166}.border-gray-700\\/50{border-color:#37415180}.border-gray-700\\/60{border-color:#37415199}.border-gray-700\\/70{border-color:#374151b3}.border-gray-700\\/80{border-color:#374151cc}.border-gray-800{--tw-border-opacity: 1;border-color:rgb(31 41 55 / var(--tw-border-opacity, 1))}.border-gray-900\\/40{border-color:#11182766}.border-green-500{--tw-border-opacity: 1;border-color:rgb(34 197 94 / var(--tw-border-opacity, 1))}.border-green-500\\/50{border-color:#22c55e80}.border-indigo-100{--tw-border-opacity: 1;border-color:rgb(224 231 255 / var(--tw-border-opacity, 1))}.border-indigo-200\\/60{border-color:#c7d2fe99}.border-indigo-200\\/70{border-color:#c7d2feb3}.border-indigo-500\\/30{border-color:#6366f14d}.border-indigo-700\\/40{border-color:#4338ca66}.border-indigo-700\\/50{border-color:#4338ca80}.border-indigo-700\\/60{border-color:#4338ca99}.border-indigo-800{--tw-border-opacity: 1;border-color:rgb(55 48 163 / var(--tw-border-opacity, 1))}.border-indigo-800\\/40{border-color:#3730a366}.border-indigo-900\\/40{border-color:#312e8166}.border-purple-800\\/50{border-color:#6b21a880}.border-purple-800\\/80{border-color:#6b21a8cc}.border-red-300{--tw-border-opacity: 1;border-color:rgb(252 165 165 / var(--tw-border-opacity, 1))}.border-red-500\\/50{border-color:#ef444480}.border-red-700{--tw-border-opacity: 1;border-color:rgb(185 28 28 / var(--tw-border-opacity, 1))}.border-red-700\\/50{border-color:#b91c1c80}.border-red-800\\/60{border-color:#991b1b99}.border-rose-200{--tw-border-opacity: 1;border-color:rgb(254 205 211 / var(--tw-border-opacity, 1))}.border-rose-500\\/50{border-color:#f43f5e80}.border-rose-700\\/60{border-color:#be123c99}.border-rose-700\\/80{border-color:#be123ccc}.border-rose-800{--tw-border-opacity: 1;border-color:rgb(159 18 57 / var(--tw-border-opacity, 1))}.border-rose-800\\/60{border-color:#9f123999}.border-rose-800\\/80{border-color:#9f1239cc}.border-rose-900\\/60{border-color:#88133799}.border-sky-800\\/80{border-color:#075985cc}.border-transparent{border-color:transparent}.border-yellow-200{--tw-border-opacity: 1;border-color:rgb(254 240 138 / var(--tw-border-opacity, 1))}.border-yellow-500\\/50{border-color:#eab30880}.bg-amber-50\\/60{background-color:#fffbeb99}.bg-amber-600{--tw-bg-opacity: 1;background-color:rgb(217 119 6 / var(--tw-bg-opacity, 1))}.bg-amber-700{--tw-bg-opacity: 1;background-color:rgb(180 83 9 / var(--tw-bg-opacity, 1))}.bg-amber-900\\/50{background-color:#78350f80}.bg-amber-950\\/20{background-color:#451a0333}.bg-amber-950\\/30{background-color:#451a034d}.bg-amber-950\\/60{background-color:#451a0399}.bg-amber-950\\/80{background-color:#451a03cc}.bg-black\\/30{background-color:#0000004d}.bg-black\\/75{background-color:#000000bf}.bg-black\\/80{background-color:#000c}.bg-black\\/85{background-color:#000000d9}.bg-blue-100{--tw-bg-opacity: 1;background-color:rgb(219 234 254 / var(--tw-bg-opacity, 1))}.bg-blue-50\\/60{background-color:#eff6ff99}.bg-blue-500{--tw-bg-opacity: 1;background-color:rgb(59 130 246 / var(--tw-bg-opacity, 1))}.bg-blue-600{--tw-bg-opacity: 1;background-color:rgb(37 99 235 / var(--tw-bg-opacity, 1))}.bg-blue-900\\/60{background-color:#1e3a8a99}.bg-blue-900\\/80{background-color:#1e3a8acc}.bg-blue-950\\/60{background-color:#17255499}.bg-blue-950\\/80{background-color:#172554cc}.bg-cyan-500\\/20{background-color:#06b6d433}.bg-cyan-600{--tw-bg-opacity: 1;background-color:rgb(8 145 178 / var(--tw-bg-opacity, 1))}.bg-emerald-400{--tw-bg-opacity: 1;background-color:rgb(52 211 153 / var(--tw-bg-opacity, 1))}.bg-emerald-50\\/60{background-color:#ecfdf599}.bg-emerald-500\\/20{background-color:#10b98133}.bg-emerald-600{--tw-bg-opacity: 1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-emerald-700\\/80{background-color:#047857cc}.bg-emerald-900\\/40{background-color:#064e3b66}.bg-emerald-900\\/60{background-color:#064e3b99}.bg-emerald-950\\/40{background-color:#022c2266}.bg-emerald-950\\/60{background-color:#022c2299}.bg-emerald-950\\/80{background-color:#022c22cc}.bg-gray-100{--tw-bg-opacity: 1;background-color:rgb(243 244 246 / var(--tw-bg-opacity, 1))}.bg-gray-200{--tw-bg-opacity: 1;background-color:rgb(229 231 235 / var(--tw-bg-opacity, 1))}.bg-gray-200\\/80{background-color:#e5e7ebcc}.bg-gray-300{--tw-bg-opacity: 1;background-color:rgb(209 213 219 / var(--tw-bg-opacity, 1))}.bg-gray-300\\/50{background-color:#d1d5db80}.bg-gray-50{--tw-bg-opacity: 1;background-color:rgb(249 250 251 / var(--tw-bg-opacity, 1))}.bg-gray-600{--tw-bg-opacity: 1;background-color:rgb(75 85 99 / var(--tw-bg-opacity, 1))}.bg-gray-700{--tw-bg-opacity: 1;background-color:rgb(55 65 81 / var(--tw-bg-opacity, 1))}.bg-gray-700\\/70{background-color:#374151b3}.bg-gray-800{--tw-bg-opacity: 1;background-color:rgb(31 41 55 / var(--tw-bg-opacity, 1))}.bg-gray-800\\/40{background-color:#1f293766}.bg-gray-800\\/50{background-color:#1f293780}.bg-gray-800\\/60{background-color:#1f293799}.bg-gray-800\\/70{background-color:#1f2937b3}.bg-gray-800\\/80{background-color:#1f2937cc}.bg-gray-800\\/90{background-color:#1f2937e6}.bg-gray-900{--tw-bg-opacity: 1;background-color:rgb(17 24 39 / var(--tw-bg-opacity, 1))}.bg-gray-900\\/30{background-color:#1118274d}.bg-gray-900\\/40{background-color:#11182766}.bg-gray-900\\/50{background-color:#11182780}.bg-gray-900\\/60{background-color:#11182799}.bg-gray-900\\/70{background-color:#111827b3}.bg-gray-900\\/80{background-color:#111827cc}.bg-gray-900\\/90{background-color:#111827e6}.bg-gray-900\\/95{background-color:#111827f2}.bg-gray-950{--tw-bg-opacity: 1;background-color:rgb(3 7 18 / var(--tw-bg-opacity, 1))}.bg-gray-950\\/40{background-color:#03071266}.bg-gray-950\\/60{background-color:#03071299}.bg-gray-950\\/80{background-color:#030712cc}.bg-gray-950\\/90{background-color:#030712e6}.bg-green-400{--tw-bg-opacity: 1;background-color:rgb(74 222 128 / var(--tw-bg-opacity, 1))}.bg-green-500{--tw-bg-opacity: 1;background-color:rgb(34 197 94 / var(--tw-bg-opacity, 1))}.bg-green-600{--tw-bg-opacity: 1;background-color:rgb(22 163 74 / var(--tw-bg-opacity, 1))}.bg-green-900\\/30{background-color:#14532d4d}.bg-indigo-50\\/50{background-color:#eef2ff80}.bg-indigo-600{--tw-bg-opacity: 1;background-color:rgb(79 70 229 / var(--tw-bg-opacity, 1))}.bg-indigo-700\\/80{background-color:#4338cacc}.bg-indigo-900\\/60{background-color:#312e8199}.bg-indigo-950{--tw-bg-opacity: 1;background-color:rgb(30 27 75 / var(--tw-bg-opacity, 1))}.bg-indigo-950\\/40{background-color:#1e1b4b66}.bg-orange-500{--tw-bg-opacity: 1;background-color:rgb(249 115 22 / var(--tw-bg-opacity, 1))}.bg-orange-600{--tw-bg-opacity: 1;background-color:rgb(234 88 12 / var(--tw-bg-opacity, 1))}.bg-purple-600{--tw-bg-opacity: 1;background-color:rgb(147 51 234 / var(--tw-bg-opacity, 1))}.bg-purple-950\\/60{background-color:#3b076499}.bg-purple-950\\/80{background-color:#3b0764cc}.bg-red-50{--tw-bg-opacity: 1;background-color:rgb(254 242 242 / var(--tw-bg-opacity, 1))}.bg-red-500{--tw-bg-opacity: 1;background-color:rgb(239 68 68 / var(--tw-bg-opacity, 1))}.bg-red-600{--tw-bg-opacity: 1;background-color:rgb(220 38 38 / var(--tw-bg-opacity, 1))}.bg-red-900\\/30{background-color:#7f1d1d4d}.bg-red-900\\/40{background-color:#7f1d1d66}.bg-red-900\\/80{background-color:#7f1d1dcc}.bg-red-950\\/30{background-color:#450a0a4d}.bg-red-950\\/40{background-color:#450a0a66}.bg-red-950\\/60{background-color:#450a0a99}.bg-red-950\\/80{background-color:#450a0acc}.bg-rose-50{--tw-bg-opacity: 1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.bg-rose-500{--tw-bg-opacity: 1;background-color:rgb(244 63 94 / var(--tw-bg-opacity, 1))}.bg-rose-600{--tw-bg-opacity: 1;background-color:rgb(225 29 72 / var(--tw-bg-opacity, 1))}.bg-rose-900\\/60{background-color:#88133799}.bg-rose-950\\/20{background-color:#4c051933}.bg-rose-950\\/80{background-color:#4c0519cc}.bg-sky-950\\/80{background-color:#082f49cc}.bg-transparent{background-color:transparent}.bg-white{--tw-bg-opacity: 1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\\/70{background-color:#ffffffb3}.bg-yellow-50{--tw-bg-opacity: 1;background-color:rgb(254 252 232 / var(--tw-bg-opacity, 1))}.bg-yellow-500{--tw-bg-opacity: 1;background-color:rgb(234 179 8 / var(--tw-bg-opacity, 1))}.bg-yellow-600{--tw-bg-opacity: 1;background-color:rgb(202 138 4 / var(--tw-bg-opacity, 1))}.bg-yellow-900\\/30{background-color:#713f124d}.bg-gradient-to-br{background-image:linear-gradient(to bottom right,var(--tw-gradient-stops))}.bg-gradient-to-r{background-image:linear-gradient(to right,var(--tw-gradient-stops))}.from-blue-600{--tw-gradient-from: #2563eb var(--tw-gradient-from-position);--tw-gradient-to: rgb(37 99 235 / 0) var(--tw-gradient-to-position);--tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to)}.from-emerald-500{--tw-gradient-from: #10b981 var(--tw-gradient-from-position);--tw-gradient-to: rgb(16 185 129 / 0) var(--tw-gradient-to-position);--tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to)}.from-emerald-500\\/30{--tw-gradient-from: rgb(16 185 129 / .3) var(--tw-gradient-from-position);--tw-gradient-to: rgb(16 185 129 / 0) var(--tw-gradient-to-position);--tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to)}.from-emerald-600{--tw-gradient-from: #059669 var(--tw-gradient-from-position);--tw-gradient-to: rgb(5 150 105 / 0) var(--tw-gradient-to-position);--tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to)}.from-gray-900{--tw-gradient-from: #111827 var(--tw-gradient-from-position);--tw-gradient-to: rgb(17 24 39 / 0) var(--tw-gradient-to-position);--tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to)}.from-gray-950{--tw-gradient-from: #030712 var(--tw-gradient-from-position);--tw-gradient-to: rgb(3 7 18 / 0) var(--tw-gradient-to-position);--tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to)}.from-indigo-500{--tw-gradient-from: #6366f1 var(--tw-gradient-from-position);--tw-gradient-to: rgb(99 102 241 / 0) var(--tw-gradient-to-position);--tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to)}.from-indigo-600{--tw-gradient-from: #4f46e5 var(--tw-gradient-from-position);--tw-gradient-to: rgb(79 70 229 / 0) var(--tw-gradient-to-position);--tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to)}.via-blue-950\\/60{--tw-gradient-to: rgb(23 37 84 / 0) var(--tw-gradient-to-position);--tw-gradient-stops: var(--tw-gradient-from), rgb(23 37 84 / .6) var(--tw-gradient-via-position), var(--tw-gradient-to)}.via-cyan-500{--tw-gradient-to: rgb(6 182 212 / 0) var(--tw-gradient-to-position);--tw-gradient-stops: var(--tw-gradient-from), #06b6d4 var(--tw-gradient-via-position), var(--tw-gradient-to)}.via-emerald-400{--tw-gradient-to: rgb(52 211 153 / 0) var(--tw-gradient-to-position);--tw-gradient-stops: var(--tw-gradient-from), #34d399 var(--tw-gradient-via-position), var(--tw-gradient-to)}.via-gray-900{--tw-gradient-to: rgb(17 24 39 / 0) var(--tw-gradient-to-position);--tw-gradient-stops: var(--tw-gradient-from), #111827 var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-emerald-500\\/30{--tw-gradient-to: rgb(16 185 129 / .3) var(--tw-gradient-to-position)}.to-gray-900{--tw-gradient-to: #111827 var(--tw-gradient-to-position)}.to-gray-950{--tw-gradient-to: #030712 var(--tw-gradient-to-position)}.to-indigo-500{--tw-gradient-to: #6366f1 var(--tw-gradient-to-position)}.to-indigo-600{--tw-gradient-to: #4f46e5 var(--tw-gradient-to-position)}.to-purple-600{--tw-gradient-to: #9333ea var(--tw-gradient-to-position)}.to-purple-700{--tw-gradient-to: #7e22ce var(--tw-gradient-to-position)}.to-teal-600{--tw-gradient-to: #0d9488 var(--tw-gradient-to-position)}.to-teal-700{--tw-gradient-to: #0f766e var(--tw-gradient-to-position)}.p-0{padding:0}.p-1{padding:.25rem}.p-10{padding:2.5rem}.p-2{padding:.5rem}.p-2\\.5{padding:.625rem}.p-3{padding:.75rem}.p-3\\.5{padding:.875rem}.p-4{padding:1rem}.p-6{padding:1.5rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-1\\.5{padding-left:.375rem;padding-right:.375rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.py-0\\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\\.5{padding-top:.375rem;padding-bottom:.375rem}.py-10{padding-top:2.5rem;padding-bottom:2.5rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\\.5{padding-top:.625rem;padding-bottom:.625rem}.py-20{padding-top:5rem;padding-bottom:5rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-5{padding-top:1.25rem;padding-bottom:1.25rem}.pb-1{padding-bottom:.25rem}.pb-16{padding-bottom:4rem}.pb-2{padding-bottom:.5rem}.pb-2\\.5{padding-bottom:.625rem}.pb-3{padding-bottom:.75rem}.pb-4{padding-bottom:1rem}.pl-1{padding-left:.25rem}.pl-2{padding-left:.5rem}.pl-4{padding-left:1rem}.pl-7{padding-left:1.75rem}.pl-8{padding-left:2rem}.pr-1{padding-right:.25rem}.pr-3{padding-right:.75rem}.pr-8{padding-right:2rem}.pt-1{padding-top:.25rem}.pt-16{padding-top:4rem}.pt-2{padding-top:.5rem}.pt-3{padding-top:.75rem}.text-center{text-align:center}.text-right{text-align:right}.align-middle{vertical-align:middle}.font-display{font-family:Orbitron,sans-serif}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.font-sans{font-family:Roboto,sans-serif}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-5xl{font-size:3rem;line-height:1}.text-\\[10px\\]{font-size:10px}.text-\\[11px\\]{font-size:11px}.text-\\[9px\\]{font-size:9px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-black{font-weight:900}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-normal{font-weight:400}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.italic{font-style:italic}.leading-relaxed{line-height:1.625}.tracking-tight{letter-spacing:-.025em}.tracking-wide{letter-spacing:.025em}.tracking-wider{letter-spacing:.05em}.text-amber-100{--tw-text-opacity: 1;color:rgb(254 243 199 / var(--tw-text-opacity, 1))}.text-amber-200{--tw-text-opacity: 1;color:rgb(253 230 138 / var(--tw-text-opacity, 1))}.text-amber-300{--tw-text-opacity: 1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.text-amber-400{--tw-text-opacity: 1;color:rgb(251 191 36 / var(--tw-text-opacity, 1))}.text-amber-500{--tw-text-opacity: 1;color:rgb(245 158 11 / var(--tw-text-opacity, 1))}.text-amber-600{--tw-text-opacity: 1;color:rgb(217 119 6 / var(--tw-text-opacity, 1))}.text-blue-100{--tw-text-opacity: 1;color:rgb(219 234 254 / var(--tw-text-opacity, 1))}.text-blue-200{--tw-text-opacity: 1;color:rgb(191 219 254 / var(--tw-text-opacity, 1))}.text-blue-300{--tw-text-opacity: 1;color:rgb(147 197 253 / var(--tw-text-opacity, 1))}.text-blue-400{--tw-text-opacity: 1;color:rgb(96 165 250 / var(--tw-text-opacity, 1))}.text-blue-500{--tw-text-opacity: 1;color:rgb(59 130 246 / var(--tw-text-opacity, 1))}.text-blue-600{--tw-text-opacity: 1;color:rgb(37 99 235 / var(--tw-text-opacity, 1))}.text-blue-800{--tw-text-opacity: 1;color:rgb(30 64 175 / var(--tw-text-opacity, 1))}.text-cyan-300{--tw-text-opacity: 1;color:rgb(103 232 249 / var(--tw-text-opacity, 1))}.text-cyan-400{--tw-text-opacity: 1;color:rgb(34 211 238 / var(--tw-text-opacity, 1))}.text-emerald-100{--tw-text-opacity: 1;color:rgb(209 250 229 / var(--tw-text-opacity, 1))}.text-emerald-300{--tw-text-opacity: 1;color:rgb(110 231 183 / var(--tw-text-opacity, 1))}.text-emerald-400{--tw-text-opacity: 1;color:rgb(52 211 153 / var(--tw-text-opacity, 1))}.text-emerald-500{--tw-text-opacity: 1;color:rgb(16 185 129 / var(--tw-text-opacity, 1))}.text-gray-100{--tw-text-opacity: 1;color:rgb(243 244 246 / var(--tw-text-opacity, 1))}.text-gray-200{--tw-text-opacity: 1;color:rgb(229 231 235 / var(--tw-text-opacity, 1))}.text-gray-300{--tw-text-opacity: 1;color:rgb(209 213 219 / var(--tw-text-opacity, 1))}.text-gray-400{--tw-text-opacity: 1;color:rgb(156 163 175 / var(--tw-text-opacity, 1))}.text-gray-500{--tw-text-opacity: 1;color:rgb(107 114 128 / var(--tw-text-opacity, 1))}.text-gray-600{--tw-text-opacity: 1;color:rgb(75 85 99 / var(--tw-text-opacity, 1))}.text-gray-700{--tw-text-opacity: 1;color:rgb(55 65 81 / var(--tw-text-opacity, 1))}.text-gray-800{--tw-text-opacity: 1;color:rgb(31 41 55 / var(--tw-text-opacity, 1))}.text-gray-900{--tw-text-opacity: 1;color:rgb(17 24 39 / var(--tw-text-opacity, 1))}.text-green-400{--tw-text-opacity: 1;color:rgb(74 222 128 / var(--tw-text-opacity, 1))}.text-green-500{--tw-text-opacity: 1;color:rgb(34 197 94 / var(--tw-text-opacity, 1))}.text-green-600{--tw-text-opacity: 1;color:rgb(22 163 74 / var(--tw-text-opacity, 1))}.text-indigo-300{--tw-text-opacity: 1;color:rgb(165 180 252 / var(--tw-text-opacity, 1))}.text-indigo-400{--tw-text-opacity: 1;color:rgb(129 140 248 / var(--tw-text-opacity, 1))}.text-indigo-500{--tw-text-opacity: 1;color:rgb(99 102 241 / var(--tw-text-opacity, 1))}.text-orange-400{--tw-text-opacity: 1;color:rgb(251 146 60 / var(--tw-text-opacity, 1))}.text-purple-300{--tw-text-opacity: 1;color:rgb(216 180 254 / var(--tw-text-opacity, 1))}.text-red-200{--tw-text-opacity: 1;color:rgb(254 202 202 / var(--tw-text-opacity, 1))}.text-red-300{--tw-text-opacity: 1;color:rgb(252 165 165 / var(--tw-text-opacity, 1))}.text-red-300\\/80{color:#fca5a5cc}.text-red-400{--tw-text-opacity: 1;color:rgb(248 113 113 / var(--tw-text-opacity, 1))}.text-red-500{--tw-text-opacity: 1;color:rgb(239 68 68 / var(--tw-text-opacity, 1))}.text-red-700{--tw-text-opacity: 1;color:rgb(185 28 28 / var(--tw-text-opacity, 1))}.text-red-800{--tw-text-opacity: 1;color:rgb(153 27 27 / var(--tw-text-opacity, 1))}.text-rose-100{--tw-text-opacity: 1;color:rgb(255 228 230 / var(--tw-text-opacity, 1))}.text-rose-200{--tw-text-opacity: 1;color:rgb(254 205 211 / var(--tw-text-opacity, 1))}.text-rose-300{--tw-text-opacity: 1;color:rgb(253 164 175 / var(--tw-text-opacity, 1))}.text-rose-400{--tw-text-opacity: 1;color:rgb(251 113 133 / var(--tw-text-opacity, 1))}.text-rose-500{--tw-text-opacity: 1;color:rgb(244 63 94 / var(--tw-text-opacity, 1))}.text-rose-700{--tw-text-opacity: 1;color:rgb(190 18 60 / var(--tw-text-opacity, 1))}.text-sky-300{--tw-text-opacity: 1;color:rgb(125 211 252 / var(--tw-text-opacity, 1))}.text-sky-400{--tw-text-opacity: 1;color:rgb(56 189 248 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity: 1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-yellow-200{--tw-text-opacity: 1;color:rgb(254 240 138 / var(--tw-text-opacity, 1))}.text-yellow-200\\/80{color:#fef08acc}.text-yellow-300{--tw-text-opacity: 1;color:rgb(253 224 71 / var(--tw-text-opacity, 1))}.text-yellow-400{--tw-text-opacity: 1;color:rgb(250 204 21 / var(--tw-text-opacity, 1))}.text-yellow-600{--tw-text-opacity: 1;color:rgb(202 138 4 / var(--tw-text-opacity, 1))}.text-yellow-700{--tw-text-opacity: 1;color:rgb(161 98 7 / var(--tw-text-opacity, 1))}.underline{text-decoration-line:underline}.line-through{text-decoration-line:line-through}.placeholder-gray-400::-moz-placeholder{--tw-placeholder-opacity: 1;color:rgb(156 163 175 / var(--tw-placeholder-opacity, 1))}.placeholder-gray-400::placeholder{--tw-placeholder-opacity: 1;color:rgb(156 163 175 / var(--tw-placeholder-opacity, 1))}.placeholder-gray-500::-moz-placeholder{--tw-placeholder-opacity: 1;color:rgb(107 114 128 / var(--tw-placeholder-opacity, 1))}.placeholder-gray-500::placeholder{--tw-placeholder-opacity: 1;color:rgb(107 114 128 / var(--tw-placeholder-opacity, 1))}.opacity-0{opacity:0}.opacity-100{opacity:1}.shadow{--tw-shadow: 0 1px 3px 0 rgb(0 0 0 / .1), 0 1px 2px -1px rgb(0 0 0 / .1);--tw-shadow-colored: 0 1px 3px 0 var(--tw-shadow-color), 0 1px 2px -1px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000),var(--tw-ring-shadow, 0 0 #0000),var(--tw-shadow)}.shadow-2xl{--tw-shadow: 0 25px 50px -12px rgb(0 0 0 / .25);--tw-shadow-colored: 0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000),var(--tw-ring-shadow, 0 0 #0000),var(--tw-shadow)}.shadow-\\[0_0_6px_\\#34d399\\]{--tw-shadow: 0 0 6px #34d399;--tw-shadow-colored: 0 0 6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000),var(--tw-ring-shadow, 0 0 #0000),var(--tw-shadow)}.shadow-inner{--tw-shadow: inset 0 2px 4px 0 rgb(0 0 0 / .05);--tw-shadow-colored: inset 0 2px 4px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000),var(--tw-ring-shadow, 0 0 #0000),var(--tw-shadow)}.shadow-lg{--tw-shadow: 0 10px 15px -3px rgb(0 0 0 / .1), 0 4px 6px -4px rgb(0 0 0 / .1);--tw-shadow-colored: 0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000),var(--tw-ring-shadow, 0 0 #0000),var(--tw-shadow)}.shadow-md{--tw-shadow: 0 4px 6px -1px rgb(0 0 0 / .1), 0 2px 4px -2px rgb(0 0 0 / .1);--tw-shadow-colored: 0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000),var(--tw-ring-shadow, 0 0 #0000),var(--tw-shadow)}.shadow-sm{--tw-shadow: 0 1px 2px 0 rgb(0 0 0 / .05);--tw-shadow-colored: 0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000),var(--tw-ring-shadow, 0 0 #0000),var(--tw-shadow)}.shadow-xl{--tw-shadow: 0 20px 25px -5px rgb(0 0 0 / .1), 0 8px 10px -6px rgb(0 0 0 / .1);--tw-shadow-colored: 0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000),var(--tw-ring-shadow, 0 0 #0000),var(--tw-shadow)}.shadow-emerald-900\\/40{--tw-shadow-color: rgb(6 78 59 / .4);--tw-shadow: var(--tw-shadow-colored)}.shadow-emerald-950\\/50{--tw-shadow-color: rgb(2 44 34 / .5);--tw-shadow: var(--tw-shadow-colored)}.shadow-emerald-950\\/60{--tw-shadow-color: rgb(2 44 34 / .6);--tw-shadow: var(--tw-shadow-colored)}.shadow-indigo-900\\/40{--tw-shadow-color: rgb(49 46 129 / .4);--tw-shadow: var(--tw-shadow-colored)}.shadow-indigo-950\\/50{--tw-shadow-color: rgb(30 27 75 / .5);--tw-shadow: var(--tw-shadow-colored)}.outline-none{outline:2px solid transparent;outline-offset:2px}.outline{outline-style:solid}.ring{--tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow, 0 0 #0000)}.blur{--tw-blur: blur(8px);filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.drop-shadow{--tw-drop-shadow: drop-shadow(0 1px 2px rgb(0 0 0 / .1)) drop-shadow(0 1px 1px rgb(0 0 0 / .06));filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-md{--tw-backdrop-blur: blur(12px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-sm{--tw-backdrop-blur: blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-xl{--tw-backdrop-blur: blur(24px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-colors{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-opacity{transition-property:opacity;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.duration-200{transition-duration:.2s}.duration-300{transition-duration:.3s}.ease-in{transition-timing-function:cubic-bezier(.4,0,1,1)}.ease-in-out{transition-timing-function:cubic-bezier(.4,0,.2,1)}.\\[appearance\\:textfield\\]{-webkit-appearance:textfield;-moz-appearance:textfield;appearance:textfield}.\\[overflow-wrap\\:anywhere\\]{overflow-wrap:anywhere}@font-face{font-family:Orbitron;src:url(data:font/ttf;base64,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AKQApQCmAKcAqACpAAEAGgBPAFcAWABaAFsAYABhAGIAYwBpAGoAawBsAG0AbwB2AHcAeAB5AHwAfQCCAIMAhACFAIgAAwAAAAEACAABABgACQBiAFoAUgBMAEYAQAA6ADQALgABAAkAAQAyADMATwBqAIIAgwCEAIgAAgCPAKkAAgCOAKcAAgCNAKYAAgCMAKUAAgCLAJoAAgCKAJAAAwBGAEwATgADAEUASwBNAAIAOgBKAAEAAAABAAgAAgBSACYAOwA8AD0APgA/AEAAQQBCAEMARABHAEgASQCRAJIAkwCUAJUAlgCXAJgAmQCbAJwAnQCeAJ8AoAChAKIAowCkAKgAtAC1ALYAtwDGAAEAJgAKABUAGgAbAB0AHgAgACgAKQAqADQANQA4AFcAWABaAFsAYABhAGIAYwBpAGsAbABtAG8AdgB3AHgAeQB8AH0AhQCsAK4AsQCzAL8AAAABAAAAAAIsAAAAFAAAAAAAAAAAABgBCgAAAAEAAgADAAQABQAGAAcACAAJAAoACwAMAA0ADgAPABAAEQASABMAFAAVABYAFwAYABkAGgAbABwAHQAeAB8AIAAhACIAIwAkACUAJgAnACgAKQAqACsALAAtAC4ALwAwADEAMgAzADQANQA2ADcAOAA5ADoAOwA8AD0APgA/AEAAQQBCAEMARABFAEYARwBIAEkASgBLAEwATQBOAE8AUABRAFIAUwBUAFUAVgBXAFgAWQBaAFsAXABdAF4AXwBgAGEAYgBjAGQAZQBmAGcAaABpAGoAawBsAG0AbgBvAHAAcQByAHMAdAB1AHYAdwB4AHkAegB7AHwAfQB+AH8AgACBAIIAgwCEAIUAhgCHAIgAiQCKAIsAjACNAI4AjwCQAJEAkgCTAJQAlQCWAJcAmACZAJoAmwCcAJ0AngCfAKAAoQCiAKMApAClAKYApwCoAKkAqgCrAKwArQCuAK8AsACxALIAswC0ALUAtgC3ALgAuQC6ALsAvAC9AL4AvwDAAMEAwgDDAMQAxQDGAMcAyADJAMoAywDMAM0AzgDPANAA0QDSANMA1ADVANYA1wDYANkA2gDbANwA3QDeAN8A4ADhAOIA4wDkAOUA5gDnAOgA6QDqAOsA7ADtAO4A7wDwAPEA8gDzAPQA9QD2APcA+AD5APoA+wD8AP0A/gD/AQABAQECAQMBBAEFAQYBBwEIAQkAAQAAAR4AAQAAAAwBCgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADqAAAAAADbAAAAAAAAAAAAAAAAAAAAAAAAACEAABUAAAAAAAAAIwAAAAAAAAAAAAAAAA4AAAApAAAAAAAA7gAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAD/AAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAATMiFJAAAAAAAAGQAAAAAREwAAAAAAAAAAZ2dISBgbMjIAAAAAFgAACwAAAAAA7wAAAAAAAAAAAAAAAABlQtUATwAAAAAAAAAAAAAAANvqAAAAAAEAAQAAQABAAAH0ABQDRAA6A0QAOgNEADoDRAA6A0QAOgNEADoDRAA6BV8ANgNAADsDNgA4AzYAOANCADoC/gA6Av4AOgL+ADoC/gA6Av4AOgLTADoDPgA4A1MAOQDWAEIA1gA+ANb/9QDW/+gA1gApAwwABAMdADkDCwA5A6AAOANAADgDQAA4AzwANgM8ADYDPAA2AzwANgM8ADYDPAA2BV4ANQMXADgDdAA2AzkAOAM2ADMDNgAzAvcAFAM8ADYDPAA2AzwANgM8ADYDPAA2A+sAIwSbACMDLAAuAyYAIAMmACADJgAgAzUAMwM1ADMDBgAEAzYANAMyADEChQADAz0ANgSDADYDOwA2AzgANgNkADYDOgA2AywALgMGADYEkwAxAz0ANgM4ADMDMgAxAwYANgMGAAAEkAAAAzsANQSDADUCtgA0ArYANAK2ADQCtgA0ArYANAK2ADQCtgA0BJoANQKbADYCtwAzArcAMwKbABcCtAAzArQAMwK0ADMCtAAzArQAMwGXADUCqwApApwANgDQADQA1gBCANYAPADW//MA1v/mANYAJwDv/0UChgA2AS4ANAPSADYCuAA2ArgANgK0ADMCtAAzArQAMwK0ADMCtAAzArQAMwSZADQCmAA2ApgAFAIAADQCrgAwAq4AMANBADkBmgA1ArcANQK3ADUCtwA1ArcANQK3ADUDFgAVBC8AIwK0AC4CrQAqAq0AKgKtACoCugA2AroANgK1ADMCnQA2ArkANQPSADUCugA2ArQAMwLVADUCvAA2ArUAMwLBADYCfgA2Ak8ANgKyADMCywA2ANYANgKRAAUCqgA2ApMANgM4ADYCxQA2ArQAMwKUADYDAgAzArwANgKvADEChAAWArcANQMhABUENgAiArQALgKwABICugA2A0IAOQGHAAEDPgA5AzoANQLaAAYDPgA5AzQAOQKUAAMDQgA5AzwAMwMvADEC0wAJAwMALgMQAAwA1gA2AMEANgDWADYAwQAzAj4ANgDcADoA0gA1AqYAHwKjABMBcwCQAesAGQMdACACCQAGAggABQKbABsBFQA0ARYAOAEhABcBIQAzARMANgEUADMCBQA7AsQANgM2ADYDPAA2AWsALwFrADYAqAAhAKYANgF0ADsA4AA7ARAAAAEQAAADHwAjAnwAIQMUACIC3gAnAbEAEQIFADsCIgA1AfwAEgJ+ADsB2wA7AdkABQGUABgDxgAwA0AANgOqADUDQQA4AbcALQDWADYAAP97AAD/1gAA/7wAAP/RAAD/iQAA/5sAAP+uAAD/VgAAAW8B0gBkAOgASgE7AGYA1QA8AbkAZAEpADABHwAoAOkAIgGTACAB9ABXANUALwH0AL0DAwAuAxAADAMvADECmwAbAtMACQSQAAAEkwAxAwYANgAEADYAAgAAAAAAAP+cADIAAAAAAAAAAAAAAAAAAAAAAAAAAAEKAAAAJADJAMcAYgCtAGMArgCQACUAJgBkACcAKABlAMgAygDLACkAKgArACwAzADNAM4AzwAtAC4ALwAwADEAZgAyANAA0QBnANMArwCwADMANAA1ADYA5AA3ADgA1ADVAGgA1gA5ADoAOwA8AOsAuwA9AOYBAgEDAQQBBQEGAQcBCAEJAQoBCwEMAQ0BDgEPARABEQESARMBFAEVARYARABpAGsAbABqAG4AbQCgAEUARgBvAEcASABwAHIAcwBxAEkASgBLAEwA1wB0AHYAdwB1AE0ATgBPAFAAUQB4AFIAeQB7AHwAegB9ALEAUwBUAFUAVgDlAIkAVwBYAH4AgACBAH8AWQBaAFsAXADsALoAXQDnARcBGAEZARoBGwEcAR0BHgEfASABIQEiASMBJAElASYBJwEoASkBKgErASwBLQEuAS8BMAExATIBMwE0ATUBNgATABQAFQAWABcAGAAZABoAGwAcATcBOAE5AToAEQAPAB0AHgCrAAQAowAiAKIAhwANAAYAEgA/ATsACwAMAF4AYAA+AEAAEACyALMAQgC0ALUAtgC3AAUACgADATwBPQCEAAcAhQAOAO8A8AC4ACAAIQAfAGEACAAjAAkAiACDAF8BPgE/AUABQQFCAUMBRAFFAUYAjgDcAEMAjQDYAOEA2wDdANkA2gDeAOABRwFIAUkBSgFLAUwBTQFOAU8BUAVBLmFsdAVDLmFsdAVJLmFsdAVKLmFsdAVLLmFsdAVNLmFsdAVOLmFsdAVPLmFsdAVRLmFsdAVSLmFsdAVTLmFsdAVWLmFsdAVXLmFsdAVYLmFsdAVZLmFsdAVaLmFsdAZBLmFsdDIGVi5hbHQyBlcuYWx0MgZWLmFsdDMGVy5hbHQ0BWEuYWx0BWsuYWx0BXYuYWx0BXcuYWx0BXguYWx0BXouYWx0BGEuc2MEYi5zYwRjLnNjBGQuc2MEZS5zYwRmLnNjBGcuc2MEaC5zYwRpLnNjBGouc2MEay5zYwRsLnNjBG0uc2MEbi5zYwRvLnNjBHAuc2MEcS5zYwRyLnNjBHMuc2MEdC5zYwR1LnNjBHYuc2MEdy5zYwR4LnNjBHkuc2MEei5zYwd0d28uYWx0CGZvdXIuYWx0CXNldmVuLmFsdAhuaW5lLmFsdAxxdWVzdGlvbi5hbHQHdW5pMDBBMARFdXJvB3VuaTAzMDgHdW5pMDMwNwlncmF2ZWNvbWIJYWN1dGVjb21iB3VuaTAzMDIHdW5pMDMwQwd1bmkwMzBBCXRpbGRlY29tYgd1bmkwMzI3B3VuaUUwMDIHdW5pRTAwMwd1bmlFMDA1B3VuaUUwMDYHdW5pRTAwNwd1bmlFMDA4B3VuaUUwMDkHdW5pRTAwQQd1bmlFMDBCB3VuaUUwMEMAAAAAGwFKAAMAAQQJAAAA9gOoAAMAAQQJAAEAEAOYAAMAAQQJAAIADgOKAAMAAQQJAAMANgNUAAMAAQQJAAQAIAM0AAMAAQQJAAUAGgMaAAMAAQQJAAYAIAL6AAMAAQQJAAgANgLEAAMAAQQJAAkAHAKoAAMAAQQJAAsAUAJYAAMAAQQJAAwAHgI6AAMAAQQJAA0BIAEaAAMAAQQJAA4ANADmAAMAAQQJABkAEAOYAAMAAQQJAQAADADaAAMAAQQJAQEADgOKAAMAAQQJAQIADADOAAMAAQQJAQMAEAC+AAMAAQQJAQQACAC2AAMAAQQJAQUAEgCkAAMAAQQJAQYACgCaAAMAAQQJAQcAIAL6AAMAAQQJAQgAHgB8AAMAAQQJAQkAIgBaAAMAAQQJAQoAGgBAAAMAAQQJAQsAJAAcAAMAAQQJAQwAHAAAAE8AcgBiAGkAdAByAG8AbgAtAEIAbABhAGMAawBPAHIAYgBpAHQAcgBvAG4ALQBFAHgAdAByAGEAQgBvAGwAZABPAHIAYgBpAHQAcgBvAG4ALQBCAG8AbABkAE8AcgBiAGkAdAByAG8AbgAtAFMAZQBtAGkAQgBvAGwAZABPAHIAYgBpAHQAcgBvAG4ALQBNAGUAZABpAHUAbQBCAGwAYQBjAGsARQB4AHQAcgBhAEIAbwBsAGQAQgBvAGwAZABTAGUAbQBpAEIAbwBsAGQATQBlAGQAaQB1AG0AVwBlAGkAZwBoAHQAaAB0AHQAcAA6AC8ALwBzAGMAcgBpAHAAdABzAC4AcwBpAGwALgBvAHIAZwAvAE8ARgBMAFQAaABpAHMAIABGAG8AbgB0ACAAUwBvAGYAdAB3AGEAcgBlACAAaQBzACAAbABpAGMAZQBuAHMAZQBkACAAdQBuAGQAZQByACAAdABoAGUAIABTAEkATAAgAE8AcABlAG4AIABGAG8AbgB0ACAATABpAGMAZQBuAHMAZQAsACAAVgBlAHIAcwBpAG8AbgAgADEALgAxAC4AIABUAGgAaQBzACAAbABpAGMAZQBuAHMAZQAgAGkAcwAgAGEAdgBhAGkAbABhAGIAbABlACAAdwBpAHQAaAAgAGEAIABGAEEAUQAgAGEAdAA6ACAAaAB0AHQAcAA6AC8ALwBzAGMAcgBpAHAAdABzAC4AcwBpAGwALgBvAHIAZwAvAE8ARgBMAGgAdAB0AHAAOgAvAC8AbQBhAHQAdAAuAGMAYwAvAGgAdAB0AHAAcwA6AC8ALwB3AHcAdwAuAHQAaABlAGwAZQBhAGcAdQBlAG8AZgBtAG8AdgBlAGEAYgBsAGUAdAB5AHAAZQAuAGMAbwBtAC8ATQBhAHQAdAAgAE0AYwBJAG4AZQByAG4AZQB5AFQAaABlACAATABlAGEAZwB1AGUAIABvAGYAIABNAG8AdgBlAGEAYgBsAGUAIABUAHkAcABlAE8AcgBiAGkAdAByAG8AbgAtAFIAZQBnAHUAbABhAHIAVgBlAHIAcwBpAG8AbgAgADIALgAwADAAMQBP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) format("truetype");font-weight:400;font-style:normal;font-display:swap}.orbitron-display{font-family:Orbitron,sans-serif;font-optical-sizing:auto;font-weight:400;font-style:normal}.geofs-efi-list{position:relative!important;left:auto!important;top:auto!important;transform:none!important}.geofs-efi-list::-webkit-scrollbar{width:6px}.geofs-efi-list::-webkit-scrollbar-track{background:transparent}.geofs-efi-list::-webkit-scrollbar-thumb{background-color:#4b5563;border-radius:3px}.hover\\:border-emerald-500\\/50:hover{border-color:#10b98180}.hover\\:border-emerald-500\\/60:hover{border-color:#10b98199}.hover\\:border-gray-700:hover{--tw-border-opacity: 1;border-color:rgb(55 65 81 / var(--tw-border-opacity, 1))}.hover\\:border-indigo-500\\/50:hover{border-color:#6366f180}.hover\\:bg-amber-500:hover{--tw-bg-opacity: 1;background-color:rgb(245 158 11 / var(--tw-bg-opacity, 1))}.hover\\:bg-amber-600:hover{--tw-bg-opacity: 1;background-color:rgb(217 119 6 / var(--tw-bg-opacity, 1))}.hover\\:bg-blue-500:hover{--tw-bg-opacity: 1;background-color:rgb(59 130 246 / var(--tw-bg-opacity, 1))}.hover\\:bg-blue-600:hover{--tw-bg-opacity: 1;background-color:rgb(37 99 235 / var(--tw-bg-opacity, 1))}.hover\\:bg-blue-700:hover{--tw-bg-opacity: 1;background-color:rgb(29 78 216 / var(--tw-bg-opacity, 1))}.hover\\:bg-emerald-500:hover{--tw-bg-opacity: 1;background-color:rgb(16 185 129 / var(--tw-bg-opacity, 1))}.hover\\:bg-emerald-600:hover{--tw-bg-opacity: 1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.hover\\:bg-emerald-700:hover{--tw-bg-opacity: 1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.hover\\:bg-emerald-800\\/60:hover{background-color:#065f4699}.hover\\:bg-gray-300:hover{--tw-bg-opacity: 1;background-color:rgb(209 213 219 / var(--tw-bg-opacity, 1))}.hover\\:bg-gray-400\\/50:hover{background-color:#9ca3af80}.hover\\:bg-gray-600:hover{--tw-bg-opacity: 1;background-color:rgb(75 85 99 / var(--tw-bg-opacity, 1))}.hover\\:bg-gray-700:hover{--tw-bg-opacity: 1;background-color:rgb(55 65 81 / var(--tw-bg-opacity, 1))}.hover\\:bg-gray-800:hover{--tw-bg-opacity: 1;background-color:rgb(31 41 55 / var(--tw-bg-opacity, 1))}.hover\\:bg-gray-900\\/70:hover{background-color:#111827b3}.hover\\:bg-green-700:hover{--tw-bg-opacity: 1;background-color:rgb(21 128 61 / var(--tw-bg-opacity, 1))}.hover\\:bg-indigo-500:hover{--tw-bg-opacity: 1;background-color:rgb(99 102 241 / var(--tw-bg-opacity, 1))}.hover\\:bg-indigo-600:hover{--tw-bg-opacity: 1;background-color:rgb(79 70 229 / var(--tw-bg-opacity, 1))}.hover\\:bg-indigo-700:hover{--tw-bg-opacity: 1;background-color:rgb(67 56 202 / var(--tw-bg-opacity, 1))}.hover\\:bg-indigo-900:hover{--tw-bg-opacity: 1;background-color:rgb(49 46 129 / var(--tw-bg-opacity, 1))}.hover\\:bg-orange-700:hover{--tw-bg-opacity: 1;background-color:rgb(194 65 12 / var(--tw-bg-opacity, 1))}.hover\\:bg-purple-500:hover{--tw-bg-opacity: 1;background-color:rgb(168 85 247 / var(--tw-bg-opacity, 1))}.hover\\:bg-red-700:hover{--tw-bg-opacity: 1;background-color:rgb(185 28 28 / var(--tw-bg-opacity, 1))}.hover\\:bg-red-800\\/70:hover{background-color:#991b1bb3}.hover\\:bg-red-900:hover{--tw-bg-opacity: 1;background-color:rgb(127 29 29 / var(--tw-bg-opacity, 1))}.hover\\:bg-red-950\\/50:hover{background-color:#450a0a80}.hover\\:bg-rose-500:hover{--tw-bg-opacity: 1;background-color:rgb(244 63 94 / var(--tw-bg-opacity, 1))}.hover\\:bg-rose-900:hover{--tw-bg-opacity: 1;background-color:rgb(136 19 55 / var(--tw-bg-opacity, 1))}.hover\\:bg-yellow-700:hover{--tw-bg-opacity: 1;background-color:rgb(161 98 7 / var(--tw-bg-opacity, 1))}.hover\\:from-blue-500:hover{--tw-gradient-from: #3b82f6 var(--tw-gradient-from-position);--tw-gradient-to: rgb(59 130 246 / 0) var(--tw-gradient-to-position);--tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to)}.hover\\:from-emerald-500:hover{--tw-gradient-from: #10b981 var(--tw-gradient-from-position);--tw-gradient-to: rgb(16 185 129 / 0) var(--tw-gradient-to-position);--tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to)}.hover\\:from-indigo-500:hover{--tw-gradient-from: #6366f1 var(--tw-gradient-from-position);--tw-gradient-to: rgb(99 102 241 / 0) var(--tw-gradient-to-position);--tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to)}.hover\\:to-indigo-500:hover{--tw-gradient-to: #6366f1 var(--tw-gradient-to-position)}.hover\\:to-purple-500:hover{--tw-gradient-to: #a855f7 var(--tw-gradient-to-position)}.hover\\:to-teal-500:hover{--tw-gradient-to: #14b8a6 var(--tw-gradient-to-position)}.hover\\:text-gray-200:hover{--tw-text-opacity: 1;color:rgb(229 231 235 / var(--tw-text-opacity, 1))}.hover\\:text-gray-900:hover{--tw-text-opacity: 1;color:rgb(17 24 39 / var(--tw-text-opacity, 1))}.hover\\:text-indigo-300:hover{--tw-text-opacity: 1;color:rgb(165 180 252 / var(--tw-text-opacity, 1))}.hover\\:text-red-300:hover{--tw-text-opacity: 1;color:rgb(252 165 165 / var(--tw-text-opacity, 1))}.hover\\:text-white:hover{--tw-text-opacity: 1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.hover\\:underline:hover{text-decoration-line:underline}.hover\\:shadow-xl:hover{--tw-shadow: 0 20px 25px -5px rgb(0 0 0 / .1), 0 8px 10px -6px rgb(0 0 0 / .1);--tw-shadow-colored: 0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000),var(--tw-ring-shadow, 0 0 #0000),var(--tw-shadow)}.hover\\:shadow-black\\/50:hover{--tw-shadow-color: rgb(0 0 0 / .5);--tw-shadow: var(--tw-shadow-colored)}.hover\\:shadow-emerald-900\\/50:hover{--tw-shadow-color: rgb(6 78 59 / .5);--tw-shadow: var(--tw-shadow-colored)}.focus\\:border-cyan-500:focus{--tw-border-opacity: 1;border-color:rgb(6 182 212 / var(--tw-border-opacity, 1))}.focus\\:border-emerald-500:focus{--tw-border-opacity: 1;border-color:rgb(16 185 129 / var(--tw-border-opacity, 1))}.focus\\:border-indigo-500:focus{--tw-border-opacity: 1;border-color:rgb(99 102 241 / var(--tw-border-opacity, 1))}.focus\\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\\:ring-0:focus{--tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(0px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow, 0 0 #0000)}.active\\:scale-95:active{--tw-scale-x: .95;--tw-scale-y: .95;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skew(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.active\\:scale-\\[0\\.98\\]:active{--tw-scale-x: .98;--tw-scale-y: .98;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skew(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.disabled\\:cursor-not-allowed:disabled{cursor:not-allowed}.disabled\\:opacity-40:disabled{opacity:.4}.disabled\\:opacity-50:disabled{opacity:.5}.group\\/engine[open] .group-open\\/engine\\:rotate-180,.group[open] .group-open\\:rotate-180{--tw-rotate: 180deg;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skew(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.group:hover .group-hover\\:text-indigo-400{--tw-text-opacity: 1;color:rgb(129 140 248 / var(--tw-text-opacity, 1))}.dark\\:border-amber-800\\/40:is(.dark *){border-color:#92400e66}.dark\\:border-blue-800\\/40:is(.dark *){border-color:#1e40af66}.dark\\:border-emerald-800\\/40:is(.dark *){border-color:#065f4666}.dark\\:border-gray-600:is(.dark *){--tw-border-opacity: 1;border-color:rgb(75 85 99 / var(--tw-border-opacity, 1))}.dark\\:border-gray-700:is(.dark *){--tw-border-opacity: 1;border-color:rgb(55 65 81 / var(--tw-border-opacity, 1))}.dark\\:border-gray-700\\/60:is(.dark *){border-color:#37415199}.dark\\:border-indigo-800\\/40:is(.dark *){border-color:#3730a366}.dark\\:border-indigo-900\\/50:is(.dark *){border-color:#312e8180}.dark\\:border-red-700:is(.dark *){--tw-border-opacity: 1;border-color:rgb(185 28 28 / var(--tw-border-opacity, 1))}.dark\\:border-rose-900\\/50:is(.dark *){border-color:#88133780}.dark\\:border-yellow-800:is(.dark *){--tw-border-opacity: 1;border-color:rgb(133 77 14 / var(--tw-border-opacity, 1))}.dark\\:bg-amber-950\\/20:is(.dark *){background-color:#451a0333}.dark\\:bg-black:is(.dark *){--tw-bg-opacity: 1;background-color:rgb(0 0 0 / var(--tw-bg-opacity, 1))}.dark\\:bg-black\\/30:is(.dark *){background-color:#0000004d}.dark\\:bg-black\\/70:is(.dark *){background-color:#000000b3}.dark\\:bg-blue-900\\/60:is(.dark *){background-color:#1e3a8a99}.dark\\:bg-blue-950\\/20:is(.dark *){background-color:#17255433}.dark\\:bg-emerald-950\\/20:is(.dark *){background-color:#022c2233}.dark\\:bg-gray-600:is(.dark *){--tw-bg-opacity: 1;background-color:rgb(75 85 99 / var(--tw-bg-opacity, 1))}.dark\\:bg-gray-800:is(.dark *){--tw-bg-opacity: 1;background-color:rgb(31 41 55 / var(--tw-bg-opacity, 1))}.dark\\:bg-gray-800\\/60:is(.dark *){background-color:#1f293799}.dark\\:bg-gray-900:is(.dark *){--tw-bg-opacity: 1;background-color:rgb(17 24 39 / var(--tw-bg-opacity, 1))}.dark\\:bg-gray-900\\/70:is(.dark *){background-color:#111827b3}.dark\\:bg-indigo-950\\/20:is(.dark *){background-color:#1e1b4b33}.dark\\:bg-red-900\\/30:is(.dark *){background-color:#7f1d1d4d}.dark\\:bg-rose-950\\/30:is(.dark *){background-color:#4c05194d}.dark\\:bg-yellow-900\\/20:is(.dark *){background-color:#713f1233}.dark\\:text-amber-400:is(.dark *){--tw-text-opacity: 1;color:rgb(251 191 36 / var(--tw-text-opacity, 1))}.dark\\:text-blue-200:is(.dark *){--tw-text-opacity: 1;color:rgb(191 219 254 / var(--tw-text-opacity, 1))}.dark\\:text-blue-400:is(.dark *){--tw-text-opacity: 1;color:rgb(96 165 250 / var(--tw-text-opacity, 1))}.dark\\:text-emerald-400:is(.dark *){--tw-text-opacity: 1;color:rgb(52 211 153 / var(--tw-text-opacity, 1))}.dark\\:text-gray-200:is(.dark *){--tw-text-opacity: 1;color:rgb(229 231 235 / var(--tw-text-opacity, 1))}.dark\\:text-gray-300:is(.dark *){--tw-text-opacity: 1;color:rgb(209 213 219 / var(--tw-text-opacity, 1))}.dark\\:text-gray-400:is(.dark *){--tw-text-opacity: 1;color:rgb(156 163 175 / var(--tw-text-opacity, 1))}.dark\\:text-gray-500:is(.dark *){--tw-text-opacity: 1;color:rgb(107 114 128 / var(--tw-text-opacity, 1))}.dark\\:text-green-400:is(.dark *){--tw-text-opacity: 1;color:rgb(74 222 128 / var(--tw-text-opacity, 1))}.dark\\:text-red-200:is(.dark *){--tw-text-opacity: 1;color:rgb(254 202 202 / var(--tw-text-opacity, 1))}.dark\\:text-red-300:is(.dark *){--tw-text-opacity: 1;color:rgb(252 165 165 / var(--tw-text-opacity, 1))}.dark\\:text-rose-300:is(.dark *){--tw-text-opacity: 1;color:rgb(253 164 175 / var(--tw-text-opacity, 1))}.dark\\:text-rose-400:is(.dark *){--tw-text-opacity: 1;color:rgb(251 113 133 / var(--tw-text-opacity, 1))}.dark\\:text-white:is(.dark *){--tw-text-opacity: 1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.dark\\:text-yellow-300:is(.dark *){--tw-text-opacity: 1;color:rgb(253 224 71 / var(--tw-text-opacity, 1))}.dark\\:text-yellow-400:is(.dark *){--tw-text-opacity: 1;color:rgb(250 204 21 / var(--tw-text-opacity, 1))}.dark\\:hover\\:bg-gray-700:hover:is(.dark *){--tw-bg-opacity: 1;background-color:rgb(55 65 81 / var(--tw-bg-opacity, 1))}.dark\\:hover\\:bg-gray-700\\/50:hover:is(.dark *){background-color:#37415180}.dark\\:hover\\:text-white:hover:is(.dark *){--tw-text-opacity: 1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}@media (min-width: 640px){.sm\\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}}@media (min-width: 768px){.md\\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.md\\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.md\\:p-6{padding:1.5rem}}@media (min-width: 1024px){.lg\\:col-span-5{grid-column:span 5 / span 5}.lg\\:col-span-7{grid-column:span 7 / span 7}.lg\\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.lg\\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}}.\\[\\&\\:\\:-webkit-details-marker\\]\\:hidden::-webkit-details-marker{display:none}.\\[\\&\\:\\:-webkit-inner-spin-button\\]\\:appearance-none::-webkit-inner-spin-button{-webkit-appearance:none;-moz-appearance:none;appearance:none}.\\[\\&\\:\\:-webkit-outer-spin-button\\]\\:appearance-none::-webkit-outer-spin-button{-webkit-appearance:none;-moz-appearance:none;appearance:none}',{})})();
+var Yo=Object.defineProperty;var Xo=(t,e,n)=>e in t?Yo(t,e,{enumerable:!0,configurable:!0,writable:!0,value:n}):t[e]=n;var m=(t,e,n)=>Xo(t,typeof e!="symbol"?e+"":e,n);const Fe={context:void 0,registry:void 0,effects:void 0,done:!1,getContextId(){return Ka(this.context.count)},getNextContextId(){return Ka(this.context.count++)}};function Ka(t){const e=String(t),n=e.length-1;return Fe.context.id+(n?String.fromCharCode(96+n):"")+e}function ui(t){Fe.context=t}const Zo=!1,Qo=(t,e)=>t===e,Kt=Symbol("solid-proxy"),_s=typeof Proxy=="function",Di=Symbol("solid-track"),Oi={equals:Qo};let Ms=Rs;const gn=1,ji=2,ks={owned:null,cleanups:null,context:null,owner:null},vr={};var qe=null;let pi=null,el=null,Ye=null,vt=null,Yt=null,Yi=0;function Bn(t,e){const n=Ye,i=qe,r=t.length===0,s=e===void 0?i:e,a=r?ks:{owned:null,cleanups:null,context:s?s.context:null,owner:s},l=r?t:()=>t(tl(a));qe=a,Ye=null;try{return fn(l,!0)}finally{Ye=n,qe=i}}function tl(t){return()=>mt(()=>yi(t))}function D(t,e){e=e?Object.assign({},Oi,e):Oi;const n={value:t,observers:null,observerSlots:null,comparator:e.equals||void 0},i=r=>(typeof r=="function"&&(r=r(n.value)),Ns(n,r));return[Ts.bind(n),i]}function qa(t,e,n){const i=Xi(t,e,!0,gn);Jn(i)}function re(t,e,n){const i=Xi(t,e,!1,gn);Jn(i)}function un(t,e,n){Ms=cl;const i=Xi(t,e,!1,gn),r=Vn&&Qr(Vn);r&&(i.suspense=r),(!n||!n.render)&&(i.user=!0),Yt?Yt.push(i):Jn(i)}function at(t,e,n){n=n?Object.assign({},Oi,n):Oi;const i=Xi(t,e,!0,0);return i.observers=null,i.observerSlots=null,i.comparator=n.equals||void 0,Jn(i),Ts.bind(i)}function nl(t){return t&&typeof t=="object"&&"then"in t}function il(t,e,n){let i,r,s;i=!0,r=t,s={};let a=null,l=vr,o=null,d=!1,u="initialValue"in s,g=typeof i=="function"&&at(i);const h=new Set,[c,p]=(s.storage||D)(s.initialValue),[y,x]=D(void 0),[_,F]=D(void 0,{equals:!1}),[k,b]=D(u?"ready":"unresolved");qe&&et(()=>{for(const I of h.keys())I.decrement();h.clear(),a=null}),Fe.context&&(o=Fe.getNextContextId(),s.ssrLoadFrom==="initial"?l=s.initialValue:Fe.load&&Fe.has(o)&&(l=Fe.load(o)));function M(I,B,O,C){return a===I&&(a=null,C!==void 0&&(u=!0),(I===l||B===l)&&s.onHydrated&&queueMicrotask(()=>s.onHydrated(C,{value:B})),l=vr,N(B,O)),B}function N(I,B){fn(()=>{B===void 0&&p(()=>I),b(B!==void 0?"errored":u?"ready":"unresolved"),x(B);for(const O of h.keys())O.decrement();h.clear()},!1)}function W(){const I=Vn&&Qr(Vn),B=c(),O=y();if(O!==void 0&&!a)throw O;return Ye&&!Ye.user&&I&&qa(()=>{_(),a&&(I.resolved&&pi||h.has(I)||(I.increment(),h.add(I)))}),B}function $(I=!0){if(I!==!1&&d)return;d=!1;const B=g?g():i;if(B==null||B===!1){M(a,mt(c));return}let O;const C=l!==vr?l:mt(()=>{try{return r(B,{value:c(),refetching:I})}catch(K){O=K}});if(O!==void 0){M(a,void 0,Ri(O),B);return}else if(!nl(C))return M(a,C,void 0,B),C;return a=C,"v"in C?(C.s===1?M(a,C.v,void 0,B):M(a,void 0,Ri(C.v),B),C):(d=!0,queueMicrotask(()=>d=!1),fn(()=>{b(u?"refreshing":"pending"),F()},!1),C.then(K=>M(C,K,void 0,B),K=>M(C,void 0,Ri(K),B)))}Object.defineProperties(W,{state:{get:()=>k()},error:{get:()=>y()},loading:{get(){const I=k();return I==="pending"||I==="refreshing"}},latest:{get(){if(!u)return W();const I=y();if(I&&!a)throw I;return c()}}});let R=qe;return g?qa(()=>(R=qe,$(!1))):$(!1),[W,{refetch:I=>Fs(R,()=>$(I)),mutate:p}]}function rl(t){return fn(t,!1)}function mt(t){if(Ye===null)return t();const e=Ye;Ye=null;try{return t()}finally{Ye=e}}function bi(t,e,n){const i=Array.isArray(t);let r;return s=>{let a;if(i){a=Array(t.length);for(let o=0;o<t.length;o++)a[o]=t[o]()}else a=t();const l=mt(()=>e(a,r,s));return r=a,l}}function pt(t){un(()=>mt(t))}function et(t){return qe===null||(qe.cleanups===null?qe.cleanups=[t]:qe.cleanups.push(t)),t}function qr(){return Ye}function Wr(){return qe}function Fs(t,e){const n=qe,i=Ye;qe=t,Ye=null;try{return fn(e,!0)}catch(r){ea(r)}finally{qe=n,Ye=i}}const[Og,jg]=D(!1);function al(t){Yt.push.apply(Yt,t),t.length=0}function As(t,e){const n=Symbol("context");return{id:n,Provider:dl(n),defaultValue:t}}function Qr(t){let e;return qe&&qe.context&&(e=qe.context[t.id])!==void 0?e:t.defaultValue}function Ps(t){const e=at(t),n=at(()=>Hr(e()));return n.toArray=()=>{const i=n();return Array.isArray(i)?i:i!=null?[i]:[]},n}let Vn;function sl(){return Vn||(Vn=As())}function Ls(t){t.observerSlots=t.observers.map((e,n)=>{const i=e.sources;if(!i)return-1;for(let r=i.length-1;r>=0;r--)if(i[r]===t&&e.sourceSlots&&e.sourceSlots[r]===n)return r;return i.lastIndexOf(t)})}function Ts(){if(this.sources&&this.state)if(this.state===gn)Jn(this);else{const t=vt;vt=null,fn(()=>Ki(this),!1),vt=t}if(Ye){const t=this.observers;if(!t||t[t.length-1]!==Ye){const e=t?t.length:0;if(Ye.sources)Ye.sources.push(this),Ye.sourceSlots.push(e);else{const n=[this],i=[e];Ye.sources=n,Ye.sourceSlots=i}if(t)(!this.observerSlots||this.observerSlots.length!==t.length)&&Ls(this),t.push(Ye),this.observerSlots.push(Ye.sources.length-1);else{const n=[Ye],i=[Ye.sources.length-1];this.observers=n,this.observerSlots=i}}}return this.value}function Ns(t,e,n){let i=t.value;return(!t.comparator||!t.comparator(i,e))&&(t.value=e,t.observers&&t.observers.length&&fn(()=>{for(let r=0;r<t.observers.length;r+=1){const s=t.observers[r],a=pi&&pi.running;a&&pi.disposed.has(s),(a?!s.tState:!s.state)&&(s.pure?vt.push(s):Yt.push(s),s.observers&&Es(s)),a||(s.state=gn)}if(vt.length>1e6)throw vt=[],new Error},!1)),e}function Jn(t){if(!t.fn)return;yi(t,!0);const e=Yi;ol(t,t.value,e)}function ol(t,e,n){let i;const r=qe,s=Ye;Ye=qe=t;try{i=t.fn(e)}catch(a){return t.pure&&(t.state=gn,t.owned&&t.owned.forEach(l=>yi(l)),t.owned=null),t.updatedAt=n+1,ea(a)}finally{Ye=s,qe=r}(!t.updatedAt||t.updatedAt<=n)&&(t.updatedAt!=null&&"observers"in t?Ns(t,i):t.value=i,t.updatedAt=n)}function Xi(t,e,n,i=gn,r){const s={fn:t,state:i,updatedAt:null,owned:null,sources:null,sourceSlots:null,cleanups:null,value:e,owner:qe,context:qe?qe.context:null,pure:n};return qe===null||qe!==ks&&(qe.owned?qe.owned.push(s):qe.owned=[s]),s}function Bi(t){if(t.state===0)return;if(t.state===ji)return Ki(t);if(t.suspense&&mt(t.suspense.inFallback))return t.suspense.effects.push(t);const e=[t];for(;(t=t.owner)&&(!t.updatedAt||t.updatedAt<Yi);)t.state&&e.push(t);for(let n=e.length-1;n>=0;n--)if(t=e[n],t.state===gn)Jn(t);else if(t.state===ji){const i=vt;vt=null,fn(()=>Ki(t,e[0]),!1),vt=i}}function fn(t,e){if(vt)return t();let n=!1;e||(vt=[]),Yt?n=!0:Yt=[],Yi++;try{const i=t();return ll(n),i}catch(i){n||(Yt=null),vt=null,ea(i)}}function ll(t){if(vt&&(Rs(vt),vt=null),t)return;const e=Yt;Yt=null,e.length&&fn(()=>Ms(e),!1)}function Rs(t){for(let e=0;e<t.length;e++)Bi(t[e])}function cl(t){let e,n=0;for(e=0;e<t.length;e++){const i=t[e];i.user?t[n++]=i:Bi(i)}if(Fe.context){if(Fe.count){Fe.effects||(Fe.effects=[]),Fe.effects.push(...t.slice(0,n));return}ui()}for(Fe.effects&&(Fe.done||!Fe.count)&&(t=[...Fe.effects,...t],n+=Fe.effects.length,delete Fe.effects),e=0;e<n;e++)Bi(t[e])}function Ki(t,e){t.state=0;for(let n=0;n<t.sources.length;n+=1){const i=t.sources[n];if(i.sources){const r=i.state;r===gn?i!==e&&(!i.updatedAt||i.updatedAt<Yi)&&Bi(i):r===ji&&Ki(i,e)}}}function Es(t){for(let e=0;e<t.observers.length;e+=1){const n=t.observers[e];n.state||(n.state=ji,n.pure?vt.push(n):Yt.push(n),n.observers&&Es(n))}}function yi(t,e){let n;if(t.sources)for(;t.sources.length;){const i=t.sources.pop(),r=t.sourceSlots.pop(),s=i.observers;if(s&&s.length){(!i.observerSlots||i.observerSlots.length!==s.length)&&Ls(i);const a=s.pop(),l=i.observerSlots.pop();r<s.length&&(a.sourceSlots[l]=r,s[r]=a,i.observerSlots[r]=l)}!e&&(!s||s.length)}if(t.tOwned){for(n=t.tOwned.length-1;n>=0;n--)yi(t.tOwned[n]);delete t.tOwned}if(t.owned){for(n=t.owned.length-1;n>=0;n--)yi(t.owned[n]);t.owned=null}if(t.cleanups){for(n=t.cleanups.length-1;n>=0;n--)t.cleanups[n]();t.cleanups=null}t.state=0}function Ri(t){return t instanceof Error?t:new Error(typeof t=="string"?t:"Unknown error",{cause:t})}function ea(t,e=qe){throw Ri(t)}function Hr(t){if(typeof t=="function"&&!t.length)return Hr(t());if(Array.isArray(t)){const e=[];for(let n=0;n<t.length;n++){const i=Hr(t[n]);if(Array.isArray(i))if(i.length<32768)e.push.apply(e,i);else for(let r=0;r<i.length;r++)e.push(i[r]);else e.push(i)}return e}return t}function dl(t,e){return function(i){let r;return re(()=>r=mt(()=>(qe.context={...qe.context,[t]:i.value},Ps(()=>i.children))),void 0),r}}const ul=Symbol("fallback");function Wa(t){for(let e=0;e<t.length;e++)t[e]()}function fl(t,e,n={}){let i=[],r=[],s=[],a=0,l=e.length>1?[]:null;return et(()=>Wa(s)),()=>{let o=t()||[],d=o.length,u,g;return o[Di],mt(()=>{let c,p,y,x,_,F,k,b,M;if(d===0)a!==0&&(Wa(s),s=[],i=[],r=[],a=0,l&&(l=[])),n.fallback&&(i=[ul],r[0]=Bn(N=>(s[0]=N,n.fallback())),a=1);else if(a===0){for(r=new Array(d),g=0;g<d;g++)i[g]=o[g],r[g]=Bn(h);a=d}else{for(y=new Array(d),x=new Array(d),l&&(_=new Array(d)),F=0,k=Math.min(a,d);F<k&&i[F]===o[F];F++);for(k=a-1,b=d-1;k>=F&&b>=F&&i[k]===o[b];k--,b--)y[b]=r[k],x[b]=s[k],l&&(_[b]=l[k]);for(c=new Map,p=new Array(b+1),g=b;g>=F;g--)M=o[g],u=c.get(M),p[g]=u===void 0?-1:u,c.set(M,g);for(u=F;u<=k;u++)M=i[u],g=c.get(M),g!==void 0&&g!==-1?(y[g]=r[u],x[g]=s[u],l&&(_[g]=l[u]),g=p[g],c.set(M,g)):s[u]();for(g=F;g<d;g++)g in y?(r[g]=y[g],s[g]=x[g],l&&(l[g]=_[g],l[g](g))):r[g]=Bn(h);r=r.slice(0,a=d),i=o.slice(0)}return r});function h(c){if(s[g]=c,l){const[p,y]=D(g);return l[g]=y,e(o[g],p)}return e(o[g])}}}function S(t,e){return mt(()=>t(e||{}))}function ki(){return!0}const Vr={get(t,e,n){return e===Kt?n:t.get(e)},has(t,e){return e===Kt?!0:t.has(e)},set:ki,deleteProperty:ki,getOwnPropertyDescriptor(t,e){return{configurable:!0,enumerable:!0,get(){return t.get(e)},set:ki,deleteProperty:ki}},ownKeys(t){return t.keys()}};function wr(t){return(t=typeof t=="function"?t():t)?t:{}}function gl(){for(let t=0,e=this.length;t<e;++t){const n=this[t]();if(n!==void 0)return n}}function Si(...t){let e=!1;for(let a=0;a<t.length;a++){const l=t[a];e=e||!!l&&Kt in l,t[a]=typeof l=="function"?(e=!0,at(l)):l}if(_s&&e)return new Proxy({get(a){for(let l=t.length-1;l>=0;l--){const o=wr(t[l])[a];if(o!==void 0)return o}},has(a){for(let l=t.length-1;l>=0;l--)if(a in wr(t[l]))return!0;return!1},keys(){const a=[];for(let l=0;l<t.length;l++)a.push(...Object.keys(wr(t[l])));return[...new Set(a)]}},Vr);const n={},i=Object.create(null);for(let a=t.length-1;a>=0;a--){const l=t[a];if(!l)continue;const o=Object.getOwnPropertyNames(l);for(let d=o.length-1;d>=0;d--){const u=o[d];if(u==="__proto__"||u==="constructor")continue;const g=Object.getOwnPropertyDescriptor(l,u);if(!i[u])i[u]=g.get?{enumerable:!0,configurable:!0,get:gl.bind(n[u]=[g.get.bind(l)])}:g.value!==void 0?g:void 0;else{const h=n[u];h&&(g.get?h.push(g.get.bind(l)):g.value!==void 0&&h.push(()=>g.value))}}}const r={},s=Object.keys(i);for(let a=s.length-1;a>=0;a--){const l=s[a],o=i[l];o&&o.get?Object.defineProperty(r,l,o):r[l]=o?o.value:void 0}return r}function hl(t,...e){const n=e.length;if(_s&&Kt in t){const r=n>1?e.flat():e[0],s=new Set,a=e.map(l=>{const o=l.filter(d=>!s.has(d)&&(s.add(d),!0));return new Proxy({get(d){return o.includes(d)?t[d]:void 0},has(d){return o.includes(d)&&d in t},keys(){return o.filter(d=>d in t)}},Vr)});return a.push(new Proxy({get(l){return r.includes(l)?void 0:t[l]},has(l){return r.includes(l)?!1:l in t},keys(){return Object.keys(t).filter(l=>!r.includes(l))}},Vr)),a}const i=[];for(let r=0;r<=n;r++)i[r]={};for(const r of Object.getOwnPropertyNames(t)){let s=n;for(let o=0;o<e.length;o++)if(e[o].includes(r)){s=o;break}const a=Object.getOwnPropertyDescriptor(t,r);!a.get&&!a.set&&a.enumerable&&a.writable&&a.configurable?i[s][r]=a.value:Object.defineProperty(i[s],r,a)}return i}const Gs=t=>`Stale read from <${t}>.`;function rt(t){const e="fallback"in t&&{fallback:()=>t.fallback};return at(fl(()=>t.each,t.children,e||void 0))}function le(t){const e=t.keyed,n=at(()=>t.when,void 0,void 0),i=e?n:at(n,void 0,{equals:(r,s)=>!r==!s});return at(()=>{const r=i();if(r){const s=t.children;return typeof s=="function"&&s.length>0?mt(()=>s(e?r:()=>{if(!mt(i))throw Gs("Show");return n()})):s}return t.fallback},void 0,void 0)}function ml(t){const e=Ps(()=>t.children),n=at(()=>{const i=e(),r=Array.isArray(i)?i:[i];let s=()=>{};for(let a=0;a<r.length;a++){const l=a,o=r[a],d=s,u=at(()=>d()?void 0:o.when,void 0,void 0),g=o.keyed?u:at(u,void 0,{equals:(h,c)=>!h==!c});s=()=>d()||(g()?[l,u,o]:void 0)}return s});return at(()=>{const i=n()();if(!i)return t.fallback;const[r,s,a]=i,l=a.children;return typeof l=="function"&&l.length>0?mt(()=>l(a.keyed?s():()=>{var d;if(((d=mt(n)())==null?void 0:d[0])!==r)throw Gs("Match");return s()})):l},void 0,void 0)}function $r(t){return t}const pl=As();function bl(t){let e=0,n,i,r,s,a;const[l,o]=D(!1),d=sl(),u={increment:()=>{++e===1&&o(!0)},decrement:()=>{--e===0&&o(!1)},inFallback:l,effects:[],resolved:!1},g=Wr();if(Fe.context&&Fe.load){const p=Fe.getContextId();let y=Fe.load(p);if(y&&(typeof y!="object"||y.s!==1?r=y:Fe.gather(p)),r&&r!=="$$f"){const[x,_]=D(void 0,{equals:!1});s=x,r.then(()=>{if(Fe.done)return _();Fe.gather(p),ui(i),_(),ui()},F=>{a=F,_()})}}const h=Qr(pl);h&&(n=h.register(u.inFallback));let c;return et(()=>c&&c()),S(d.Provider,{value:u,get children(){return at(()=>{if(a)throw a;if(i=Fe.context,s)return s(),s=void 0;i&&r==="$$f"&&ui();const p=at(()=>t.children);return at(y=>{const x=u.inFallback(),{showContent:_=!0,showFallback:F=!0}=n?n():{};if((!x||r&&r!=="$$f")&&_)return u.resolved=!0,c&&c(),c=i=r=void 0,al(u.effects),p();if(F)return c?y:Bn(k=>(c=k,i&&(ui({id:i.id+"F",count:0}),i=void 0),t.fallback),g)})})}})}const xl=["allowfullscreen","async","alpha","autofocus","autoplay","checked","controls","default","disabled","formnovalidate","hidden","indeterminate","inert","ismap","loop","multiple","muted","nomodule","novalidate","open","playsinline","readonly","required","reversed","seamless","selected","adauctionheaders","browsingtopics","credentialless","defaultchecked","defaultmuted","defaultselected","defer","disablepictureinpicture","disableremoteplayback","preservespitch","shadowrootclonable","shadowrootcustomelementregistry","shadowrootdelegatesfocus","shadowrootserializable","sharedstoragewritable"],yl=new Set(["className","value","readOnly","noValidate","formNoValidate","isMap","noModule","playsInline","adAuctionHeaders","allowFullscreen","browsingTopics","defaultChecked","defaultMuted","defaultSelected","disablePictureInPicture","disableRemotePlayback","preservesPitch","shadowRootClonable","shadowRootCustomElementRegistry","shadowRootDelegatesFocus","shadowRootSerializable","sharedStorageWritable",...xl]),vl=new Set(["innerHTML","textContent","innerText","children"]),wl=Object.assign(Object.create(null),{className:"class",htmlFor:"for"}),$l=Object.assign(Object.create(null),{class:"className",novalidate:{$:"noValidate",FORM:1},formnovalidate:{$:"formNoValidate",BUTTON:1,INPUT:1},ismap:{$:"isMap",IMG:1},nomodule:{$:"noModule",SCRIPT:1},playsinline:{$:"playsInline",VIDEO:1},readonly:{$:"readOnly",INPUT:1,TEXTAREA:1},adauctionheaders:{$:"adAuctionHeaders",IFRAME:1},allowfullscreen:{$:"allowFullscreen",IFRAME:1},browsingtopics:{$:"browsingTopics",IMG:1},defaultchecked:{$:"defaultChecked",INPUT:1},defaultmuted:{$:"defaultMuted",AUDIO:1,VIDEO:1},defaultselected:{$:"defaultSelected",OPTION:1},disablepictureinpicture:{$:"disablePictureInPicture",VIDEO:1},disableremoteplayback:{$:"disableRemotePlayback",AUDIO:1,VIDEO:1},preservespitch:{$:"preservesPitch",AUDIO:1,VIDEO:1},shadowrootclonable:{$:"shadowRootClonable",TEMPLATE:1},shadowrootdelegatesfocus:{$:"shadowRootDelegatesFocus",TEMPLATE:1},shadowrootserializable:{$:"shadowRootSerializable",TEMPLATE:1},sharedstoragewritable:{$:"sharedStorageWritable",IFRAME:1,IMG:1}});function Sl(t,e){const n=$l[t];return typeof n=="object"?n[e]?n.$:void 0:n}const Cl=new Set(["beforeinput","click","dblclick","contextmenu","focusin","focusout","input","keydown","keyup","mousedown","mousemove","mouseout","mouseover","mouseup","pointerdown","pointermove","pointerout","pointerover","pointerup","touchend","touchmove","touchstart"]),_l=new Set(["altGlyph","altGlyphDef","altGlyphItem","animate","animateColor","animateMotion","animateTransform","circle","clipPath","color-profile","cursor","defs","desc","ellipse","feBlend","feColorMatrix","feComponentTransfer","feComposite","feConvolveMatrix","feDiffuseLighting","feDisplacementMap","feDistantLight","feDropShadow","feFlood","feFuncA","feFuncB","feFuncG","feFuncR","feGaussianBlur","feImage","feMerge","feMergeNode","feMorphology","feOffset","fePointLight","feSpecularLighting","feSpotLight","feTile","feTurbulence","filter","font","font-face","font-face-format","font-face-name","font-face-src","font-face-uri","foreignObject","g","glyph","glyphRef","hkern","image","line","linearGradient","marker","mask","metadata","missing-glyph","mpath","path","pattern","polygon","polyline","radialGradient","rect","set","stop","svg","switch","symbol","text","textPath","tref","tspan","use","view","vkern"]),Ml={xlink:"http://www.w3.org/1999/xlink",xml:"http://www.w3.org/XML/1998/namespace"},it=t=>at(()=>t());function kl(t,e,n){let i=n.length,r=e.length,s=i,a=0,l=0,o=e[r-1].nextSibling,d=null;for(;a<r||l<s;){if(e[a]===n[l]){a++,l++;continue}for(;e[r-1]===n[s-1];)r--,s--;if(r===a){const u=s<i?l?n[l-1].nextSibling:n[s-l]:o;for(;l<s;)t.insertBefore(n[l++],u)}else if(s===l)for(;a<r;)(!d||!d.has(e[a]))&&e[a].remove(),a++;else if(e[a]===n[s-1]&&n[l]===e[r-1]){const u=e[--r].nextSibling;t.insertBefore(n[l++],e[a++].nextSibling),t.insertBefore(n[--s],u),e[r]=n[s]}else{if(!d){d=new Map;let g=l;for(;g<s;)d.set(n[g],g++)}const u=d.get(e[a]);if(u!=null)if(l<u&&u<s){let g=a,h=1,c;for(;++g<r&&g<s&&!((c=d.get(e[g]))==null||c!==u+h);)h++;if(h>u-l){const p=e[a];for(;l<u;)t.insertBefore(n[l++],p)}else t.replaceChild(n[l++],e[a++])}else a++;else e[a++].remove()}}}const Ha="_$DX_DELEGATE";function Zi(t,e,n,i={}){let r;return Bn(s=>{r=s,e===document?t():f(e,t(),e.firstChild?null:void 0,n)},i.owner),()=>{r(),e.textContent=""}}function w(t,e,n,i){let r;const s=()=>{const l=i?document.createElementNS("http://www.w3.org/1998/Math/MathML","template"):document.createElement("template");return l.innerHTML=t,n?l.content.firstChild.firstChild:i?l.firstChild:l.content.firstChild},a=e?()=>mt(()=>document.importNode(r||(r=s()),!0)):()=>(r||(r=s())).cloneNode(!0);return a.cloneNode=a,a}function Ft(t,e=window.document){const n=e[Ha]||(e[Ha]=new Set);for(let i=0,r=t.length;i<r;i++){const s=t[i];n.has(s)||(n.add(s),e.addEventListener(s,Rl))}}function Y(t,e,n){kn(t)||(n==null?t.removeAttribute(e):t.setAttribute(e,n))}function Fl(t,e,n,i){kn(t)||(i==null?t.removeAttributeNS(e,n):t.setAttributeNS(e,n,i))}function Al(t,e,n){kn(t)||(n?t.setAttribute(e,""):t.removeAttribute(e))}function ge(t,e){kn(t)||(e==null?t.removeAttribute("class"):t.className=e)}function Xt(t,e,n,i){if(i)Array.isArray(n)?(t[`$$${e}`]=n[0],t[`$$${e}Data`]=n[1]):t[`$$${e}`]=n;else if(Array.isArray(n)){const r=n[0];t.addEventListener(e,n[0]=s=>r.call(t,n[1],s))}else t.addEventListener(e,n,typeof n!="function"&&n)}function Pl(t,e,n={}){const i=Object.keys(e||{}),r=Object.keys(n);let s,a;for(s=0,a=r.length;s<a;s++){const l=r[s];!l||l==="undefined"||e[l]||(Va(t,l,!1),delete n[l])}for(s=0,a=i.length;s<a;s++){const l=i[s],o=!!e[l];!l||l==="undefined"||n[l]===o||!o||(Va(t,l,!0),n[l]=o)}return n}function Kn(t,e,n){if(!e)return n?Y(t,"style"):e;const i=t.style;if(typeof e=="string")return i.cssText=e;typeof n=="string"&&(i.cssText=n=void 0),n||(n={}),e||(e={});let r,s;for(s in n)e[s]==null&&i.removeProperty(s),delete n[s];for(s in e)r=e[s],r!==n[s]&&(i.setProperty(s,r),n[s]=r);return n}function Qi(t,e={},n,i){const r={};return i||re(()=>r.children=vi(t,e.children,r.children)),re(()=>typeof e.ref=="function"&&Mn(e.ref,t)),re(()=>Ll(t,e,n,!0,r,!0)),r}function Mn(t,e,n){return mt(()=>t(e,n))}function f(t,e,n,i){if(n!==void 0&&!i&&(i=[]),typeof e!="function")return vi(t,e,i,n);re(r=>vi(t,e(),r,n),i)}function Ll(t,e,n,i,r={},s=!1){e||(e={});for(const a in r)if(!(a in e)){if(a==="children")continue;r[a]=za(t,a,null,r[a],n,s,e)}for(const a in e){if(a==="children")continue;const l=e[a];r[a]=za(t,a,l,r[a],n,s,e)}}function Tl(t){let e,n;return!kn()||!(e=Fe.registry.get(n=El()))?t():(Fe.completed&&Fe.completed.add(e),Fe.registry.delete(n),e)}function kn(t){return!!Fe.context&&!Fe.done&&(!t||t.isConnected)}function Nl(t){return t.toLowerCase().replace(/-([a-z])/g,(e,n)=>n.toUpperCase())}function Va(t,e,n){const i=e.trim().split(/\s+/);for(let r=0,s=i.length;r<s;r++)t.classList.toggle(i[r],n)}function za(t,e,n,i,r,s,a){let l,o,d,u,g;if(e==="style")return Kn(t,n,i);if(e==="classList")return Pl(t,n,i);if(n===i)return i;if(e==="ref")s||n(t);else if(e.slice(0,3)==="on:"){const h=e.slice(3);i&&t.removeEventListener(h,i,typeof i!="function"&&i),n&&t.addEventListener(h,n,typeof n!="function"&&n)}else if(e.slice(0,10)==="oncapture:"){const h=e.slice(10);i&&t.removeEventListener(h,i,!0),n&&t.addEventListener(h,n,!0)}else if(e.slice(0,2)==="on"){const h=e.slice(2).toLowerCase(),c=Cl.has(h);if(!c&&i){const p=Array.isArray(i)?i[0]:i;t.removeEventListener(h,p)}(c||n)&&(Xt(t,h,n,c),c&&Ft([h]))}else if(e.slice(0,5)==="attr:")Y(t,e.slice(5),n);else if(e.slice(0,5)==="bool:")Al(t,e.slice(5),n);else if((g=e.slice(0,5)==="prop:")||(d=vl.has(e))||!r&&((u=Sl(e,t.tagName))||(o=yl.has(e)))||(l=t.nodeName.includes("-")||"is"in a)){if(g)e=e.slice(5),o=!0;else if(kn(t))return n;e==="class"||e==="className"?ge(t,n):l&&!o&&!d?t[Nl(e)]=n:(e==="value"||e==="defaultValue")&&(t.nodeName==="INPUT"||t.nodeName==="TEXTAREA")?t[u||e]=n??"":t[u||e]=n}else{const h=r&&e.indexOf(":")>-1&&Ml[e.split(":")[0]];h?Fl(t,h,e,n):Y(t,wl[e]||e,n)}return n}function Rl(t){if(Fe.registry&&Fe.events&&Fe.events.find(([o,d])=>d===t))return;let e=t.target;const n=`$$${t.type}`,i=t.target,r=t.currentTarget,s=o=>Object.defineProperty(t,"target",{configurable:!0,value:o}),a=()=>{const o=e[n];if(o&&!e.disabled){const d=e[`${n}Data`];if(d!==void 0?o.call(e,d,t):o.call(e,t),t.cancelBubble)return}return e.host&&typeof e.host!="string"&&!e.host._$host&&e.contains(t.target)&&s(e.host),!0},l=()=>{for(;a()&&(e=e._$host||e.parentNode||e.host););};Object.defineProperty(t,"currentTarget",{configurable:!0,get(){return e||document}}),Fe.registry&&!Fe.done&&(Fe.done=_$HY.done=!0);try{if(t.composedPath){const o=t.composedPath();s(o[0]);for(let d=0;d<o.length-2&&(e=o[d],!!a());d++){if(e._$host){e=e._$host,l();break}if(e.parentNode===r)break}}else l();s(i)}finally{t=e=null}}function vi(t,e,n,i,r){const s=kn(t);if(s){!n&&(n=[...t.childNodes]);let o=[];for(let d=0;d<n.length;d++){const u=n[d];u.nodeType===8&&u.data.slice(0,2)==="!$"?u.remove():o.push(u)}n=o}for(;typeof n=="function";)n=n();if(e===n)return n;const a=typeof e,l=i!==void 0;if(t=l&&n[0]&&n[0].parentNode||t,a==="string"||a==="number"){if(s||a==="number"&&(e=e.toString(),e===n))return n;if(l){let o=n[0];o&&o.nodeType===3?o.data!==e&&(o.data=e):o=document.createTextNode(e),n=Tn(t,n,i,o)}else n!==""&&typeof n=="string"?n=t.firstChild.data=e:n=t.textContent=e}else if(e==null||a==="boolean"){if(s)return n;n=Tn(t,n,i)}else{if(a==="function")return re(()=>{let o=e();for(;typeof o=="function";)o=o();n=vi(t,o,n,i)}),()=>n;if(Array.isArray(e)){const o=[],d=n&&Array.isArray(n);if(zr(o,e,n,r))return re(()=>n=vi(t,o,n,i,!0)),()=>n;if(s){if(!o.length)return n;if(i===void 0)return n=[...t.childNodes];let u=o[0];if(u.parentNode!==t)return n;const g=[u];for(;(u=u.nextSibling)!==i;)g.push(u);return n=g}if(o.length===0){if(n=Tn(t,n,i),l)return n}else d?n.length===0?Ua(t,o,i):kl(t,n,o):(n&&Tn(t),Ua(t,o));n=o}else if(e.nodeType){if(s&&e.parentNode)return n=l?[e]:e;if(Array.isArray(n)){if(l)return n=Tn(t,n,i,e);Tn(t,n,null,e)}else n==null||n===""||!t.firstChild?t.appendChild(e):t.replaceChild(e,t.firstChild);n=e}}return n}function zr(t,e,n,i){let r=!1;for(let s=0,a=e.length;s<a;s++){let l=e[s],o=n&&n[t.length],d;if(!(l==null||l===!0||l===!1))if((d=typeof l)=="object"&&l.nodeType)t.push(l);else if(Array.isArray(l))r=zr(t,l,o)||r;else if(d==="function")if(i){for(;typeof l=="function";)l=l();r=zr(t,Array.isArray(l)?l:[l],Array.isArray(o)?o:[o])||r}else t.push(l),r=!0;else{const u=String(l);o&&o.nodeType===3&&o.data===u?t.push(o):t.push(document.createTextNode(u))}}return r}function Ua(t,e,n=null){for(let i=0,r=e.length;i<r;i++)t.insertBefore(e[i],n)}function Tn(t,e,n,i){if(n===void 0)return t.textContent="";const r=i||document.createTextNode("");if(e.length){let s=!1;for(let a=e.length-1;a>=0;a--){const l=e[a];if(r!==l){const o=l.parentNode===t;!s&&!a?o?t.replaceChild(r,l):t.insertBefore(r,n):o&&l.remove()}else s=!0}}else t.insertBefore(r,n);return[r]}function El(){return Fe.getNextContextId()}const Gl="http://www.w3.org/2000/svg";function Is(t,e=!1,n=void 0){return e?document.createElementNS(Gl,t):document.createElement(t,{is:n})}function bn(t){const{useShadow:e}=t,n=document.createTextNode(""),i=()=>t.mount||document.body,r=Wr();let s,a=!!Fe.context;return un(()=>{a&&(Wr().user=a=!1),s||(s=Fs(r,()=>at(()=>t.children)));const l=i();if(l instanceof HTMLHeadElement){const[o,d]=D(!1),u=()=>d(!0);Bn(g=>f(l,()=>o()?g():s(),null)),et(u)}else{const o=Is(t.isSVG?"g":"div",t.isSVG),d=e&&o.attachShadow?o.attachShadow({mode:"open"}):o;Object.defineProperty(o,"_$host",{get(){return n.parentNode},configurable:!0}),f(d,s),l.appendChild(o),t.ref&&t.ref(o),et(()=>l.contains(o)&&l.removeChild(o))}},void 0,{render:!a}),n}function Il(t,e){const n=at(t);return at(()=>{const i=n();switch(typeof i){case"function":return mt(()=>i(e));case"string":const r=_l.has(i),s=Fe.context?Tl():Is(i,r,mt(()=>e.is));return Qi(s,e,r),s}})}function Dl(t){const[,e]=hl(t,["component"]);return Il(()=>t.component,e)}const qi=Symbol("store-raw"),Cn=Symbol("store-node"),nn=Symbol("store-has"),Ds=Symbol("store-self");function Os(t){let e=t[Kt];if(!e&&(Object.defineProperty(t,Kt,{value:e=new Proxy(t,Bl)}),!Array.isArray(t))){const n=Object.keys(t),i=Object.getOwnPropertyDescriptors(t),r=Object.getPrototypeOf(t),s=r!==null&&t!==null&&typeof t=="object"&&!Array.isArray(t)&&r!==Object.prototype;if(s){const a=Object.getOwnPropertyDescriptors(r);n.push(...Object.keys(a)),Object.assign(i,a)}for(let a=0,l=n.length;a<l;a++){const o=n[a];s&&o==="constructor"||i[o].get&&Object.defineProperty(t,o,{configurable:!0,enumerable:i[o].enumerable,get:i[o].get.bind(e)})}}return e}function rn(t){let e;return t!=null&&typeof t=="object"&&(t[Kt]||!(e=Object.getPrototypeOf(t))||e===Object.prototype||Array.isArray(t))}function _n(t,e=new Set){let n,i,r,s;if(n=t!=null&&t[qi])return n;if(!rn(t)||e.has(t))return t;if(Array.isArray(t)){Object.isFrozen(t)?t=t.slice(0):e.add(t);for(let a=0,l=t.length;a<l;a++)r=t[a],(i=_n(r,e))!==r&&(t[a]=i)}else{Object.isFrozen(t)?t=Object.assign({},t):e.add(t);const a=Object.keys(t),l=Object.getOwnPropertyDescriptors(t);for(let o=0,d=a.length;o<d;o++)s=a[o],!l[s].get&&(r=t[s],(i=_n(r,e))!==r&&(t[s]=i))}return t}function Wi(t,e){let n=t[e];return n||Object.defineProperty(t,e,{value:n=Object.create(null)}),n}function wi(t,e,n){if(t[e])return t[e];const[i,r]=D(n,{equals:!1,internal:!0});return i.$=r,t[e]=i}function Ol(t,e){const n=Reflect.getOwnPropertyDescriptor(t,e);return!n||n.get||!n.configurable||e===Kt||e===Cn||(delete n.value,delete n.writable,n.get=()=>t[Kt][e]),n}function js(t){qr()&&wi(Wi(t,Cn),Ds)()}function jl(t){return js(t),Reflect.ownKeys(t)}const Bl={get(t,e,n){if(e===qi)return t;if(e===Kt)return n;if(e===Di)return js(t),n;const i=Wi(t,Cn),r=i[e];let s=r?r():t[e];if(e===Cn||e===nn||e==="__proto__")return s;if(!r){const a=Object.getOwnPropertyDescriptor(t,e);qr()&&(typeof s!="function"||Object.prototype.hasOwnProperty.call(t,e))&&!(a&&a.get)&&(s=wi(i,e,s)())}return rn(s)?Os(s):s},has(t,e){return e===qi||e===Kt||e===Di||e===Cn||e===nn||e==="__proto__"?!0:(qr()&&wi(Wi(t,nn),e)(),e in t)},set(){return!0},deleteProperty(){return!0},ownKeys:jl,getOwnPropertyDescriptor:Ol};function Lt(t,e,n,i=!1){if(e==="__proto__"||!i&&t[e]===n)return;const r=t[e],s=t.length;n===void 0?(delete t[e],t[nn]&&t[nn][e]&&r!==void 0&&t[nn][e].$()):(t[e]=n,t[nn]&&t[nn][e]&&r===void 0&&t[nn][e].$());let a=Wi(t,Cn),l;if((l=wi(a,e,r))&&l.$(()=>n),Array.isArray(t)&&t.length!==s){for(let o=t.length;o<s;o++)(l=a[o])&&l.$();(l=wi(a,"length",s))&&l.$(t.length)}(l=a[Ds])&&l.$()}function Bs(t,e){const n=Object.keys(e);for(let i=0;i<n.length;i+=1){const r=n[i];Ks(r)||Lt(t,r,e[r])}}function Ks(t){return t==="__proto__"||t==="constructor"||t==="prototype"}function Kl(t,e){if(typeof e=="function"&&(e=e(t)),e=_n(e),Array.isArray(e)){if(t===e)return;let n=0,i=e.length;for(;n<i;n++){const r=e[n];t[n]!==r&&Lt(t,n,r)}Lt(t,"length",i)}else Bs(t,e)}function fi(t,e,n=[]){let i,r=t;if(e.length>1){i=e.shift();const a=typeof i,l=Array.isArray(t);if(a==="string"&&(i==="__proto__"||e.length>1&&Ks(i)))return;if(Array.isArray(i)){for(let o=0;o<i.length;o++)fi(t,[i[o]].concat(e),n);return}else if(l&&a==="function"){for(let o=0;o<t.length;o++)i(t[o],o)&&fi(t,[o].concat(e),n);return}else if(l&&a==="object"){const{from:o=0,to:d=t.length-1,by:u=1}=i;for(let g=o;g<=d;g+=u)fi(t,[g].concat(e),n);return}else if(e.length>1){fi(t[i],e,[i].concat(n));return}r=t[i],n=[i].concat(n)}let s=e[0];typeof s=="function"&&(s=s(r,n),s===r)||i===void 0&&s==null||(s=_n(s),i===void 0||rn(r)&&rn(s)&&!Array.isArray(s)?Bs(r,s):Lt(t,i,s))}function qs(...[t,e]){const n=_n(t||{}),i=Array.isArray(n),r=Os(n);function s(...a){rl(()=>{i&&a.length===1?Kl(n,a[0]):fi(n,a)})}return[r,s]}const Ur=Symbol("store-root");function Ja(t){return t==="__proto__"||t==="constructor"||t==="prototype"}function Gn(t,e,n,i,r){if(Ja(n))return;const s=e[n];if(t===s)return;const a=Array.isArray(t);if(n!==Ur&&(!rn(t)||!rn(s)||a!==Array.isArray(s)||r&&t[r]!==s[r])){Lt(e,n,t);return}if(a){if(t.length&&s.length&&(!i||r&&t[0]&&t[0][r]!=null)){let d,u,g,h,c,p,y,x;for(g=0,h=Math.min(s.length,t.length);g<h&&(s[g]===t[g]||r&&s[g]&&t[g]&&s[g][r]&&s[g][r]===t[g][r]);g++)Gn(t[g],s,g,i,r);const _=new Array(t.length),F=new Map;for(h=s.length-1,c=t.length-1;h>=g&&c>=g&&(s[h]===t[c]||r&&s[h]&&t[c]&&s[h][r]&&s[h][r]===t[c][r]);h--,c--)_[c]=s[h];if(g>c||g>h){for(u=g;u<=c;u++)Lt(s,u,t[u]);for(;u<t.length;u++)Lt(s,u,_[u]),Gn(t[u],s,u,i,r);s.length!==t.length&&Lt(s,"length",t.length);return}for(y=new Array(c+1),u=c;u>=g;u--)p=t[u],x=r&&p?p[r]:p,d=F.get(x),y[u]=d===void 0?-1:d,F.set(x,u);for(d=g;d<=h;d++)p=s[d],x=r&&p?p[r]:p,u=F.get(x),u!==void 0&&u!==-1&&(_[u]=s[d],u=y[u],F.set(x,u));for(u=g;u<t.length;u++)u in _?(Lt(s,u,_[u]),Gn(t[u],s,u,i,r)):Lt(s,u,t[u])}else for(let d=0,u=t.length;d<u;d++)Gn(t[d],s,d,i,r);s.length!==t.length&&Lt(s,"length",t.length);return}const l=Object.keys(t);for(let d=0,u=l.length;d<u;d++)Ja(l[d])||Gn(t[l[d]],s,l[d],i,r);const o=Object.keys(s);for(let d=0,u=o.length;d<u;d++)t[o[d]]===void 0&&Lt(s,o[d],void 0)}function ql(t,e={}){const{merge:n,key:i="id"}=e,r=_n(t);return s=>{if(!rn(s)||!rn(r))return r;const a=Gn(r,{[Ur]:s},Ur,n,i);return a===void 0?s:a}}const Hi=new WeakMap,Ws={get(t,e){if(e===qi)return t;const n=t[e];if(e===Kt||e===Di||e===Cn||e===nn||e==="__proto__")return n;let i;return rn(n)?Hi.get(n)||(Hi.set(n,i=new Proxy(n,Ws)),i):n},set(t,e,n){return Lt(t,e,_n(n)),!0},deleteProperty(t,e){return Lt(t,e,void 0,!0),!0}};function Ya(t){return e=>{if(rn(e)){let n;(n=Hi.get(e))||Hi.set(e,n=new Proxy(e,Ws)),t(n)}return e}}const tn=class tn{constructor(e){m(this,"prefix");this.prefix=e}static create(e){return new tn(e)}static setDevMode(e){this.devMode=e}static isDevMode(){return this.devMode}static addListener(e){return this.listeners.add(e),()=>this.listeners.delete(e)}static dispatch(e,n,i){if(this.listeners.size===0)return;const r=new Date,s=r.toTimeString().split(" ")[0]+"."+String(r.getMilliseconds()).padStart(3,"0"),a=i.map(o=>{if(o instanceof Error)return`${o.message}
+${o.stack||""}`;if(typeof o=="object"&&o!==null)try{return JSON.stringify(o)}catch{return String(o)}return String(o)}).join(" "),l={id:Math.random().toString(36).substring(2,9),timestamp:r.getTime(),timeStr:s,level:e,tag:n,message:a};for(const o of this.listeners)try{o(l)}catch{}}debug(...e){tn.devMode&&(console.debug(`%c[EFI:${this.prefix}]`,"color: #9c27b0; font-weight: bold;",...e),tn.dispatch("debug",this.prefix,e))}info(...e){console.info(`%c[EFI:${this.prefix}]`,"color: #2196f3; font-weight: bold;",...e),tn.dispatch("info",this.prefix,e)}warn(...e){console.warn(`%c[EFI:${this.prefix}]`,"color: #ff9800; font-weight: bold;",...e),tn.dispatch("warn",this.prefix,e)}error(...e){console.error(`%c[EFI:${this.prefix}]`,"color: #f44336; font-weight: bold;",...e),tn.dispatch("error",this.prefix,e)}};m(tn,"devMode",!1),m(tn,"listeners",new Set);let ve=tn;const lt=ve.create("Storage");class z{static get version(){return this._version}static set version(e){this._version=e}static get options(){return this._options}static set options(e){this._options=e}static config(e,n={prefix:""}){this._version=e,this._options=n,lt.info(`Configured v${e} with prefix: "${n.prefix}"`)}static setCaching(e,n=5e3){this._cacheEnabled=e,this._cacheTimeout=n,e||this.clearCache(),lt.debug(`Caching ${e?"enabled":"disabled"} (timeout: ${n}ms)`)}static clearCache(){this._cache.clear(),this._cacheTimestamps.clear(),this._writeSequences.clear()}static nextWriteSequence(e){const n=++this._writeSequence;return this._writeSequences.set(e,n),n}static isCacheValid(e){if(!this._cacheEnabled)return!1;const n=this._cacheTimestamps.get(e);return n?Date.now()-n<this._cacheTimeout:!1}static setCache(e,n){this._cacheEnabled&&(this._cache.set(e,n),this._cacheTimestamps.set(e,Date.now()))}static getCache(e){return this._cacheEnabled?this.isCacheValid(e)?this._cache.get(e):(this._cache.delete(e),this._cacheTimestamps.delete(e),null):null}static _prefix(e){return this._options.prefix+e}static _unprefix(e){return e.substring(this._options.prefix.length)}static _parse(e){if(e==null)return e;if(typeof e=="string")try{return JSON.parse(e)}catch{return e}return e}static _stringify(e){if(e==null)return String(e);if(typeof e=="string")return e;try{return JSON.stringify(e)}catch(n){return lt.error("Failed to stringify value:",n),String(e)}}static _isUndefined(e){return e===void 0}static _isType(e,n){return(e==null?void 0:e.constructor)===n}static async read(e,n){try{const i=this.getCache(e);if(i!==null)return i;const r=this._prefix(e),s=await GM.getValue(r,n),a=this._parse(s);return this.setCache(e,a),a}catch(i){return lt.error(`Failed to read key "${e}":`,i),n}}static write(e,n){try{const i=this._prefix(e),r=this._stringify(n),s=this.nextWriteSequence(e),a=GM.setValue(i,r);this.setCache(e,n),Promise.resolve(a).catch(l=>{lt.error(`Failed to write key "${e}":`,l),this._writeSequences.get(e)===s&&(this._cache.delete(e),this._cacheTimestamps.delete(e))})}catch(i){throw lt.error(`Failed to write key "${e}":`,i),i}}static async writeAsync(e,n){let i;try{const r=this._prefix(e),s=this._stringify(n);return i=this.nextWriteSequence(e),await GM.setValue(r,s),this._writeSequences.get(e)===i&&this.setCache(e,n),!0}catch(r){return lt.error(`Failed to write key "${e}":`,r),(i===void 0||this._writeSequences.get(e)===i)&&(this._cache.delete(e),this._cacheTimestamps.delete(e)),!1}}static delete(e){try{const n=this._prefix(e);this.nextWriteSequence(e);const i=GM.deleteValue(n);return Promise.resolve(i).catch(r=>{lt.error(`Failed to delete key "${e}":`,r)}),this._cache.delete(e),this._cacheTimestamps.delete(e),!0}catch(n){return lt.error(`Failed to delete key "${e}":`,n),!1}}static async readKeys(){try{const e=await GM.listValues();return Array.isArray(e)?e:[]}catch(e){return lt.error("Failed to read keys:",e),[]}}static async get(e,n){return await this.read(e,n)}static async set(e,n){try{const i=await this.read(e);return this._isUndefined(i)||!i?await this.add(e,n):(this.write(e,n),!0)}catch(i){return lt.error(`Failed to set key "${e}":`,i),!1}}static async add(e,n){try{const i=await this.read(e,!1);if(this._isUndefined(i)||!i)return this.write(e,n),!0;if(Array.isArray(i)){const r=i;return r.includes(n)?!1:(r.push(n),this.write(e,r),!0)}if(this._isType(i,Object)&&this._isType(n,Object)){const r=Object.assign({},i,n);return this.write(e,r),!0}return!1}catch(i){return lt.error(`Failed to add key "${e}":`,i),!1}}static async remove(e,n){try{if(this._isUndefined(n))return this.delete(e);const i=await this.read(e);if(this._isUndefined(i)||!i)return!0;if(Array.isArray(i)){const r=i.indexOf(n);return r!==-1?(i.splice(r,1),this.write(e,i),!0):!1}if(this._isType(i,Object)&&!Array.isArray(i)){const r=i;if(n in r)return delete r[n],this.write(e,r),!0}return!1}catch(i){return lt.error(`Failed to remove from key "${e}":`,i),!1}}static async getAll(){try{const e=await this._listKeys(),n={};for(const i of e)n[i]=await this.read(i);return n}catch(e){return lt.error("Failed to get all:",e),{}}}static async getKeys(){return await this._listKeys()}static getPrefix(){return this._options.prefix}static async empty(){try{const e=await this._listKeys();for(const n of e)this.delete(n);this.clearCache(),lt.debug("All data cleared")}catch(e){lt.error("Failed to empty storage:",e)}}static async has(e){try{const n=await this.get(e);return n!=null}catch(n){return lt.error(`Failed to check key "${e}":`,n),!1}}static async _listKeys(e=!1){try{const n=await this.readKeys();return e?n:n.filter(i=>i.startsWith(this._options.prefix)).map(i=>this._unprefix(i))}catch(n){return lt.error("Failed to list keys:",n),[]}}}m(z,"_version","1.0.0"),m(z,"_options",{prefix:""}),m(z,"_cache",new Map),m(z,"_cacheEnabled",!0),m(z,"_cacheTimeout",5e3),m(z,"_cacheTimestamps",new Map),m(z,"_writeSequences",new Map),m(z,"_writeSequence",0);var Wl=w("<div class=sonner-loading-wrapper><div class=sonner-spinner>"),Hl=w("<div class=sonner-loading-bar>"),Vl=w('<svg xmlns=http://www.w3.org/2000/svg viewBox="0 0 20 20"fill=currentColor height=20 width=20><path fill-rule=evenodd d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z"clip-rule=evenodd>'),zl=w('<svg xmlns=http://www.w3.org/2000/svg viewBox="0 0 24 24"fill=currentColor height=20 width=20><path fill-rule=evenodd d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003zM12 8.25a.75.75 0 01.75.75v3.75a.75.75 0 01-1.5 0V9a.75.75 0 01.75-.75zm0 8.25a.75.75 0 100-1.5.75.75 0 000 1.5z"clip-rule=evenodd>'),Ul=w('<svg xmlns=http://www.w3.org/2000/svg viewBox="0 0 20 20"fill=currentColor height=20 width=20><path fill-rule=evenodd d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a.75.75 0 000 1.5h.253a.25.25 0 01.244.304l-.459 2.066A1.75 1.75 0 0010.747 15H11a.75.75 0 000-1.5h-.253a.25.25 0 01-.244-.304l.459-2.066A1.75 1.75 0 009.253 9H9z"clip-rule=evenodd>'),Jl=w('<svg xmlns=http://www.w3.org/2000/svg viewBox="0 0 20 20"fill=currentColor height=20 width=20><path fill-rule=evenodd d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-5a.75.75 0 01.75.75v4.5a.75.75 0 01-1.5 0v-4.5A.75.75 0 0110 5zm0 10a1 1 0 100-2 1 1 0 000 2z"clip-rule=evenodd>'),Yl=w("<div class=sonner-loader>"),Xl=w('<button aria-label="Close toast"data-close-button><svg xmlns=http://www.w3.org/2000/svg width=12 height=12 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=1.5 stroke-linecap=round stroke-linejoin=round><line x1=18 y1=6 x2=6 y2=18></line><line x1=6 y1=6 x2=18 y2=18>'),Zl=w("<li aria-atomic=true role=status tabindex=0 data-sonner-toast>"),Ql=w("<div data-icon>"),ec=w("<div data-description>"),tc=w("<div data-content><div data-title>"),nc=w("<button data-button data-cancel>"),ic=w("<button data-button>"),rc=w("<section tabindex=-1>"),ac=w("<ol tabindex=-1 data-sonner-toaster>");function sc(t,{insertAt:e}={}){if(typeof document>"u")return;const n=document.head||document.getElementsByTagName("head")[0],i=document.createElement("style");i.type="text/css",e==="top"&&n.firstChild?n.insertBefore(i,n.firstChild):n.appendChild(i),i.styleSheet?i.styleSheet.cssText=t:i.appendChild(document.createTextNode(t))}sc(`:where(html[dir=ltr]),
+:where([data-sonner-toaster][dir=ltr]) {
+  --toast-icon-margin-start: -3px;
+  --toast-icon-margin-end: 4px;
+  --toast-svg-margin-start: -1px;
+  --toast-svg-margin-end: 0px;
+  --toast-button-margin-start: auto;
+  --toast-button-margin-end: 0;
+  --toast-close-button-start: 0;
+  --toast-close-button-end: unset;
+  --toast-close-button-transform: translate(-35%, -35%);
+}
+:where(html[dir=rtl]),
+:where([data-sonner-toaster][dir=rtl]) {
+  --toast-icon-margin-start: 4px;
+  --toast-icon-margin-end: -3px;
+  --toast-svg-margin-start: 0px;
+  --toast-svg-margin-end: -1px;
+  --toast-button-margin-start: 0;
+  --toast-button-margin-end: auto;
+  --toast-close-button-start: unset;
+  --toast-close-button-end: 0;
+  --toast-close-button-transform: translate(35%, -35%);
+}
+:where([data-sonner-toaster]) {
+  position: fixed;
+  width: var(--width);
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    Segoe UI,
+    Roboto,
+    Helvetica Neue,
+    Arial,
+    Noto Sans,
+    sans-serif,
+    Apple Color Emoji,
+    Segoe UI Emoji,
+    Segoe UI Symbol,
+    Noto Color Emoji;
+  --gray1: hsl(0, 0%, 99%);
+  --gray2: hsl(0, 0%, 97.3%);
+  --gray3: hsl(0, 0%, 95.1%);
+  --gray4: hsl(0, 0%, 93%);
+  --gray5: hsl(0, 0%, 90.9%);
+  --gray6: hsl(0, 0%, 88.7%);
+  --gray7: hsl(0, 0%, 85.8%);
+  --gray8: hsl(0, 0%, 78%);
+  --gray9: hsl(0, 0%, 56.1%);
+  --gray10: hsl(0, 0%, 52.3%);
+  --gray11: hsl(0, 0%, 43.5%);
+  --gray12: hsl(0, 0%, 9%);
+  --border-radius: 8px;
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  outline: none;
+  z-index: 999999999;
+}
+:where([data-sonner-toaster][data-x-position=right]) {
+  right: max(var(--offset), env(safe-area-inset-right));
+}
+:where([data-sonner-toaster][data-x-position=left]) {
+  left: max(var(--offset), env(safe-area-inset-left));
+}
+:where([data-sonner-toaster][data-x-position=center]) {
+  left: 50%;
+  transform: translateX(-50%);
+}
+:where([data-sonner-toaster][data-y-position=top]) {
+  top: max(var(--offset), env(safe-area-inset-top));
+}
+:where([data-sonner-toaster][data-y-position=bottom]) {
+  bottom: max(var(--offset), env(safe-area-inset-bottom));
+}
+:where([data-sonner-toast]) {
+  --y: translateY(100%);
+  --lift-amount: calc(var(--lift) * var(--gap));
+  z-index: var(--z-index);
+  position: absolute;
+  opacity: 0;
+  transform: var(--y);
+  filter: blur(0);
+  touch-action: none;
+  transition:
+    transform 400ms,
+    opacity 400ms,
+    height 400ms,
+    box-shadow 200ms;
+  box-sizing: border-box;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+:where([data-sonner-toast][data-styled=true]) {
+  padding: 16px;
+  background: var(--normal-bg);
+  border: 1px solid var(--normal-border);
+  color: var(--normal-text);
+  border-radius: var(--border-radius);
+  box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.1);
+  width: var(--width);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+:where([data-sonner-toast]:focus-visible) {
+  box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.1), 0 0 0 2px rgba(0, 0, 0, 0.2);
+}
+:where([data-sonner-toast][data-y-position=top]) {
+  top: 0;
+  --y: translateY(-100%);
+  --lift: 1;
+  --lift-amount: calc(1 * var(--gap));
+}
+:where([data-sonner-toast][data-y-position=bottom]) {
+  bottom: 0;
+  --y: translateY(100%);
+  --lift: -1;
+  --lift-amount: calc(var(--lift) * var(--gap));
+}
+:where([data-sonner-toast]) :where([data-description]) {
+  font-weight: 400;
+  line-height: 1.4;
+  color: inherit;
+}
+:where([data-sonner-toast]) :where([data-title]) {
+  font-weight: 500;
+  line-height: 1.5;
+  color: inherit;
+}
+:where([data-sonner-toast]) :where([data-icon]) {
+  display: flex;
+  height: 16px;
+  width: 16px;
+  position: relative;
+  justify-content: flex-start;
+  align-items: center;
+  flex-shrink: 0;
+  margin-left: var(--toast-icon-margin-start);
+  margin-right: var(--toast-icon-margin-end);
+}
+:where([data-sonner-toast][data-promise=true]) :where([data-icon]) > svg {
+  opacity: 0;
+  transform: scale(0.8);
+  transform-origin: center;
+  animation: sonner-fade-in 300ms ease forwards;
+}
+:where([data-sonner-toast]) :where([data-icon]) > * {
+  flex-shrink: 0;
+}
+:where([data-sonner-toast]) :where([data-icon]) svg {
+  margin-left: var(--toast-svg-margin-start);
+  margin-right: var(--toast-svg-margin-end);
+}
+:where([data-sonner-toast]) :where([data-content]) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+[data-sonner-toast][data-styled=true] [data-button] {
+  border-radius: 4px;
+  padding-left: 8px;
+  padding-right: 8px;
+  height: 24px;
+  font-size: 12px;
+  color: var(--normal-bg);
+  background: var(--normal-text);
+  margin-left: var(--toast-button-margin-start);
+  margin-right: var(--toast-button-margin-end);
+  border: none;
+  cursor: pointer;
+  outline: none;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  transition: opacity 400ms, box-shadow 200ms;
+}
+:where([data-sonner-toast]) :where([data-button]):focus-visible {
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.4);
+}
+:where([data-sonner-toast]) :where([data-button]):first-of-type {
+  margin-left: var(--toast-button-margin-start);
+  margin-right: var(--toast-button-margin-end);
+}
+:where([data-sonner-toast]) :where([data-cancel]) {
+  color: var(--normal-text);
+  background: rgba(0, 0, 0, 0.08);
+}
+:where([data-sonner-toast][data-theme=dark]) :where([data-cancel]) {
+  background: rgba(255, 255, 255, 0.3);
+}
+:where([data-sonner-toast]) :where([data-close-button]) {
+  position: absolute;
+  left: var(--toast-close-button-start);
+  right: var(--toast-close-button-end);
+  top: 0;
+  height: 20px;
+  width: 20px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0;
+  background: var(--gray1);
+  color: var(--gray12);
+  border: 1px solid var(--gray4);
+  transform: var(--toast-close-button-transform);
+  border-radius: 50%;
+  cursor: pointer;
+  z-index: 1;
+  transition:
+    opacity 100ms,
+    background 200ms,
+    border-color 200ms;
+}
+:where([data-sonner-toast]) :where([data-close-button]):focus-visible {
+  box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.1), 0 0 0 2px rgba(0, 0, 0, 0.2);
+}
+:where([data-sonner-toast]) :where([data-disabled=true]) {
+  cursor: not-allowed;
+}
+:where([data-sonner-toast]):hover :where([data-close-button]):hover {
+  background: var(--gray2);
+  border-color: var(--gray5);
+}
+:where([data-sonner-toast][data-swiping=true])::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 100%;
+  z-index: -1;
+}
+:where([data-sonner-toast][data-y-position=top][data-swiping=true])::before {
+  bottom: 50%;
+  transform: scaleY(3) translateY(50%);
+}
+:where([data-sonner-toast][data-y-position=bottom][data-swiping=true])::before {
+  top: 50%;
+  transform: scaleY(3) translateY(-50%);
+}
+:where([data-sonner-toast][data-swiping=false][data-removed=true])::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: scaleY(2);
+}
+:where([data-sonner-toast])::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  height: calc(var(--gap) + 1px);
+  bottom: 100%;
+  width: 100%;
+}
+:where([data-sonner-toast][data-mounted=true]) {
+  --y: translateY(0);
+  opacity: 1;
+}
+:where([data-sonner-toast][data-expanded=false][data-front=false]) {
+  --scale: var(--toasts-before) * 0.05 + 1;
+  --y: translateY(calc(var(--lift-amount) * var(--toasts-before))) scale(calc(-1 * var(--scale)));
+  height: var(--front-toast-height);
+}
+:where([data-sonner-toast]) > * {
+  transition: opacity 400ms;
+}
+:where([data-sonner-toast][data-expanded=false][data-front=false][data-styled=true]) > * {
+  opacity: 0;
+}
+:where([data-sonner-toast][data-visible=false]) {
+  opacity: 0;
+  pointer-events: none;
+}
+:where([data-sonner-toast][data-mounted=true][data-expanded=true]) {
+  --y: translateY(calc(var(--lift) * var(--offset)));
+  height: var(--initial-height);
+}
+:where([data-sonner-toast][data-removed=true][data-front=true][data-swipe-out=false]) {
+  --y: translateY(calc(var(--lift) * -100%));
+  opacity: 0;
+}
+:where([data-sonner-toast][data-removed=true][data-front=false][data-swipe-out=false][data-expanded=true]) {
+  --y: translateY(calc(var(--lift) * var(--offset) + var(--lift) * -100%));
+  opacity: 0;
+}
+:where([data-sonner-toast][data-removed=true][data-front=false][data-swipe-out=false][data-expanded=false]) {
+  --y: translateY(40%);
+  opacity: 0;
+  transition: transform 500ms, opacity 200ms;
+}
+:where([data-sonner-toast][data-removed=true][data-front=false])::before {
+  height: calc(var(--initial-height) + 20%);
+}
+[data-sonner-toast][data-swiping=true] {
+  transform: var(--y) translateY(var(--swipe-amount, 0px));
+  transition: none;
+}
+[data-sonner-toast][data-swipe-out=true][data-y-position=bottom],
+[data-sonner-toast][data-swipe-out=true][data-y-position=top] {
+  animation: swipe-out 200ms ease-out forwards;
+}
+@keyframes swipe-out {
+  from {
+    transform: translateY(calc(var(--lift) * var(--offset) + var(--swipe-amount)));
+    opacity: 1;
+  }
+  to {
+    transform: translateY(calc(var(--lift) * var(--offset) + var(--swipe-amount) + var(--lift) * -100%));
+    opacity: 0;
+  }
+}
+@media (max-width: 600px) {
+  [data-sonner-toaster] {
+    position: fixed;
+    --mobile-offset: 16px;
+    right: var(--mobile-offset);
+    left: var(--mobile-offset);
+    width: 100%;
+  }
+  [data-sonner-toaster] [data-sonner-toast] {
+    left: 0;
+    right: 0;
+    width: calc(100% - var(--mobile-offset) * 2);
+  }
+  [data-sonner-toaster][data-x-position=left] {
+    left: var(--mobile-offset);
+  }
+  [data-sonner-toaster][data-y-position=bottom] {
+    bottom: 20px;
+  }
+  [data-sonner-toaster][data-y-position=top] {
+    top: 20px;
+  }
+  [data-sonner-toaster][data-x-position=center] {
+    left: var(--mobile-offset);
+    right: var(--mobile-offset);
+    transform: none;
+  }
+}
+[data-sonner-toaster][data-theme=light] {
+  --normal-bg: #fff;
+  --normal-border: var(--gray4);
+  --normal-text: var(--gray12);
+  --success-bg: hsl(143, 85%, 96%);
+  --success-border: hsl(145, 92%, 91%);
+  --success-text: hsl(140, 100%, 27%);
+  --info-bg: hsl(208, 100%, 97%);
+  --info-border: hsl(221, 91%, 91%);
+  --info-text: hsl(210, 92%, 45%);
+  --warning-bg: hsl(49, 100%, 97%);
+  --warning-border: hsl(49, 91%, 91%);
+  --warning-text: hsl(31, 92%, 45%);
+  --error-bg: hsl(359, 100%, 97%);
+  --error-border: hsl(359, 100%, 94%);
+  --error-text: hsl(360, 100%, 45%);
+}
+[data-sonner-toaster][data-theme=light] [data-sonner-toast][data-invert=true] {
+  --normal-bg: #000;
+  --normal-border: hsl(0, 0%, 20%);
+  --normal-text: var(--gray1);
+}
+[data-sonner-toaster][data-theme=dark] [data-sonner-toast][data-invert=true] {
+  --normal-bg: #fff;
+  --normal-border: var(--gray3);
+  --normal-text: var(--gray12);
+}
+[data-sonner-toaster][data-theme=dark] {
+  --normal-bg: #000;
+  --normal-border: hsl(0, 0%, 20%);
+  --normal-text: var(--gray1);
+  --success-bg: hsl(150, 100%, 6%);
+  --success-border: hsl(147, 100%, 12%);
+  --success-text: hsl(150, 86%, 65%);
+  --info-bg: hsl(215, 100%, 6%);
+  --info-border: hsl(223, 100%, 12%);
+  --info-text: hsl(216, 87%, 65%);
+  --warning-bg: hsl(64, 100%, 6%);
+  --warning-border: hsl(60, 100%, 12%);
+  --warning-text: hsl(46, 87%, 65%);
+  --error-bg: hsl(358, 76%, 10%);
+  --error-border: hsl(357, 89%, 16%);
+  --error-text: hsl(358, 100%, 81%);
+}
+[data-rich-colors=true] [data-sonner-toast][data-type=success] {
+  background: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--success-text);
+}
+[data-rich-colors=true] [data-sonner-toast][data-type=success] [data-close-button] {
+  background: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--success-text);
+}
+[data-rich-colors=true] [data-sonner-toast][data-type=info] {
+  background: var(--info-bg);
+  border-color: var(--info-border);
+  color: var(--info-text);
+}
+[data-rich-colors=true] [data-sonner-toast][data-type=info] [data-close-button] {
+  background: var(--info-bg);
+  border-color: var(--info-border);
+  color: var(--info-text);
+}
+[data-rich-colors=true] [data-sonner-toast][data-type=warning] {
+  background: var(--warning-bg);
+  border-color: var(--warning-border);
+  color: var(--warning-text);
+}
+[data-rich-colors=true] [data-sonner-toast][data-type=warning] [data-close-button] {
+  background: var(--warning-bg);
+  border-color: var(--warning-border);
+  color: var(--warning-text);
+}
+[data-rich-colors=true] [data-sonner-toast][data-type=error] {
+  background: var(--error-bg);
+  border-color: var(--error-border);
+  color: var(--error-text);
+}
+[data-rich-colors=true] [data-sonner-toast][data-type=error] [data-close-button] {
+  background: var(--error-bg);
+  border-color: var(--error-border);
+  color: var(--error-text);
+}
+.sonner-loading-wrapper {
+  --size: 16px;
+  height: var(--size);
+  width: var(--size);
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+}
+.sonner-loading-wrapper[data-visible=false] {
+  transform-origin: center;
+  animation: sonner-fade-out 0.2s ease forwards;
+}
+.sonner-spinner {
+  position: relative;
+  top: 50%;
+  left: 50%;
+  height: var(--size);
+  width: var(--size);
+}
+.sonner-loading-bar {
+  animation: sonner-spin 1.2s linear infinite;
+  background: var(--gray11);
+  border-radius: 6px;
+  height: 8%;
+  left: -10%;
+  position: absolute;
+  top: -3.9%;
+  width: 24%;
+}
+.sonner-loading-bar:nth-child(1) {
+  animation-delay: -1.2s;
+  transform: rotate(0.0001deg) translate(146%);
+}
+.sonner-loading-bar:nth-child(2) {
+  animation-delay: -1.1s;
+  transform: rotate(30deg) translate(146%);
+}
+.sonner-loading-bar:nth-child(3) {
+  animation-delay: -1s;
+  transform: rotate(60deg) translate(146%);
+}
+.sonner-loading-bar:nth-child(4) {
+  animation-delay: -0.9s;
+  transform: rotate(90deg) translate(146%);
+}
+.sonner-loading-bar:nth-child(5) {
+  animation-delay: -0.8s;
+  transform: rotate(120deg) translate(146%);
+}
+.sonner-loading-bar:nth-child(6) {
+  animation-delay: -0.7s;
+  transform: rotate(150deg) translate(146%);
+}
+.sonner-loading-bar:nth-child(7) {
+  animation-delay: -0.6s;
+  transform: rotate(180deg) translate(146%);
+}
+.sonner-loading-bar:nth-child(8) {
+  animation-delay: -0.5s;
+  transform: rotate(210deg) translate(146%);
+}
+.sonner-loading-bar:nth-child(9) {
+  animation-delay: -0.4s;
+  transform: rotate(240deg) translate(146%);
+}
+.sonner-loading-bar:nth-child(10) {
+  animation-delay: -0.3s;
+  transform: rotate(270deg) translate(146%);
+}
+.sonner-loading-bar:nth-child(11) {
+  animation-delay: -0.2s;
+  transform: rotate(300deg) translate(146%);
+}
+.sonner-loading-bar:nth-child(12) {
+  animation-delay: -0.1s;
+  transform: rotate(330deg) translate(146%);
+}
+@keyframes sonner-fade-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes sonner-fade-out {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+@keyframes sonner-spin {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.15;
+  }
+}
+@media (prefers-reduced-motion) {
+  [data-sonner-toast],
+  [data-sonner-toast] > *,
+  .sonner-loading-bar {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+.sonner-loader {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  transform-origin: center;
+  transition: opacity 200ms, transform 200ms;
+}
+.sonner-loader[data-visible=false] {
+  opacity: 0;
+  transform: scale(0.8) translate(-50%, -50%);
+}
+`);var oc=Array(12).fill(0);function lc(t){return(()=>{var e=Wl(),n=e.firstChild;return f(n,S(rt,{each:oc,children:()=>Hl()})),re(()=>Y(e,"data-visible",t.visible)),e})()}function cc(){return Vl()}function dc(){return zl()}function uc(){return Ul()}function fc(){return Jl()}function gc(t){switch(t){case"success":return cc;case"info":return uc;case"warning":return dc;case"error":return fc;default:return null}}var Jr=0,hc=class{constructor(){m(this,"subscribers");m(this,"toasts");m(this,"subscribe",t=>(this.subscribers.push(t),()=>{const e=this.subscribers.indexOf(t);this.subscribers.splice(e,1)}));m(this,"publish",t=>{this.subscribers.forEach(e=>e(t))});m(this,"addToast",t=>{this.publish(t),this.toasts=[...this.toasts,t]});m(this,"create",t=>{var s;const{message:e,...n}=t,i=typeof(t==null?void 0:t.id)=="number"||t.id&&((s=t.id)==null?void 0:s.length)>0?t.id:Jr++;return this.toasts.find(a=>a.id===i)?this.toasts=this.toasts.map(a=>a.id===i?(this.publish({...a,...t,id:i,title:e}),{...a,...t,id:i,title:e}):a):this.addToast({title:e,...n,id:i}),i});m(this,"dismiss",t=>(t||this.toasts.forEach(e=>{this.subscribers.forEach(n=>n({id:e.id,dismiss:!0}))}),this.subscribers.forEach(e=>e({id:t,dismiss:!0})),t));m(this,"message",(t,e)=>this.create({...e,message:t}));m(this,"error",(t,e)=>this.create({...e,message:t,type:"error"}));m(this,"success",(t,e)=>this.create({...e,type:"success",message:t}));m(this,"info",(t,e)=>this.create({...e,type:"info",message:t}));m(this,"warning",(t,e)=>this.create({...e,type:"warning",message:t}));m(this,"promise",(t,e)=>{if(!e)return;let n;e.loading!==void 0&&(n=this.create({...e,promise:t,type:"loading",message:e.loading}));const i=t instanceof Promise?t:t();let r=n!==void 0;return i.then(s=>{if(s&&typeof s.ok=="boolean"&&!s.ok){r=!1;const a=typeof e.error=="function"?e.error(`HTTP error! status: ${s.status}`):e.error;this.create({id:n,type:"error",message:a})}else if(e.success!==void 0){r=!1;const a=typeof e.success=="function"?e.success(s):e.success;this.create({id:n,type:"success",message:a})}}).catch(s=>{if(e.error!==void 0){r=!1;const a=typeof e.error=="function"?e.error(s):e.error;this.create({id:n,type:"error",message:a})}}).finally(()=>{var s;r&&(this.dismiss(n),n=void 0),(s=e.finally)==null||s.call(e)}),n});m(this,"loading",(t,e)=>this.create({...e,type:"loading",message:t}));m(this,"custom",(t,e)=>{const n=(e==null?void 0:e.id)||Jr++;return this.publish({jsx:t(n),id:n,...e}),n});this.subscribers=[],this.toasts=[]}},Ut=new hc;function mc(t,e){const n=(e==null?void 0:e.id)||Jr++;return Ut.addToast({title:t,...e,id:n}),n}var pc=mc,ii=Object.assign(pc,{success:Ut.success,info:Ut.info,warning:Ut.warning,error:Ut.error,custom:Ut.custom,message:Ut.message,promise:Ut.promise,dismiss:Ut.dismiss,loading:Ut.loading});function bc(){const[t,e]=D(!1);return pt(()=>{const n=()=>{e(document.hidden)};document.addEventListener("visibilitychange",n),et(()=>{window.removeEventListener("visibilitychange",n)})}),t}var xc=3,yc="32px",vc=4e3,wc=356,Hs=14,$c=20,Sc=200;function Nn(...t){return t.filter(Boolean).join(" ")}var Cc=t=>{const[e,n]=D(!1),[i,r]=D(!1),[s,a]=D(!1),[l,o]=D(!1),[d,u]=D(0),[g,h]=D(0);let c;const p=()=>t.index===0,y=()=>t.index+1<=t.visibleToasts,x=()=>t.toast.type,_=()=>t.toast.class||"",F=()=>t.toast.descriptionClass||"",k=Si({gap:Hs},t),b=()=>t.heights.findIndex(E=>E.toastId===t.toast.id)||0,M=()=>t.toast.duration||t.duration||vc;let N=0,W=0;const[$,R]=D(null),I=()=>t.position.split("-"),B=()=>t.heights.reduce((E,ee,P)=>P>=b()?E:E+ee.height,0),O=bc(),C=()=>t.toast.invert||t.invert,K=()=>x()==="loading",v=()=>b()*k.gap+B();function L(){var E;return(E=t.icons)!=null&&E.loading?(()=>{var ee=Yl();return f(ee,()=>t.icons.loading),re(()=>Y(ee,"data-visible",x()==="loading")),ee})():S(lc,{get visible(){return x()==="loading"}})}pt(()=>{n(!0)}),pt(()=>{const E=c,ee=E.style.height;E.style.height="auto";const P=E.getBoundingClientRect().height;E.style.height=ee,h(P),un(()=>{t.setHeights(j=>j.find(T=>T.toastId===t.toast.id)?j.map(T=>T.toastId===t.toast.id?{...T,height:P}:T):[{toastId:t.toast.id,height:P,position:t.toast.position},...j])})});const G=()=>{r(!0),u(v()),t.setHeights(E=>E.filter(ee=>ee.toastId!==t.toast.id)),setTimeout(()=>{t.removeToast(t.toast)},Sc)};let te=M();return un(bi(()=>[t.expanded,t.interacting,t.toast,M(),t.toast.promise,x(),t.pauseWhenPageIsHidden,O()],([E,ee,P,j,J,T,H,ne])=>{if(J&&T==="loading"||j===Number.POSITIVE_INFINITY)return;let se;E||ee||H&&ne?(()=>{if(W<N){const xe=new Date().getTime()-N;te=te-xe}W=new Date().getTime()})():(()=>{N=new Date().getTime(),se=setTimeout(()=>{var xe;(xe=P.onAutoClose)==null||xe.call(P,P),G()},te)})(),et(()=>{clearTimeout(se)})})),un(bi(()=>t.toast.id,E=>{const ee=c;if(ee){const P=ee.getBoundingClientRect().height;h(P),t.setHeights(j=>[{toastId:E,height:P,position:t.toast.position},...j]),et(()=>{t.setHeights(j=>j.filter(J=>J.toastId!==E))})}})),un(bi(()=>t.toast.delete,E=>{E&&G()})),(()=>{var E=Zl();E.$$pointermove=P=>{if(!$())return;const j=P.clientY-$().y,J=P.clientX-$().x,H=(I()[0]==="top"?Math.min:Math.max)(0,j),ne=P.pointerType==="touch"?10:2;Math.abs(H)>ne?c==null||c.style.setProperty("--swipe-amount",`${j}px`):Math.abs(J)>ne&&R(null)},E.$$pointerup=()=>{var j,J;if(l())return;R(null);const P=Number((c==null?void 0:c.style.getPropertyValue("--swipe-amount").replace("px",""))||0);if(Math.abs(P)>=$c){u(v()),(J=(j=t.toast).onDismiss)==null||J.call(j,t.toast),G(),o(!0);return}c==null||c.style.setProperty("--swipe-amount","0px"),a(!1)},E.$$pointerdown=P=>{K()||(u(v()),P.target.setPointerCapture(P.pointerId),P.target.tagName!=="BUTTON"&&(a(!0),R({x:P.clientX,y:P.clientY})))};var ee=c;return typeof ee=="function"?Mn(ee,E):c=E,f(E,S(le,{get when(){return t.closeButton&&!t.toast.jsx},get children(){var P=Xl();return Xt(P,"click",K()?void 0:()=>{var j,J;G(),(J=(j=t.toast).onDismiss)==null||J.call(j,t.toast)},!0),re(j=>{var H,ne,se;var J=K(),T=Nn((H=t.classes)==null?void 0:H.closeButton,(se=(ne=t.toast)==null?void 0:ne.classes)==null?void 0:se.closeButton);return J!==j.e&&Y(P,"data-disabled",j.e=J),T!==j.t&&ge(P,j.t=T),j},{e:void 0,t:void 0}),P}}),null),f(E,S(le,{get when(){return t.toast.jsx||t.toast.title instanceof Element},get fallback(){return[S(le,{get when(){return x()||t.toast.icon||t.toast.promise},get children(){var P=Ql();return f(P,(()=>{var j=it(()=>!!(t.toast.promise||t.toast.type==="loading"&&!t.toast.icon));return()=>j()?t.toast.icon||L():null})(),null),f(P,(()=>{var j=it(()=>t.toast.type!=="loading");return()=>{var J;return j()?t.toast.icon||((J=t.icons)==null?void 0:J[x()])||gc(x())():null}})(),null),P}}),(()=>{var P=tc(),j=P.firstChild;return f(j,()=>t.toast.title),f(P,S(le,{get when(){return t.toast.description},get children(){var J=ec();return f(J,()=>t.toast.description),re(()=>{var T,H,ne;return ge(J,Nn(t.descriptionClass,F(),(T=t.classes)==null?void 0:T.description,(ne=(H=t.toast)==null?void 0:H.classes)==null?void 0:ne.description))}),J}}),null),re(()=>{var J,T,H;return ge(j,Nn((J=t.classes)==null?void 0:J.title,(H=(T=t.toast)==null?void 0:T.classes)==null?void 0:H.title))}),P})(),S(le,{get when(){return t.toast.cancel},get children(){var P=nc();return P.$$click=()=>{var j;G(),(j=t.toast.cancel)!=null&&j.onClick&&t.toast.cancel.onClick()},f(P,()=>t.toast.cancel.label),re(j=>{var H,ne,se;var J=t.toast.cancelButtonStyle||t.cancelButtonStyle,T=Nn((H=t.classes)==null?void 0:H.cancelButton,(se=(ne=t.toast)==null?void 0:ne.classes)==null?void 0:se.cancelButton);return j.e=Kn(P,J,j.e),T!==j.t&&ge(P,j.t=T),j},{e:void 0,t:void 0}),P}}),S(le,{get when(){return t.toast.action},get children(){var P=ic();return P.$$click=j=>{var J;(J=t.toast.action)==null||J.onClick(j),!j.defaultPrevented&&G()},f(P,()=>t.toast.action.label),re(j=>{var H,ne,se;var J=t.toast.actionButtonStyle||t.actionButtonStyle,T=Nn((H=t.classes)==null?void 0:H.actionButton,(se=(ne=t.toast)==null?void 0:ne.classes)==null?void 0:se.actionButton);return j.e=Kn(P,J,j.e),T!==j.t&&ge(P,j.t=T),j},{e:void 0,t:void 0}),P}})]},get children(){return t.toast.jsx||t.toast.title}}),null),re(P=>{var oe,q,Z,V,ae,ie,Q;var j=t.toast.important?"assertive":"polite",J=Nn(t.class,_(),(oe=t.classes)==null?void 0:oe.toast,(Z=(q=t.toast)==null?void 0:q.classes)==null?void 0:Z.toast,(V=t.classes)==null?void 0:V.default,(ae=t.classes)==null?void 0:ae[x()],(Q=(ie=t.toast)==null?void 0:ie.classes)==null?void 0:Q[x()]),T=!(t.toast.jsx||t.toast.unstyled||t.unstyled),H=e(),ne=!!t.toast.promise,se=i(),Te=y(),U=I()[0],xe=I()[1],je=t.index,Ce=p(),ce=s(),Re=x(),Ge=C(),Ae=l(),We=!!(t.expanded||t.expandByDefault&&e()),$e={"--index":t.index,"--toasts-before":t.index,"--z-index":t.toasts.length-t.index,"--offset":`${i()?d():v()}px`,"--initial-height":t.expandByDefault?"auto":`${g()}px`,...t.style,...t.toast.style};return j!==P.e&&Y(E,"aria-live",P.e=j),J!==P.t&&ge(E,P.t=J),T!==P.a&&Y(E,"data-styled",P.a=T),H!==P.o&&Y(E,"data-mounted",P.o=H),ne!==P.i&&Y(E,"data-promise",P.i=ne),se!==P.n&&Y(E,"data-removed",P.n=se),Te!==P.s&&Y(E,"data-visible",P.s=Te),U!==P.h&&Y(E,"data-y-position",P.h=U),xe!==P.r&&Y(E,"data-x-position",P.r=xe),je!==P.d&&Y(E,"data-index",P.d=je),Ce!==P.l&&Y(E,"data-front",P.l=Ce),ce!==P.u&&Y(E,"data-swiping",P.u=ce),Re!==P.c&&Y(E,"data-type",P.c=Re),Ge!==P.w&&Y(E,"data-invert",P.w=Ge),Ae!==P.m&&Y(E,"data-swipe-out",P.m=Ae),We!==P.f&&Y(E,"data-expanded",P.f=We),P.y=Kn(E,$e,P.y),P},{e:void 0,t:void 0,a:void 0,o:void 0,i:void 0,n:void 0,s:void 0,h:void 0,r:void 0,d:void 0,l:void 0,u:void 0,c:void 0,w:void 0,m:void 0,f:void 0,y:void 0}),E})()};function Xa(){if(typeof window>"u"||typeof document>"u")return"ltr";const t=document.documentElement.getAttribute("dir");return t==="auto"||!t?window.getComputedStyle(document.documentElement).direction:t}var _c=t=>{const e=Si({position:"bottom-right",hotkey:["altKey","KeyT"],theme:"light",visibleToasts:xc,dir:Xa()},t),[n,i]=qs({toasts:[]}),r=()=>Array.from(new Set([e.position].concat(n.toasts.filter(b=>b.position).map(b=>b.position)))),[s,a]=D([]),[l,o]=D(!1),[d,u]=D(!1);let g;const h=()=>e.hotkey.join("+").replace(/Key/g,"").replace(/Digit/g,""),[c,p]=D(null),[y,x]=D(!1),[_,F]=D(e.theme!=="system"?e.theme:typeof window<"u"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"),k=b=>i("toasts",M=>M.filter(({id:N})=>N!==b.id));return pt(()=>{const b=Ut.subscribe(M=>{if(M.dismiss){i("toasts",Ya(W=>{W.forEach($=>{$.id===M.id&&($.delete=!0)})}));return}const N=n.toasts.findIndex(W=>W.id===M.id);if(N!==-1){i("toasts",[N],ql(M));return}i("toasts",Ya(W=>{W.unshift(M)}))});et(()=>{b()})}),un(bi(()=>e.theme,b=>{if(b!=="system"){F(b);return}typeof window>"u"||window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",({matches:M})=>{F(M?"dark":"light")})})),un(()=>{n.toasts.length<=1&&o(!1)}),pt(()=>{const b=M=>{e.hotkey.every(W=>M[W]||M.code===W)&&(o(!0),g==null||g.focus()),M.code==="Escape"&&(document.activeElement===g||g!=null&&g.contains(document.activeElement))&&o(!1)};document.addEventListener("keydown",b),et(()=>{document.removeEventListener("keydown",b)})}),un(bi(()=>g,b=>{b&&et(()=>{var M;c()&&((M=c())==null||M.focus({preventScroll:!0}),p(null),x(!1))})})),S(le,{get when(){return n.toasts.length>0},get children(){var b=rc();return f(b,S(rt,{get each(){return r()},children:(M,N)=>{const[W,$]=M.split("-");return(()=>{var R=ac();R.$$pointerup=()=>u(!1),R.$$pointerdown=()=>{u(!0)},R.addEventListener("mouseleave",()=>{d()||o(!1)}),R.$$mousemove=()=>o(!0),R.addEventListener("mouseenter",()=>o(!0)),R.addEventListener("focus",B=>{y()||(x(!0),p(B.relatedTarget))}),R.addEventListener("blur",B=>{var O;y()&&!B.currentTarget.contains(B.relatedTarget)&&(x(!1),c()&&((O=c())==null||O.focus({preventScroll:!0}),p(null)))});var I=g;return typeof I=="function"?Mn(I,R):g=R,Y(R,"data-y-position",W),Y(R,"data-x-position",$),f(R,S(rt,{get each(){return n.toasts.filter(B=>!B.position&&N()===0||B.position===M)},children:(B,O)=>S(Cc,{get index(){return O()},get icons(){return e.icons},toast:B,get duration(){var C;return((C=e.toastOptions)==null?void 0:C.duration)??t.duration},get class(){var C;return(C=e.toastOptions)==null?void 0:C.class},get classes(){var C;return(C=e.toastOptions)==null?void 0:C.classes},get cancelButtonStyle(){var C;return(C=e.toastOptions)==null?void 0:C.cancelButtonStyle},get actionButtonStyle(){var C;return(C=e.toastOptions)==null?void 0:C.actionButtonStyle},get descriptionClass(){var C;return(C=e.toastOptions)==null?void 0:C.descriptionClass},get invert(){return!!e.invert},get visibleToasts(){return e.visibleToasts},get closeButton(){return!!e.closeButton},get interacting(){return d()},get position(){return e.position},get style(){var C;return(C=e.toastOptions)==null?void 0:C.style},get unstyled(){var C;return(C=e.toastOptions)==null?void 0:C.unstyled},removeToast:k,get toasts(){return n.toasts},get heights(){return s()},setHeights:a,get expandByDefault(){return!!e.expand},get gap(){return e.gap},get expanded(){return l()},get pauseWhenPageIsHidden(){return e.pauseWhenPageIsHidden}})})),re(B=>{var G;var O=e.dir==="auto"?Xa():e.dir,C=e.class,K=_(),v=e.richColors,L={"--front-toast-height":`${(G=s()[0])==null?void 0:G.height}px`,"--offset":typeof e.offset=="number"?`${e.offset}px`:e.offset||yc,"--width":`${wc}px`,"--gap":`${Hs}px`,...e.style};return O!==B.e&&Y(R,"dir",B.e=O),C!==B.t&&ge(R,B.t=C),K!==B.a&&Y(R,"data-theme",B.a=K),v!==B.o&&Y(R,"data-rich-colors",B.o=v),B.i=Kn(R,L,B.i),B},{e:void 0,t:void 0,a:void 0,o:void 0,i:void 0}),R})()}})),re(()=>Y(b,"aria-label",`Notifications ${h()}`)),b}})};/*!
  * Original code by Emil Kowalski
  * MIT Licensed, Copyright 2023 Emil Kowalski, see https://github.com/emilkowalski/sonner/blob/main/LICENSE.md for details
  *
  * Credits:
  * https://github.com/emilkowalski/sonner/blob/main/src/index.tsx
- */
-delegateEvents(["pointerdown", "pointerup", "pointermove", "click", "mousemove"]);
-const toastOptions = {
-  duration: 2e3,
-  closeButton: true
-};
-class Notify {
-  static configure(options2) {
-    if (options2.batchDelay !== void 0) {
-      this.batchDelay = options2.batchDelay;
-    }
-    if (options2.maxBatchSize !== void 0) {
-      this.maxBatchSize = options2.maxBatchSize;
-    }
-    if (options2.maxDisplayItems !== void 0) {
-      this.maxDisplayItems = options2.maxDisplayItems;
-    }
-  }
-  static loading(message) {
-    return toast.loading(message, {
-      ...toastOptions,
-      duration: Infinity
-    });
-  }
-  static dismiss(toastId) {
-    toast.dismiss(toastId);
-  }
-  static promise(promise, messages) {
-    toast.promise(promise, {
-      loading: messages.loading,
-      success: messages.success,
-      error: messages.error,
-      ...toastOptions
-    });
-    return promise;
-  }
-  static success(message, category = "default") {
-    this.queue("success", message, category);
-  }
-  static error(message, category = "default") {
-    this.queue("error", message, category);
-  }
-  static info(message, category = "default") {
-    this.queue("info", message, category);
-  }
-  static warning(message, category = "default") {
-    this.queue("warning", message, category);
-  }
-  static immediate(type, message) {
-    this.showToast(type, message);
-  }
-  static successNow(message) {
-    this.showToast("success", message);
-  }
-  static errorNow(message) {
-    this.showToast("error", message);
-  }
-  static infoNow(message) {
-    this.showToast("info", message);
-  }
-  static warningNow(message) {
-    this.showToast("warning", message);
-  }
-  static queue(type, message, category) {
-    const key = `${category}_${type}`;
-    if (!this.pendingNotifications.has(key)) {
-      this.pendingNotifications.set(key, []);
-    }
-    const notifications = this.pendingNotifications.get(key);
-    notifications.push({
-      type,
-      message,
-      timestamp: Date.now()
-    });
-    if (notifications.length >= this.maxBatchSize) {
-      this.flush(key);
-      return;
-    }
-    if (this.timeoutIds.has(key)) {
-      clearTimeout(this.timeoutIds.get(key));
-    }
-    const timeoutId = window.setTimeout(() => {
-      this.flush(key);
-    }, this.batchDelay);
-    this.timeoutIds.set(key, timeoutId);
-  }
-  static flush(key) {
-    const notifications = this.pendingNotifications.get(key);
-    if (!notifications || notifications.length === 0) return;
-    if (this.timeoutIds.has(key)) {
-      clearTimeout(this.timeoutIds.get(key));
-      this.timeoutIds.delete(key);
-    }
-    const type = notifications[0].type;
-    const message = this.buildBatchedMessage(notifications);
-    this.showToast(type, message);
-    this.pendingNotifications.set(key, []);
-  }
-  static parseMessage(message) {
-    const setToMatch = message.match(/^(\w+)\s+(?:set|reset)\s+to\s+(.+)$/i);
-    if (setToMatch) {
-      return {
-        property: setToMatch[1],
-        value: setToMatch[2]
-      };
-    }
-    const colonMatch = message.match(/^(\w+):\s*(.+)$/);
-    if (colonMatch) {
-      return {
-        property: colonMatch[1],
-        value: colonMatch[2]
-      };
-    }
-    return null;
-  }
-  static buildBatchedMessage(notifications) {
-    if (notifications.length === 1) {
-      return notifications[0].message;
-    }
-    const propertyChanges = /* @__PURE__ */ new Map();
-    const unparsedMessages = [];
-    for (const n of notifications) {
-      const parsed = this.parseMessage(n.message);
-      if (parsed) {
-        const existing = propertyChanges.get(parsed.property);
-        if (existing) {
-          existing.lastValue = parsed.value;
-          existing.count++;
-        } else {
-          propertyChanges.set(parsed.property, {
-            firstValue: parsed.value,
-            lastValue: parsed.value,
-            count: 1,
-            unparsedMessages: []
-          });
-        }
-      } else {
-        unparsedMessages.push(n.message);
-      }
-    }
-    const parts = [];
-    let itemCount = 0;
-    propertyChanges.forEach((data, property) => {
-      if (itemCount >= this.maxDisplayItems) return;
-      if (data.count === 1) {
-        parts.push(`${property}: ${data.lastValue}`);
-      } else if (data.firstValue === data.lastValue) {
-        parts.push(`${property}: ${data.lastValue} (×${data.count})`);
-      } else {
-        parts.push(`${property}: ${data.firstValue} → ${data.lastValue} (×${data.count})`);
-      }
-      itemCount++;
-    });
-    const unparsedCounts = /* @__PURE__ */ new Map();
-    for (const msg of unparsedMessages) {
-      unparsedCounts.set(msg, (unparsedCounts.get(msg) || 0) + 1);
-    }
-    unparsedCounts.forEach((count, message) => {
-      if (itemCount >= this.maxDisplayItems) return;
-      parts.push(count > 1 ? `${message} (×${count})` : message);
-      itemCount++;
-    });
-    const totalItems = propertyChanges.size + unparsedCounts.size;
-    const remainingCount = totalItems - this.maxDisplayItems;
-    if (remainingCount > 0) {
-      parts.push(`+${remainingCount} more`);
-    }
-    return parts.join(" • ");
-  }
-  static showToast(type, message) {
-    switch (type) {
-      case "success":
-        toast.success(message, toastOptions);
-        break;
-      case "error":
-        toast.error(message, toastOptions);
-        break;
-      case "info":
-        toast.info(message, toastOptions);
-        break;
-      case "warning":
-        toast.warning(message, toastOptions);
-        break;
-      default:
-        toast(message, toastOptions);
-    }
-  }
-  static flushAll() {
-    this.pendingNotifications.forEach((_, key) => {
-      this.flush(key);
-    });
-  }
-  static clearAll() {
-    this.timeoutIds.forEach((id) => clearTimeout(id));
-    this.timeoutIds.clear();
-    this.pendingNotifications.clear();
-  }
-  static getPendingCount() {
-    let count = 0;
-    this.pendingNotifications.forEach((notifications) => {
-      count += notifications.length;
-    });
-    return count;
-  }
-}
-__publicField(Notify, "pendingNotifications", /* @__PURE__ */ new Map());
-__publicField(Notify, "timeoutIds", /* @__PURE__ */ new Map());
-__publicField(Notify, "batchDelay", 500);
-__publicField(Notify, "maxBatchSize", 10);
-__publicField(Notify, "maxDisplayItems", 5);
-var _tmpl$$C = /* @__PURE__ */ template(`<svg class="flex-shrink-0 size-3.5"xmlns=http://www.w3.org/2000/svg width=24 height=24 viewBox="0 0 24 24"stroke-linecap=round stroke-linejoin=round data-darkreader-inline-stroke=""style=--darkreader-inline-stroke:currentColor;><path d="M5 12h14"></path><path d="M12 5v14">`);
-const Plus = (props) => (() => {
-  var _el$ = _tmpl$$C();
-  createRenderEffect((_p$) => {
-    var _v$ = props.fill || "currentColor", _v$2 = props.stroke || "currentColor", _v$3 = props["stroke-width"] || 2;
-    _v$ !== _p$.e && setAttribute(_el$, "fill", _p$.e = _v$);
-    _v$2 !== _p$.t && setAttribute(_el$, "stroke", _p$.t = _v$2);
-    _v$3 !== _p$.a && setAttribute(_el$, "stroke-width", _p$.a = _v$3);
-    return _p$;
-  }, {
-    e: void 0,
-    t: void 0,
-    a: void 0
-  });
-  return _el$;
-})();
-var _tmpl$$B = /* @__PURE__ */ template(`<svg class="flex-shrink-0 size-3.5"xmlns=http://www.w3.org/2000/svg width=24 height=24 viewBox="0 0 24 24"stroke-linecap=round stroke-linejoin=round data-darkreader-inline-stroke=""style=--darkreader-inline-stroke:currentColor;><path d="M5 12h14">`);
-const Minus = (props) => (() => {
-  var _el$ = _tmpl$$B();
-  createRenderEffect((_p$) => {
-    var _v$ = props.fill || "currentColor", _v$2 = props.stroke || "currentColor", _v$3 = props["stroke-width"] || 2;
-    _v$ !== _p$.e && setAttribute(_el$, "fill", _p$.e = _v$);
-    _v$2 !== _p$.t && setAttribute(_el$, "stroke", _p$.t = _v$2);
-    _v$3 !== _p$.a && setAttribute(_el$, "stroke-width", _p$.a = _v$3);
-    return _p$;
-  }, {
-    e: void 0,
-    t: void 0,
-    a: void 0
-  });
-  return _el$;
-})();
-var _tmpl$$A = /* @__PURE__ */ template(`<svg xmlns=http://www.w3.org/2000/svg width=24 height=24 viewBox="0 0 24 24"fill=none stroke-linecap=round stroke-linejoin=round><path d="M6 9l6 6 6-6">`);
-const ExpandMore = (props) => (() => {
-  var _el$ = _tmpl$$A();
-  createRenderEffect((_p$) => {
-    var _v$ = props.class || "w-5 h-5", _v$2 = props.stroke || "currentColor", _v$3 = props["stroke-width"] || 2;
-    _v$ !== _p$.e && setAttribute(_el$, "class", _p$.e = _v$);
-    _v$2 !== _p$.t && setAttribute(_el$, "stroke", _p$.t = _v$2);
-    _v$3 !== _p$.a && setAttribute(_el$, "stroke-width", _p$.a = _v$3);
-    return _p$;
-  }, {
-    e: void 0,
-    t: void 0,
-    a: void 0
-  });
-  return _el$;
-})();
-var _tmpl$$z = /* @__PURE__ */ template(`<svg class="w-5 h-5 text-gray-500 dark:text-gray-400 transition-transform duration-300 ease-in-out group-open:rotate-180"xmlns=http://www.w3.org/2000/svg width=24 height=24 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><path d="M6 9l6 6 6-6">`);
-const GroupRotation = () => _tmpl$$z();
-var _tmpl$$y = /* @__PURE__ */ template(`<svg xmlns=http://www.w3.org/2000/svg width=24 height=24 viewBox="0 0 24 24"><path d="M12 2L1 21h22L12 2zm0 3.99L19.53 19H4.47L12 5.99zM11 10v4h2v-4h-2zm0 6v2h2v-2h-2z">`);
-const Warning = (props) => (() => {
-  var _el$ = _tmpl$$y();
-  createRenderEffect((_p$) => {
-    var _v$ = props.class || "w-5 h-5", _v$2 = props.fill || "currentColor";
-    _v$ !== _p$.e && setAttribute(_el$, "class", _p$.e = _v$);
-    _v$2 !== _p$.t && setAttribute(_el$, "fill", _p$.t = _v$2);
-    return _p$;
-  }, {
-    e: void 0,
-    t: void 0
-  });
-  return _el$;
-})();
-var _tmpl$$x = /* @__PURE__ */ template(`<svg xmlns=http://www.w3.org/2000/svg width=24 height=24 viewBox="0 0 24 24"><path d="M12 5.99L19.53 19H4.47L12 5.99M12 2L1 21h22L12 2z"></path><path d="M11 10h2v5h-2zm0 6h2v2h-2z">`);
-const WarningAmber = (props) => (() => {
-  var _el$ = _tmpl$$x();
-  createRenderEffect((_p$) => {
-    var _v$ = props.class || "w-5 h-5", _v$2 = props.fill || "currentColor";
-    _v$ !== _p$.e && setAttribute(_el$, "class", _p$.e = _v$);
-    _v$2 !== _p$.t && setAttribute(_el$, "fill", _p$.t = _v$2);
-    return _p$;
-  }, {
-    e: void 0,
-    t: void 0
-  });
-  return _el$;
-})();
-var _tmpl$$w = /* @__PURE__ */ template(`<svg xmlns=http://www.w3.org/2000/svg width=24 height=24 viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm4.59-12.42L10 14.17l-2.59-2.58L6 13l4 4 8-8-1.41-1.42z">`);
-const CheckCircle = (props) => (() => {
-  var _el$ = _tmpl$$w();
-  createRenderEffect((_p$) => {
-    var _v$ = props.class || "w-5 h-5", _v$2 = props.fill || "currentColor";
-    _v$ !== _p$.e && setAttribute(_el$, "class", _p$.e = _v$);
-    _v$2 !== _p$.t && setAttribute(_el$, "fill", _p$.t = _v$2);
-    return _p$;
-  }, {
-    e: void 0,
-    t: void 0
-  });
-  return _el$;
-})();
-var _tmpl$$v = /* @__PURE__ */ template(`<svg xmlns=http://www.w3.org/2000/svg width=24 height=24 viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z">`);
-const Description = (props) => (() => {
-  var _el$ = _tmpl$$v();
-  createRenderEffect((_p$) => {
-    var _v$ = props.class || "w-5 h-5 mr-2", _v$2 = props.fill || "currentColor";
-    _v$ !== _p$.e && setAttribute(_el$, "class", _p$.e = _v$);
-    _v$2 !== _p$.t && setAttribute(_el$, "fill", _p$.t = _v$2);
-    return _p$;
-  }, {
-    e: void 0,
-    t: void 0
-  });
-  return _el$;
-})();
-var _tmpl$$u = /* @__PURE__ */ template(`<svg xmlns=http://www.w3.org/2000/svg width=24 height=24 viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z">`);
-const Tune = (props) => (() => {
-  var _el$ = _tmpl$$u();
-  createRenderEffect((_p$) => {
-    var _v$ = props.class || "w-5 h-5 mr-2", _v$2 = props.fill || "currentColor";
-    _v$ !== _p$.e && setAttribute(_el$, "class", _p$.e = _v$);
-    _v$2 !== _p$.t && setAttribute(_el$, "fill", _p$.t = _v$2);
-    return _p$;
-  }, {
-    e: void 0,
-    t: void 0
-  });
-  return _el$;
-})();
-var _tmpl$$t = /* @__PURE__ */ template(`<svg xmlns=http://www.w3.org/2000/svg width=24 height=24 viewBox="0 0 24 24"><path d="M19.77 7.23l.01-.01-3.72-3.72L15 4.56l2.11 2.11c-.94.36-1.61 1.26-1.61 2.33 0 1.38 1.12 2.5 2.5 2.5.36 0 .69-.08 1-.21v7.21c0 .55-.45 1-1 1s-1-.45-1-1V14c0-1.1-.9-2-2-2h-1V5c0-1.1-.9-2-2-2H6c-1.1 0-2 .9-2 2v16h10v-7.5h1.5v5c0 1.38 1.12 2.5 2.5 2.5s2.5-1.12 2.5-2.5V9c0-.69-.28-1.32-.73-1.77zM12 10H6V5h6v5zm6 0c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z">`);
-const LocalGasStation = (props) => (() => {
-  var _el$ = _tmpl$$t();
-  createRenderEffect((_p$) => {
-    var _v$ = props.class || "w-5 h-5 mr-2", _v$2 = props.fill || "currentColor";
-    _v$ !== _p$.e && setAttribute(_el$, "class", _p$.e = _v$);
-    _v$2 !== _p$.t && setAttribute(_el$, "fill", _p$.t = _v$2);
-    return _p$;
-  }, {
-    e: void 0,
-    t: void 0
-  });
-  return _el$;
-})();
-var _tmpl$$s = /* @__PURE__ */ template(`<svg xmlns=http://www.w3.org/2000/svg width=24 height=24 viewBox="0 -960 960 960"><path d="M120-120q-33 0-56.5-23.5T40-200v-200q0-33 23.5-56.5T120-480v-171q-18-11-29-28.5T80-720v-40q0-33 23.5-56.5T160-840h200q33 0 56.5 23.5T440-760v40q0 23-11 40.5T400-651v171h160v-171q-18-11-29-28.5T520-720v-40q0-33 23.5-56.5T600-840h200q33 0 56.5 23.5T880-760v40q0 23-11 40.5T840-651v171q33 0 56.5 23.5T920-400v200q0 33-23.5 56.5T840-120H120Zm480-600h200v-40H600v40Zm-440 0h200v-40H160v40Zm480 240h120v-160H640v160Zm-440 0h120v-160H200v160Zm-80 280h720v-200H120v200Zm40-520v-40 40Zm440 0v-40 40ZM120-200v-200 200Z">`);
-const Engine = (props) => (() => {
-  var _el$ = _tmpl$$s();
-  createRenderEffect((_p$) => {
-    var _v$ = props.class || "w-5 h-5 mr-2", _v$2 = props.fill || "currentColor";
-    _v$ !== _p$.e && setAttribute(_el$, "class", _p$.e = _v$);
-    _v$2 !== _p$.t && setAttribute(_el$, "fill", _p$.t = _v$2);
-    return _p$;
-  }, {
-    e: void 0,
-    t: void 0
-  });
-  return _el$;
-})();
-var _tmpl$$r = /* @__PURE__ */ template(`<svg xmlns=http://www.w3.org/2000/svg height=20px viewBox="0 -960 960 960"width=20px fill=currentColor><path d="M480-160q-134 0-227-93t-93-227q0-134 93-227t227-93q69 0 132 28.5T720-690v-110h80v280H520v-80h168q-32-56-87.5-88T480-720q-100 0-170 70t-70 170q0 100 70 170t170 70q77 0 139-44t87-116h84q-28 106-114 173t-196 67Z">`);
-const Refresh = (props) => {
-  return (() => {
-    var _el$ = _tmpl$$r();
-    spread(_el$, mergeProps({
-      get ["class"]() {
-        return props.class || "";
-      }
-    }, props), true, true);
-    return _el$;
-  })();
-};
-var _tmpl$$q = /* @__PURE__ */ template(`<div class="w-full bg-gray-900 dark:bg-black rounded-md p-3"><div class="flex items-center justify-between mb-2"><span class="text-sm text-gray-400"></span><span class="text-sm font-mono text-green-400"></span></div><input type=color class="w-full h-8 rounded cursor-pointer">`), _tmpl$2$5 = /* @__PURE__ */ template(`<div class="w-full bg-gray-900 dark:bg-black rounded-md p-3 flex items-center justify-between"><div><span class="text-sm text-gray-400"></span></div><div class="relative inline-block w-12 align-middle select-none transition duration-200 ease-in"><button type=button role=switch><span>`), _tmpl$3$3 = /* @__PURE__ */ template(`<div class="text-xs text-gray-500">`), _tmpl$4$3 = /* @__PURE__ */ template(`<div class="w-full bg-gray-900 dark:bg-black rounded-md p-3"><div class="flex items-center justify-between mb-2"><div><span class="text-sm text-gray-400"></span></div><span class="text-sm font-mono text-green-400"></span></div><input type=range class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer">`), _tmpl$5$3 = /* @__PURE__ */ template(`<div class="text-xs text-gray-500 dark:text-gray-400 mt-2">`), _tmpl$6$3 = /* @__PURE__ */ template(`<div class="flex justify-between text-xs text-gray-500 dark:text-gray-400 mt-1"><span></span><span>`), _tmpl$7$3 = /* @__PURE__ */ template(`<div class="w-full bg-gray-900 dark:bg-black rounded-md p-3 flex items-center justify-between"><span class="text-sm text-gray-400"></span><div class="flex items-center space-x-3"><input class="font-display text-2xl text-cyan-400 bg-transparent border-none w-28 text-right focus:ring-0 focus:outline-none p-0 [appearance:textfield] [&amp;::-webkit-outer-spin-button]:appearance-none [&amp;::-webkit-inner-spin-button]:appearance-none"><button type=button class="font-display bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold w-7 h-7 rounded-full flex items-center justify-center transition-colors select-none">x</button><div class="flex items-center space-x-1"><button type=button class="bg-gray-700 hover:bg-gray-600 text-white w-7 h-7 rounded-full flex items-center justify-center transition-colors"></button><button type=button class="bg-blue-500 hover:bg-blue-600 text-white w-7 h-7 rounded-full flex items-center justify-center transition-colors">`);
-const log$b = Logger.create("Input");
-const Input = (props) => {
-  const notifyMode = props.notifyMode || "input";
-  const notifyCategory = props.notifyCategory || "input_changes";
-  const debounceApply = props.debounceApply ?? 0;
-  let inputAttributes = {};
-  let defaultValue;
-  let reference;
-  const multipliers = [1, 2, 5, 10, 100];
-  const [currentMultiplierIndex, setCurrentMultiplierIndex] = createSignal(0);
-  const multiplier = () => multipliers[currentMultiplierIndex()];
-  const cycleMultiplier = () => {
-    setCurrentMultiplierIndex((prev) => (prev + 1) % multipliers.length);
-  };
-  let applyTimeout = null;
-  const scheduleApply = (value) => {
-    if (!props.onApply) return;
-    if (applyTimeout) {
-      clearTimeout(applyTimeout);
-      applyTimeout = null;
-    }
-    if (debounceApply && debounceApply > 0) {
-      applyTimeout = window.setTimeout(() => {
-        try {
-          props.onApply && props.onApply(value);
-        } catch (e) {
-        }
-        applyTimeout = null;
-      }, debounceApply);
-    } else {
-      try {
-        props.onApply && props.onApply(value);
-      } catch (e) {
-      }
-    }
-  };
-  const flushApply = (value) => {
-    if (applyTimeout) {
-      clearTimeout(applyTimeout);
-      applyTimeout = null;
-    }
-    try {
-      props.onApply && props.onApply(value);
-    } catch (e) {
-    }
-  };
-  const notify = (msg, type = "success") => {
-    const category = props.notifyCategory || notifyCategory;
-    switch (type) {
-      case "error":
-        Notify.error(msg, category);
-        break;
-      case "info":
-        Notify.info(msg, category);
-        break;
-      case "warning":
-        Notify.warning(msg, category);
-        break;
-      default:
-        Notify.success(msg, category);
-    }
-  };
-  const resetToDefault = () => {
-    if (defaultValue === void 0) return;
-    if (!reference) return;
-    if (!isResourceValid() && props.value === void 0) return;
-    const parsedValue = prototypeOfValue() === "number" ? parseFloat(defaultValue) : defaultValue;
-    if (reference) reference.value = parsedValue;
-    const res = resource();
-    if (res && props.name) {
-      res[props.name] = parsedValue;
-    }
-    if (props.onChange) props.onChange(parsedValue);
-    if (props.onApply) props.onApply(parsedValue);
-    if (prototypeOfValue() === "number") calculateMax();
-  };
-  try {
-    if (!props.resource && props.value === void 0 && !props.name) {
-      throw new Error("Input component requires either a resource/name pair or a value prop.");
-    }
-    if (props.resource && typeof props.resource !== "string" && typeof props.resource !== "object") {
-      throw new Error("Input component resource prop must be an object or string.");
-    }
-  } catch (e) {
-    log$b.error("Input validation failed:", e);
-    return null;
-  }
-  const resource = () => {
-    if (!props.resource) return null;
-    if (typeof props.resource === "string") {
-      const obj = getObjectFromPath(props.resource, true);
-      if (!obj) return null;
-      return obj;
-    }
-    return props.resource;
-  };
-  const isResourceValid = () => {
-    const res = resource();
-    return res !== null && res !== void 0;
-  };
-  const prototypeOfValue = () => {
-    return ["int", "float"].includes(props.type ?? "") ? "number" : "text";
-  };
-  const values = () => {
-    if (!isResourceValid()) return {};
-    if (prototypeOfValue() === "number") {
-      const res = resource();
-      if (!res || !props.name || !(props.name in res)) return {};
-      const resourceValue = res[props.name];
-      const isNegative = resourceValue < 0;
-      return {
-        min: isNegative ? String(resourceValue * 2) : "0",
-        value: resourceValue,
-        max: isNegative ? "-1" : String(resourceValue * 2),
-        step: props.type == "float" ? "0.1" : "1"
-      };
-    }
-  };
-  const setDefaults = () => {
-    if (!isResourceValid()) return;
-    const res = resource();
-    if (res && props.name && props.name in res) {
-      defaultValue = res[props.name];
-    }
-  };
-  const between = () => {
-    if (prototypeOfValue() !== "number" || !reference) return false;
-    const value = Number(reference.value);
-    const min = Number(reference.min);
-    const max = Number(reference.max);
-    if (max < 0) {
-      return value >= min && value <= max;
-    }
-    return value > min && value <= max;
-  };
-  const calculateMax = () => {
-    if (!isResourceValid()) return;
-    const res = resource();
-    if (!res || !props.name || !(props.name in res)) return;
-    const currentValue = res[props.name];
-    const isNegative = currentValue < 0;
-    if (isNegative) {
-      const newMin = currentValue * 2 * 100;
-      reference.min = newMin > -1 ? "-10" : newMin.toString();
-      reference.max = "-1";
-    } else {
-      const newMax = currentValue * 2 * 100;
-      reference.max = newMax < 1 ? "10" : newMax.toString();
-      reference.min = "0";
-    }
-    reference.placeholder = `Between ${reference == null ? void 0 : reference.min} and ${reference == null ? void 0 : reference.max}`;
-  };
-  const reset = () => {
-    if (!isResourceValid()) return;
-    if (defaultValue === void 0) return notify("No default value set.", "error");
-    const res = resource();
-    if (!res || !props.name) return;
-    reference.value = defaultValue;
-    res[props.name] = reference.value;
-    notify(`${props.name} reset to ${reference.value}`, "info");
-  };
-  if (props.ref) {
-    props.ref({
-      reset,
-      resetToDefault
-    });
-  }
-  const apply = (event) => {
-    if (prototypeOfValue() === "number") {
-      if (event instanceof KeyboardEvent) {
-        if (["ArrowUp", "ArrowDown"].includes(event.key)) {
-          event.preventDefault();
-          const isMac = navigator.platform === "MacIntel";
-          const currentValue = isNaN(parseFloat((reference == null ? void 0 : reference.value) || "0")) ? parseFloat((reference == null ? void 0 : reference.min) || "0") || 0 : parseFloat((reference == null ? void 0 : reference.value) || "0");
-          const direction = event.key === "ArrowUp" ? 1 : -1;
-          const typeModifier = props.type === "int" ? 10 : 1;
-          const keyboardModifier = (isMac ? event.metaKey : event.ctrlKey) ? 100 * typeModifier : event.shiftKey ? 10 * typeModifier : event.altKey ? 0.1 * typeModifier : 1 * typeModifier;
-          const currentMultiplier = multiplier();
-          const totalModifier = keyboardModifier * currentMultiplier;
-          const decimals = Math.max((currentValue.toString().split(".")[1] || "").length, event.altKey ? 1 : 0);
-          const newValue = currentValue + direction * totalModifier;
-          reference.value = newValue.toFixed(decimals);
-          if (!between()) {
-            if (!isResourceValid()) return;
-            const res2 = resource();
-            if (res2 && props.name && props.name in res2) {
-              reference.value = res2[props.name];
-            }
-            return notify(`Value must be between ${reference == null ? void 0 : reference.min} and ${reference == null ? void 0 : reference.max}`, "error");
-          }
-          if (!isResourceValid()) return;
-          const res = resource();
-          if (res) {
-            if (props.name) res[props.name] = reference.value;
-          }
-          calculateMax();
-          notify(`${props.name} set to ${reference.value}`, "success");
-        }
-      } else if (event instanceof InputEvent) {
-        if (!between()) {
-          if (!isResourceValid()) return;
-          const res2 = resource();
-          if (res2 && props.name && props.name in res2) {
-            reference.value = res2[props.name];
-          }
-          return notify(`Value must be between ${reference == null ? void 0 : reference.min} and ${reference == null ? void 0 : reference.max}`, "error");
-        }
-        if (!isResourceValid()) return;
-        const res = resource();
-        if (res && props.name) {
-          res[props.name] = parseFloat(reference.value);
-        }
-        calculateMax();
-        const numericValue = parseFloat(reference.value);
-        props.onChange && props.onChange(numericValue);
-        if (notifyMode === "input" || notifyMode === "both") {
-          notify(`${props.name} set to ${reference.value}`, "success");
-        }
-        scheduleApply(numericValue);
-      }
-    }
-  };
-  const increment = () => {
-    if (prototypeOfValue() !== "number" || !reference) return;
-    if (!isResourceValid()) return;
-    const currentValue = isNaN(parseFloat(reference.value || "0")) ? parseFloat(reference.min || "0") || 0 : parseFloat(reference.value || "0");
-    const baseStep = props.type === "int" ? 1 : 0.1;
-    const step = baseStep * multiplier();
-    const decimals = props.type === "int" ? 0 : Math.max(1, Math.ceil(Math.log10(1 / step)));
-    const newValue = currentValue + step;
-    reference.value = newValue.toFixed(decimals);
-    if (!between()) {
-      const res2 = resource();
-      if (res2 && props.name && props.name in res2) {
-        reference.value = res2[props.name];
-      }
-      return notify(`Value must be between ${reference.min} and ${reference.max}`, "error");
-    }
-    const res = resource();
-    if (res && props.name) {
-      const numericValue = parseFloat(reference.value);
-      res[props.name] = numericValue;
-      props.onChange && props.onChange(numericValue);
-      if (notifyMode === "input" || notifyMode === "both") {
-        notify(`${props.name} set to ${reference.value}`, "success");
-      }
-      scheduleApply(numericValue);
-    }
-    calculateMax();
-  };
-  const decrement = () => {
-    if (prototypeOfValue() !== "number" || !reference) return;
-    if (!isResourceValid()) return;
-    const currentValue = isNaN(parseFloat(reference.value || "0")) ? parseFloat(reference.min || "0") || 0 : parseFloat(reference.value || "0");
-    const baseStep = props.type === "int" ? 1 : 0.1;
-    const step = baseStep * multiplier();
-    const decimals = props.type === "int" ? 0 : Math.max(1, Math.ceil(Math.log10(1 / step)));
-    const newValue = currentValue - step;
-    reference.value = newValue.toFixed(decimals);
-    if (!between()) {
-      const res2 = resource();
-      if (res2 && props.name && props.name in res2) {
-        reference.value = res2[props.name];
-      }
-      return notify(`Value must be between ${reference.min} and ${reference.max}`, "error");
-    }
-    const res = resource();
-    if (res && props.name) {
-      const numericValue = parseFloat(reference.value);
-      res[props.name] = numericValue;
-      props.onChange && props.onChange(numericValue);
-      if (notifyMode === "input" || notifyMode === "both") {
-        notify(`${props.name} set to ${reference.value}`, "success");
-      }
-      scheduleApply(numericValue);
-    }
-    calculateMax();
-  };
-  inputAttributes = values();
-  onMount(() => {
-    calculateMax();
-    setDefaults();
-  });
-  onCleanup(() => {
-    reset();
-    reference = void 0;
-  });
-  if (props.type === "color") {
-    const currentVal = () => {
-      if (props.value !== void 0) {
-        if (typeof props.value === "function") {
-          try {
-            return String(props.value());
-          } catch (e) {
-            return String(props.value);
-          }
-        }
-        return String(props.value);
-      }
-      const res = resource();
-      if (res && props.name && props.name in res) return String(res[props.name]);
-      return "#ffffff";
-    };
-    return (() => {
-      var _el$ = _tmpl$$q(), _el$2 = _el$.firstChild, _el$3 = _el$2.firstChild, _el$4 = _el$3.nextSibling, _el$5 = _el$2.nextSibling;
-      insert(_el$3, () => props.label || formatLabel(String(props.name || "")));
-      insert(_el$4, currentVal);
-      _el$5.$$input = (e) => {
-        const value = String(e.currentTarget.value);
-        props.onChange && props.onChange(value);
-        if (isResourceValid() && props.name) {
-          const res = resource();
-          if (res) res[props.name] = value;
-        }
-        scheduleApply(value);
-      };
-      createRenderEffect(() => _el$5.value = currentVal());
-      return _el$;
-    })();
-  }
-  if (props.type === "boolean") {
-    const currentVal = () => {
-      if (props.value !== void 0) {
-        if (typeof props.value === "function") {
-          try {
-            return Boolean(props.value());
-          } catch (e) {
-            return Boolean(props.value);
-          }
-        }
-        return Boolean(props.value);
-      }
-      const res = resource();
-      if (res && props.name && props.name in res) return Boolean(res[props.name]);
-      return false;
-    };
-    return (() => {
-      var _el$6 = _tmpl$2$5(), _el$7 = _el$6.firstChild, _el$8 = _el$7.firstChild, _el$9 = _el$7.nextSibling, _el$10 = _el$9.firstChild, _el$11 = _el$10.firstChild;
-      insert(_el$8, () => props.label || formatLabel(String(props.name || "")));
-      insert(_el$7, (() => {
-        var _c$ = memo(() => !!props.comment);
-        return () => _c$() && (() => {
-          var _el$12 = _tmpl$3$3();
-          insert(_el$12, () => props.comment);
-          return _el$12;
-        })();
-      })(), null);
-      _el$10.$$click = () => {
-        const newValue = !currentVal();
-        props.onChange && props.onChange(newValue);
-        if (isResourceValid() && props.name) {
-          const res = resource();
-          if (res) res[props.name] = newValue;
-        }
-        flushApply(newValue);
-      };
-      createRenderEffect((_p$) => {
-        var _v$ = `relative inline-flex h-6 w-12 flex-shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out ${currentVal() ? "bg-green-500" : "bg-gray-300 dark:bg-gray-600"}`, _v$2 = currentVal(), _v$3 = `absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer transition-all duration-200 ${currentVal() ? "right-0 border-green-500" : "left-0 border-gray-300 dark:border-gray-600"}`;
-        _v$ !== _p$.e && className(_el$10, _p$.e = _v$);
-        _v$2 !== _p$.t && setAttribute(_el$10, "aria-checked", _p$.t = _v$2);
-        _v$3 !== _p$.a && className(_el$11, _p$.a = _v$3);
-        return _p$;
-      }, {
-        e: void 0,
-        t: void 0,
-        a: void 0
-      });
-      return _el$6;
-    })();
-  }
-  if (props.type === "range") {
-    const currentVal = () => {
-      if (props.value !== void 0) {
-        if (typeof props.value === "function") {
-          try {
-            return Number(props.value());
-          } catch (e) {
-            return Number(props.value);
-          }
-        }
-        return Number(props.value);
-      }
-      const res = resource();
-      if (res && props.name && props.name in res) return Number(res[props.name]);
-      return 0;
-    };
-    const decimals = (() => {
-      const s = props.step ?? 1;
-      const n = typeof s === "number" ? s : parseFloat(String(s));
-      if (!isFinite(n) || n <= 0) return 0;
-      const d = Math.max(0, -Math.floor(Math.log10(n)));
-      return d;
-    })();
-    const formatValue = (v) => {
-      if (props.valueFormatter) return props.valueFormatter(v);
-      return Number.isFinite(v) ? v.toFixed(decimals) : String(v);
-    };
-    const showLimits = props.showLimits !== void 0 ? props.showLimits : true;
-    return (() => {
-      var _el$13 = _tmpl$4$3(), _el$14 = _el$13.firstChild, _el$15 = _el$14.firstChild, _el$16 = _el$15.firstChild, _el$17 = _el$15.nextSibling, _el$18 = _el$14.nextSibling;
-      insert(_el$16, () => props.label || formatLabel(String(props.name || "")));
-      insert(_el$17, () => formatValue(currentVal()), null);
-      insert(_el$17, () => props.unit ? ` ${props.unit}` : "", null);
-      _el$18.$$pointerup = (e) => {
-        const v = Number(e.currentTarget.value);
-        flushApply(v);
-      };
-      _el$18.$$input = (e) => {
-        const value = Number(e.currentTarget.value);
-        if (props.onChange) props.onChange(value);
-        if (isResourceValid() && props.name) {
-          const res = resource();
-          if (res && props.name) res[props.name] = value;
-        }
-        if (notifyMode === "input" || notifyMode === "both") {
-          Notify.success(`${formatValue(value)}${props.unit ? " " + props.unit : ""}`, props.notifyCategory || notifyCategory);
-        }
-        scheduleApply(value);
-      };
-      insert(_el$13, (() => {
-        var _c$2 = memo(() => !!props.comment);
-        return () => _c$2() && (() => {
-          var _el$19 = _tmpl$5$3();
-          insert(_el$19, () => props.comment);
-          return _el$19;
-        })();
-      })(), null);
-      insert(_el$13, showLimits && (() => {
-        var _el$20 = _tmpl$6$3(), _el$21 = _el$20.firstChild, _el$22 = _el$21.nextSibling;
-        insert(_el$21, () => props.min ?? 0, null);
-        insert(_el$21, () => props.unit ? ` ${props.unit}` : "", null);
-        insert(_el$21, () => props.minLabel ? ` • ${props.minLabel}` : "", null);
-        insert(_el$22, () => props.max ?? 100, null);
-        insert(_el$22, () => props.unit ? ` ${props.unit}` : "", null);
-        insert(_el$22, () => props.maxLabel ? ` • ${props.maxLabel}` : "", null);
-        return _el$20;
-      })(), null);
-      createRenderEffect((_p$) => {
-        var _v$4 = props.min ?? 0, _v$5 = props.max ?? 100, _v$6 = props.step ?? 1;
-        _v$4 !== _p$.e && setAttribute(_el$18, "min", _p$.e = _v$4);
-        _v$5 !== _p$.t && setAttribute(_el$18, "max", _p$.t = _v$5);
-        _v$6 !== _p$.a && setAttribute(_el$18, "step", _p$.a = _v$6);
-        return _p$;
-      }, {
-        e: void 0,
-        t: void 0,
-        a: void 0
-      });
-      createRenderEffect(() => _el$18.value = currentVal());
-      return _el$13;
-    })();
-  }
-  return (() => {
-    var _el$23 = _tmpl$7$3(), _el$24 = _el$23.firstChild, _el$25 = _el$24.nextSibling, _el$26 = _el$25.firstChild, _el$27 = _el$26.nextSibling;
-    _el$27.firstChild;
-    var _el$29 = _el$27.nextSibling, _el$30 = _el$29.firstChild, _el$31 = _el$30.nextSibling;
-    insert(_el$24, () => formatLabel(String(props.name || "")));
-    var _ref$ = reference;
-    typeof _ref$ === "function" ? use(_ref$, _el$26) : reference = _el$26;
-    spread(_el$26, mergeProps({
-      get type() {
-        return prototypeOfValue();
-      }
-    }, inputAttributes, {
-      "onInput": (e) => apply(e),
-      "onKeyDown": (e) => apply(e)
-    }), false, false);
-    _el$27.$$click = cycleMultiplier;
-    insert(_el$27, multiplier, null);
-    _el$30.$$click = decrement;
-    insert(_el$30, createComponent(Minus, {
-      "class": "w-4 h-4"
-    }));
-    _el$31.$$click = increment;
-    insert(_el$31, createComponent(Plus, {
-      "class": "w-4 h-4"
-    }));
-    return _el$23;
-  })();
-};
-delegateEvents(["input", "click", "pointerup"]);
-var _tmpl$$p = /* @__PURE__ */ template(`<li class="flex gap-2">`);
-const log$a = Logger.create("Definitions");
-const inputRefs = /* @__PURE__ */ new Map();
-const resetDefinitions = () => {
-  if (inputRefs.size === 0) {
-    Notify.errorNow("No definitions to reset");
-    return;
-  }
-  inputRefs.forEach((ref) => {
-    if (ref && typeof ref.reset === "function") {
-      ref.reset();
-    }
-  });
-  log$a.info("Definitions reset to defaults");
-  Notify.successNow("Definitions reset to defaults");
-};
-const getDefinitions = async () => {
-  return await new Promise((resolve, reject) => {
-    var _a, _b, _c;
-    try {
-      const {
-        allowed,
-        ignored,
-        reset
-      } = Props.Definition;
-      const definition = (_c = (_b = (_a = unsafeWindow.geofs) == null ? void 0 : _a.aircraft) == null ? void 0 : _b.instance) == null ? void 0 : _c.definition;
-      if (!definition) throw new Error("No definition found.");
-      inputRefs.clear();
-      const response = [];
-      for (const item of Object.entries(definition)) {
-        const [propName, prop] = item;
-        const propType = typeof prop;
-        if (ignored.includes(propType)) continue;
-        const isAllowed = allowed.some((p) => p.name === propName);
-        if (!isAllowed) continue;
-        const syncType = allowed.find((p) => p.name === propName).type;
-        if (!syncType) continue;
-        const hasComment = allowed.find((p) => p.name === propName).comment;
-        response.push((() => {
-          var _el$ = _tmpl$$p();
-          insert(_el$, createComponent(Input, {
-            name: propName,
-            type: syncType,
-            comment: hasComment,
-            resource: "geofs.aircraft.instance.definition",
-            ref: (el) => {
-              if (reset && el) {
-                inputRefs.set(propName, el);
-              }
-            }
-          }));
-          return _el$;
-        })());
-      }
-      log$a.debug(`Loaded ${response.length} definition properties`);
-      resolve(response);
-    } catch (e) {
-      log$a.error("Failed to load definitions:", e);
-      reject(e);
-    }
-  });
-};
-var _tmpl$$o = /* @__PURE__ */ template(`<li class="flex gap-2">`), _tmpl$2$4 = /* @__PURE__ */ template(`<details class="group/engine bg-gray-800/50 dark:bg-black/30 rounded-lg"><summary class="flex items-center justify-between gap-2 p-3 font-medium cursor-pointer list-none [&amp;::-webkit-details-marker]:hidden"><span class="flex gap-2 text-gray-900 dark:text-white"></span></summary><article class="px-4 pb-4"><ul class="flex flex-col gap-4 pl-2 mt-2">`);
-const log$9 = Logger.create("Engines");
-const engineInputRefs = /* @__PURE__ */ new Map();
-const resetEngines = () => {
-  if (engineInputRefs.size === 0) {
-    Notify.errorNow("No engines to reset");
-    return;
-  }
-  let resetCount = 0;
-  engineInputRefs.forEach((propsMap) => {
-    propsMap.forEach((ref) => {
-      if (ref && typeof ref.reset === "function") {
-        ref.reset();
-        resetCount++;
-      }
-    });
-  });
-  if (resetCount > 0) {
-    log$9.info(`Reset ${resetCount} engine properties to defaults`);
-    Notify.successNow(`${resetCount} engine properties reset to defaults`);
-  } else {
-    Notify.errorNow("No engine properties to reset");
-  }
-};
-const getEngines = async () => {
-  return await new Promise((resolve, reject) => {
-    var _a, _b, _c, _d;
-    try {
-      const {
-        allowed,
-        ignored,
-        reset
-      } = Props.Engines;
-      const engines = (_c = (_b = (_a = unsafeWindow.geofs) == null ? void 0 : _a.aircraft) == null ? void 0 : _b.instance) == null ? void 0 : _c.engines;
-      if (!engines) throw new Error("No engines found.");
-      engineInputRefs.clear();
-      const response = [];
-      for (let i = 0; i < engines.length; i++) {
-        const engineName = engines[i].name || `Engine ${i + 1}`;
-        const engineKey = `engine_${i}`;
-        const currentEngine = engines[i];
-        if (!engineInputRefs.has(engineKey)) {
-          engineInputRefs.set(engineKey, /* @__PURE__ */ new Map());
-        }
-        const currentEngineRefs = engineInputRefs.get(engineKey);
-        const engineInputs = [];
-        for (const item of Object.entries(currentEngine)) {
-          const [propName, prop] = item;
-          const propType = typeof prop;
-          if (ignored.includes(propType)) continue;
-          const isAllowed = allowed.some((p) => p.name === propName);
-          if (!isAllowed) continue;
-          const syncType = allowed.find((p) => p.name === propName).type;
-          if (!syncType) continue;
-          const hasComment = (_d = allowed.find((p) => p.name === propName)) == null ? void 0 : _d.comment;
-          engineInputs.push((() => {
-            var _el$ = _tmpl$$o();
-            insert(_el$, createComponent(Input, {
-              name: propName,
-              type: syncType,
-              comment: hasComment,
-              resource: currentEngine,
-              ref: (el) => {
-                if (reset && el) {
-                  currentEngineRefs.set(propName, el);
-                }
-              }
-            }));
-            return _el$;
-          })());
-        }
-        response.push((() => {
-          var _el$2 = _tmpl$2$4(), _el$3 = _el$2.firstChild, _el$4 = _el$3.firstChild, _el$5 = _el$3.nextSibling, _el$6 = _el$5.firstChild;
-          insert(_el$4, engineName);
-          insert(_el$3, createComponent(ExpandMore, {
-            "class": "w-5 h-5 text-gray-500 dark:text-gray-400 transition-transform duration-300 ease-in-out group-open/engine:rotate-180"
-          }), null);
-          insert(_el$6, engineInputs);
-          return _el$2;
-        })());
-      }
-      log$9.debug(`Loaded ${engines.length} engines`);
-      resolve(response);
-    } catch (e) {
-      log$9.error("Failed to load engines:", e);
-      reject(e);
-    }
-  });
-};
-const log$8 = Logger.create("InstrumentManager");
-class InstrumentManager {
-  /**
-   * Initialize the InstrumentManager and hook into ALL GeoFS instrument functions
-   */
-  static init() {
-    if (this.isInitialized) return;
-    const instruments = unsafeWindow.instruments;
-    if (!instruments) {
-      log$8.warn("GeoFS instruments system not available yet");
-      return;
-    }
-    this.isInitialized = true;
-    log$8.info("InstrumentManager initialized with full GeoFS integration");
-  }
-  /**
-   * Hook into ALL GeoFS instrument functions
-   */
-  /**
-   * Register an instrument definition in GeoFS's instruments.definitions
-   */
-  static registerDefinition(definition) {
-    const instruments = unsafeWindow.instruments;
-    if (!(instruments == null ? void 0 : instruments.definitions)) {
-      log$8.error("instruments.definitions not available");
-      return false;
-    }
-    const {
-      name
-    } = definition;
-    const geofsDefinition = {
-      container: definition.container,
-      stackX: definition.stackX ?? true,
-      stackY: definition.stackY,
-      group: definition.group || "all",
-      compositors: definition.compositors || "css",
-      overlay: definition.overlay
-    };
-    if (definition.animations) {
-      geofsDefinition.animations = definition.animations;
-    }
-    if (definition.visibility !== void 0) {
-      geofsDefinition.visibility = definition.visibility;
-    }
-    instruments.definitions[name] = geofsDefinition;
-    this.registeredInstruments.set(name, {
-      definition,
-      indicator: null,
-      isActive: false
-    });
-    log$8.debug(`Registered instrument definition: ${name}`);
-    return true;
-  }
-  /**
-   * Activate an instrument by triggering a re-init of the instrument system
-   * This ensures correct stacking and layout handling by GeoFS
-   */
-  static activateInstrument(name) {
-    const instruments = unsafeWindow.instruments;
-    if (!instruments) {
-      log$8.error("GeoFS instrument system not available");
-      return false;
-    }
-    const registered = this.registeredInstruments.get(name);
-    if (!registered) {
-      log$8.error(`Instrument not registered: ${name}`);
-      return false;
-    }
-    registered.isActive = true;
-    this.reinitializeActiveInstruments();
-    log$8.debug(`Activated instrument (reinit): ${name}`);
-    return true;
-  }
-  /**
-   * Deactivate an instrument (hide it, don't destroy to preserve stack position if possible, 
-   * or destroy if we want to remove it completely)
-   */
-  static deactivateInstrument(name) {
-    const registered = this.registeredInstruments.get(name);
-    if (!registered) return false;
-    registered.isActive = false;
-    if (registered.definition.onDestroy) {
-      try {
-        registered.definition.onDestroy();
-      } catch (e) {
-      }
-    }
-    this.reinitializeActiveInstruments();
-    log$8.debug(`Deactivated instrument (reinit): ${name}`);
-    return true;
-  }
-  /**
-   * Ensure all registered definitions exist in instruments.definitions
-   */
-  static ensureDefinitionsRegistered() {
-    const instruments = unsafeWindow.instruments;
-    if (!(instruments == null ? void 0 : instruments.definitions)) return;
-    for (const [name, registered] of this.registeredInstruments) {
-      if (!instruments.definitions[name]) {
-        const geofsDefinition = {
-          container: registered.definition.container,
-          stackX: registered.definition.stackX ?? true,
-          group: registered.definition.group || "all",
-          compositors: registered.definition.compositors || "css",
-          overlay: registered.definition.overlay
-        };
-        if (registered.definition.animations) {
-          geofsDefinition.animations = registered.definition.animations;
-        }
-        if (registered.definition.visibility !== void 0) {
-          geofsDefinition.visibility = registered.definition.visibility;
-        }
-        instruments.definitions[name] = geofsDefinition;
-        log$8.debug(`Ensured definition exists: ${name}`);
-      }
-    }
-  }
-  /**
-   * Re-initialize GeoFS instruments to include currently active registered instruments
-   */
-  static reinitializeActiveInstruments() {
-    var _a;
-    const instruments = unsafeWindow.instruments;
-    if (!instruments) {
-      log$8.warn("Cannot reinitialize instruments: GeoFS instruments not available");
-      return;
-    }
-    this.ensureDefinitionsRegistered();
-    const listObj = {};
-    if (instruments.list) {
-      for (const key in instruments.list) {
-        listObj[key] = "";
-      }
-    }
-    for (const [name, registered] of this.registeredInstruments) {
-      if (registered.isActive) {
-        listObj[name] = "";
-      } else {
-        if (listObj[name]) delete listObj[name];
-      }
-    }
-    try {
-      instruments.init(listObj);
-      for (const [name, registered] of this.registeredInstruments) {
-        registered.indicator = ((_a = instruments.list) == null ? void 0 : _a[name]) || null;
-        if (registered.indicator && registered.definition.onInit) {
-          try {
-            registered.definition.onInit();
-          } catch (e) {
-          }
-        }
-      }
-      instruments.rescale && instruments.rescale();
-      instruments.updateScreenPositions && instruments.updateScreenPositions();
-      log$8.debug("Reinitialized active instruments via GeoFS init");
-    } catch (e) {
-      log$8.error("Failed to reinitialize instruments:", e);
-    }
-  }
-  /**
-   * Check if an instrument is active
-   */
-  static isActive(name) {
-    const registered = this.registeredInstruments.get(name);
-    return (registered == null ? void 0 : registered.isActive) ?? false;
-  }
-  /**
-   * Check if instrument exists in instruments.list
-   */
-  static exists(name) {
-    var _a;
-    const instruments = unsafeWindow.instruments;
-    return !!((_a = instruments == null ? void 0 : instruments.list) == null ? void 0 : _a[name]);
-  }
-  /**
-   * Check if an instrument is visible (uses GeoFS native system)
-   */
-  static isVisible(name) {
-    var _a;
-    const instruments = unsafeWindow.instruments;
-    const indicator = (_a = instruments == null ? void 0 : instruments.list) == null ? void 0 : _a[name];
-    if (!indicator) return false;
-    return indicator.visibility !== false;
-  }
-  /**
-   * Get instrument indicator
-   */
-  static getIndicator(name) {
-    var _a;
-    return (_a = this.registeredInstruments.get(name)) == null ? void 0 : _a.indicator;
-  }
-  /**
-   * Show an instrument (uses GeoFS native method)
-   * Works with instruments.show() and instruments.show(groupName)
-   */
-  static show(name) {
-    var _a;
-    const instruments = unsafeWindow.instruments;
-    if ((_a = instruments == null ? void 0 : instruments.list) == null ? void 0 : _a[name]) {
-      instruments.list[name].show();
-      log$8.debug(`Showed instrument: ${name}`);
-    }
-  }
-  /**
-   * Hide an instrument (uses GeoFS native method)
-   * Works with instruments.hide() and instruments.hide(groupName)
-   */
-  static hide(name) {
-    var _a;
-    const instruments = unsafeWindow.instruments;
-    if ((_a = instruments == null ? void 0 : instruments.list) == null ? void 0 : _a[name]) {
-      instruments.list[name].hide();
-      log$8.debug(`Hid instrument: ${name}`);
-    }
-  }
-  /**
-   * Toggle instrument visibility
-   */
-  static toggle(name) {
-    if (this.isVisible(name)) {
-      this.hide(name);
-    } else {
-      this.show(name);
-    }
-  }
-  /**
-   * Set instrument opacity (uses GeoFS native method)
-   */
-  static setOpacity(name, opacity) {
-    var _a, _b;
-    const instruments = unsafeWindow.instruments;
-    if ((_b = (_a = instruments == null ? void 0 : instruments.list) == null ? void 0 : _a[name]) == null ? void 0 : _b.overlay) {
-      instruments.list[name].overlay.setOpacity(opacity);
-    }
-  }
-  /**
-   * Rescale an instrument (uses GeoFS native method)
-   */
-  static rescale(name) {
-    var _a;
-    const instruments = unsafeWindow.instruments;
-    if ((_a = instruments == null ? void 0 : instruments.list) == null ? void 0 : _a[name]) {
-      instruments.list[name].scale();
-    }
-  }
-  /**
-   * Update screen position for an instrument
-   */
-  static updateScreenPosition(name) {
-    var _a, _b;
-    const instruments = unsafeWindow.instruments;
-    const geofs2 = unsafeWindow.geofs;
-    const indicator = (_a = instruments == null ? void 0 : instruments.list) == null ? void 0 : _a[name];
-    if (!indicator || !indicator.definition) return;
-    if (((_b = geofs2 == null ? void 0 : geofs2.camera) == null ? void 0 : _b.currentModeName) === "cockpit" && indicator.definition.cockpit) {
-      indicator.updateCockpitPosition();
-    } else {
-      if (instruments.updateScreenPositions) {
-        instruments.updateScreenPositions();
-      }
-    }
-  }
-  /**
-   * Unregister an instrument completely
-   */
-  static unregister(name) {
-    var _a;
-    this.deactivateInstrument(name);
-    const instruments = unsafeWindow.instruments;
-    if ((_a = instruments == null ? void 0 : instruments.definitions) == null ? void 0 : _a[name]) {
-      delete instruments.definitions[name];
-    }
-    this.registeredInstruments.delete(name);
-    log$8.debug(`Unregistered instrument: ${name}`);
-  }
-  /**
-   * Get all registered instrument names
-   */
-  static getRegisteredInstruments() {
-    return Array.from(this.registeredInstruments.keys());
-  }
-  /**
-   * Apply custom layout logic (e.g. new lines)
-   * This runs after instruments.init has placed everything in a single row
-   */
-  /**
-   * Get all active instrument names
-   */
-  static getActiveInstruments() {
-    return Array.from(this.registeredInstruments.entries()).filter(([, r]) => r.isActive).map(([name]) => name);
-  }
-  /**
-   * Cleanup - restore ALL original functions and remove all custom instruments
-   */
-  static cleanup() {
-    const instruments = unsafeWindow.instruments;
-    for (const name of this.registeredInstruments.keys()) {
-      this.deactivateInstrument(name);
-    }
-    if (instruments) {
-      if (this.originals.init) instruments.init = this.originals.init;
-      if (this.originals.update) instruments.update = this.originals.update;
-      if (this.originals.show) instruments.show = this.originals.show;
-      if (this.originals.hide) instruments.hide = this.originals.hide;
-      if (this.originals.toggle) instruments.toggle = this.originals.toggle;
-      if (this.originals.setOpacity) instruments.setOpacity = this.originals.setOpacity;
-      if (this.originals.rescale) instruments.rescale = this.originals.rescale;
-      if (this.originals.reset) instruments.reset = this.originals.reset;
-      if (this.originals.updateScreenPositions) instruments.updateScreenPositions = this.originals.updateScreenPositions;
-      if (this.originals.updateCockpitPositions) instruments.updateCockpitPositions = this.originals.updateCockpitPositions;
-    }
-    this.originals = {
-      init: null,
-      update: null,
-      show: null,
-      hide: null,
-      toggle: null,
-      setOpacity: null,
-      rescale: null,
-      reset: null,
-      updateScreenPositions: null,
-      updateCockpitPositions: null
-    };
-    this.registeredInstruments.clear();
-    this.isInitialized = false;
-    log$8.info("InstrumentManager cleaned up - all original functions restored");
-  }
-}
-__publicField(InstrumentManager, "registeredInstruments", /* @__PURE__ */ new Map());
-__publicField(InstrumentManager, "originals", {
-  init: null,
-  update: null,
-  show: null,
-  hide: null,
-  toggle: null,
-  setOpacity: null,
-  rescale: null,
-  reset: null,
-  updateScreenPositions: null,
-  updateCockpitPositions: null
-});
-__publicField(InstrumentManager, "isInitialized", false);
-const log$7 = Logger.create("FuelSystem");
-const FUEL_INSTRUMENT_NAME = "efiFuelGauge";
-const _FuelSystem = class _FuelSystem {
-  // ============================================
-  // INSTRUMENT DEFINITION
-  // ============================================
-  static getInstrumentDefinition() {
-    const fuelFaceSVG = this.createFuelFaceSVG();
-    const serializer = new XMLSerializer();
-    const svgString = serializer.serializeToString(fuelFaceSVG);
-    const fuelFaceBase64 = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgString)));
-    return {
-      name: FUEL_INSTRUMENT_NAME,
-      container: ".geofs-instruments-container",
-      compositors: "canvas,css",
-      stackX: true,
-      group: "all",
-      visibility: true,
-      animations: [{
-        value: "view",
-        type: "show",
-        notEq: "cockpit"
-      }],
-      overlay: {
-        url: "images/instruments/background.png",
-        class: "geofs-instrument-background geofs-fuel-gauge",
-        size: {
-          x: 200,
-          y: 200
-        },
-        anchor: {
-          x: 100,
-          y: 100
-        },
-        position: {
-          x: 100,
-          y: 100
-        },
-        rescale: true,
-        rescalePosition: true,
-        overlays: [{
-          url: fuelFaceBase64,
-          anchor: {
-            x: 100,
-            y: 100
-          },
-          size: {
-            x: 200,
-            y: 200
-          },
-          position: {
-            x: 0,
-            y: 0
-          }
-        }, {
-          animations: [{
-            type: "rotate",
-            value: "fuelPercentage",
-            ratio: -2.7,
-            offset: 135,
-            min: 0,
-            max: 100
-          }],
-          url: "images/instruments/airspeed-hand.png",
-          anchor: {
-            x: 10,
-            y: 34
-          },
-          size: {
-            x: 20,
-            y: 120
-          },
-          position: {
-            x: 0,
-            y: 0
-          },
-          class: "geofs-fuel-needle"
-        }, {
-          animations: [{
-            type: "rotate",
-            value: "fuelConsumption",
-            ratio: -120,
-            min: 0
-          }],
-          url: "images/instruments/mach-hand.png",
-          anchor: {
-            x: 5,
-            y: 5
-          },
-          size: {
-            x: 11,
-            y: 31
-          },
-          position: {
-            x: 0,
-            y: -60
-          },
-          class: "geofs-fuel-consumption-needle"
-        }]
-      },
-      onInit: () => _FuelSystem.onInstrumentReady(),
-      onDestroy: () => _FuelSystem.onInstrumentDestroyed(),
-      onShow: () => log$7.debug("Fuel gauge shown"),
-      onHide: () => log$7.debug("Fuel gauge hidden")
-    };
-  }
-  // ============================================
-  // INSTRUMENT CALLBACKS
-  // ============================================
-  static onInstrumentReady() {
-    this.updateAnimationValues();
-    log$7.debug("Fuel gauge ready");
-  }
-  static onInstrumentDestroyed() {
-    log$7.debug("Fuel gauge destroyed");
-  }
-  // ============================================
-  // STORAGE
-  // ============================================
-  static getStorage() {
-    var _a;
-    return (_a = unsafeWindow.flightAssistant) == null ? void 0 : _a.Storage;
-  }
-  static async loadSettings() {
-    try {
-      const Storage2 = this.getStorage();
-      if (!Storage2) return;
-      const savedCapacity = await Storage2.get(this.STORAGE_KEYS.capacityMultiplier);
-      const savedConsumption = await Storage2.get(this.STORAGE_KEYS.consumptionMultiplier);
-      if (typeof savedCapacity === "number") this.capacityMultiplier = savedCapacity;
-      if (typeof savedConsumption === "number") this.consumptionMultiplier = savedConsumption;
-      log$7.debug("Loaded settings:", {
-        capacityMultiplier: this.capacityMultiplier,
-        consumptionMultiplier: this.consumptionMultiplier
-      });
-    } catch (error) {
-      log$7.error("Failed to load settings:", error);
-    }
-  }
-  static saveSettings() {
-    try {
-      const Storage2 = this.getStorage();
-      if (!Storage2) return;
-      Storage2.write(this.STORAGE_KEYS.capacityMultiplier, this.capacityMultiplier);
-      Storage2.write(this.STORAGE_KEYS.consumptionMultiplier, this.consumptionMultiplier);
-    } catch (error) {
-      log$7.error("Failed to save settings:", error);
-    }
-  }
-  static saveFuelState() {
-    try {
-      const Storage2 = this.getStorage();
-      if (!Storage2) return;
-      Storage2.write(this.STORAGE_KEYS.fuelPercentage, this.fuelPercentage);
-      Storage2.write(this.STORAGE_KEYS.aircraftId, this.currentAircraftId);
-      Storage2.write(this.STORAGE_KEYS.isActive, this.isActive);
-    } catch (error) {
-      log$7.error("Failed to save fuel state:", error);
-    }
-  }
-  static async loadFuelState() {
-    try {
-      const Storage2 = this.getStorage();
-      if (!Storage2) return {
-        percentage: 100,
-        isActive: false
-      };
-      const savedPercentage = await Storage2.get(this.STORAGE_KEYS.fuelPercentage);
-      const savedAircraftId = await Storage2.get(this.STORAGE_KEYS.aircraftId);
-      const savedIsActive = await Storage2.get(this.STORAGE_KEYS.isActive);
-      if (savedAircraftId !== this.currentAircraftId && savedAircraftId !== void 0) {
-        return {
-          percentage: 100,
-          isActive: savedIsActive === true
-        };
-      }
-      return {
-        percentage: typeof savedPercentage === "number" ? savedPercentage : 100,
-        isActive: savedIsActive === true
-      };
-    } catch (error) {
-      log$7.error("Failed to load fuel state:", error);
-      return {
-        percentage: 100,
-        isActive: false
-      };
-    }
-  }
-  static clearStorage() {
-    try {
-      const Storage2 = this.getStorage();
-      if (!Storage2) return;
-      Storage2.delete(this.STORAGE_KEYS.fuelPercentage);
-      Storage2.delete(this.STORAGE_KEYS.aircraftId);
-      Storage2.delete(this.STORAGE_KEYS.isActive);
-    } catch (error) {
-      log$7.error("Failed to clear storage:", error);
-    }
-  }
-  // ============================================
-  // SETTINGS
-  // ============================================
-  static setCapacityMultiplier(value) {
-    this.capacityMultiplier = Math.max(0.1, Math.min(2, value));
-    this.saveSettings();
-    this.recalculateCapacity();
-  }
-  static setConsumptionMultiplier(value) {
-    this.consumptionMultiplier = Math.max(1e-3, Math.min(1, value));
-    this.saveSettings();
-  }
-  static recalculateCapacity() {
-    var _a, _b, _c;
-    const aircraft = (_b = (_a = unsafeWindow.geofs) == null ? void 0 : _a.aircraft) == null ? void 0 : _b.instance;
-    if (!aircraft) return;
-    const aircraftMass = ((_c = aircraft.definition) == null ? void 0 : _c.mass) || 1e3;
-    const oldPercentage = this.fuelPercentage;
-    this.fuelCapacityGal = aircraftMass * this.capacityMultiplier * this.KG_TO_GAL;
-    this.currentFuelGal = this.fuelCapacityGal * oldPercentage / 100;
-  }
-  // ============================================
-  // INITIALIZATION
-  // ============================================
-  static async initialize() {
-    var _a, _b, _c;
-    if (this.isInitializing) return;
-    this.isInitializing = true;
-    try {
-      const aircraft = (_b = (_a = unsafeWindow.geofs) == null ? void 0 : _a.aircraft) == null ? void 0 : _b.instance;
-      if (!aircraft) {
-        log$7.error("No aircraft instance found, retrying...");
-        this.isInitializing = false;
-        setTimeout(() => this.initialize(), 1e3);
-        return;
-      }
-      const aircraftId = aircraft.id || 0;
-      const aircraftChanged = this.currentAircraftId !== aircraftId && this.currentAircraftId !== -1;
-      if (aircraftChanged && this.gaugeExists()) {
-        InstrumentManager.deactivateInstrument(FUEL_INSTRUMENT_NAME);
-      }
-      const aircraftMass = ((_c = aircraft.definition) == null ? void 0 : _c.mass) || 1e3;
-      this.lastAircraftMassKg = aircraftMass;
-      await this.loadSettings();
-      this.fuelCapacityGal = aircraftMass * this.capacityMultiplier * this.KG_TO_GAL;
-      const hasEngines = aircraft.engines && Array.isArray(aircraft.engines) && aircraft.engines.length > 0;
-      const savedState = await this.loadFuelState();
-      this.fuelPercentage = savedState.percentage;
-      this.currentFuelGal = this.fuelCapacityGal * savedState.percentage / 100;
-      this.lastUpdateTime = Date.now();
-      this.currentAircraftId = aircraftId;
-      this.isActive = savedState.isActive;
-      this.isInitializing = false;
-      if (this.isActive && hasEngines) {
-        if (!this.gaugeExists() || aircraftChanged) {
-          this.createFuelIndicator();
-        }
-        this.startMonitoring();
-      }
-    } catch (error) {
-      log$7.error("Initialization failed:", error);
-      this.isActive = false;
-      this.isInitializing = false;
-    }
-  }
-  // ============================================
-  // ACTIVATION / DEACTIVATION
-  // ============================================
-  static async activate() {
-    var _a, _b, _c;
-    if (this.isActive) return;
-    const aircraft = (_b = (_a = unsafeWindow.geofs) == null ? void 0 : _a.aircraft) == null ? void 0 : _b.instance;
-    if (!aircraft) {
-      log$7.error("No aircraft instance found");
-      return;
-    }
-    const hasEngines = (aircraft == null ? void 0 : aircraft.engines) && Array.isArray(aircraft.engines) && aircraft.engines.length > 0;
-    if (!hasEngines) {
-      log$7.debug("No engines, skipping activation");
-      return;
-    }
-    if (this.fuelCapacityGal === 0) {
-      const aircraftMass = ((_c = aircraft.definition) == null ? void 0 : _c.mass) || 1e3;
-      this.lastAircraftMassKg = aircraftMass;
-      await this.loadSettings();
-      this.fuelCapacityGal = aircraftMass * this.capacityMultiplier * this.KG_TO_GAL;
-      this.currentAircraftId = aircraft.id || 0;
-      const savedState = await this.loadFuelState();
-      this.fuelPercentage = savedState.percentage;
-      this.currentFuelGal = this.fuelCapacityGal * savedState.percentage / 100;
-      this.lastUpdateTime = Date.now();
-    }
-    this.isActive = true;
-    this.saveFuelState();
-    InstrumentManager.init();
-    if (!InstrumentManager.isActive(FUEL_INSTRUMENT_NAME)) {
-      InstrumentManager.registerDefinition(this.getInstrumentDefinition());
-      InstrumentManager.activateInstrument(FUEL_INSTRUMENT_NAME);
-    } else {
-      InstrumentManager.show(FUEL_INSTRUMENT_NAME);
-    }
-    this.startMonitoring();
-    log$7.info("Fuel system activated");
-  }
-  static deactivate() {
-    var _a, _b;
-    if (!this.isActive) return;
-    this.isActive = false;
-    this.unhookFlightTick();
-    if (this.saveIntervalId !== null) {
-      clearInterval(this.saveIntervalId);
-      this.saveIntervalId = null;
-    }
-    const aircraft = (_b = (_a = unsafeWindow.geofs) == null ? void 0 : _a.aircraft) == null ? void 0 : _b.instance;
-    if (aircraft && aircraft.crashed) {
-      aircraft.crashed = false;
-    }
-    InstrumentManager.hide(FUEL_INSTRUMENT_NAME);
-    this.saveFuelState();
-    log$7.info("Fuel system deactivated");
-  }
-  static gaugeExists() {
-    return InstrumentManager.isActive(FUEL_INSTRUMENT_NAME);
-  }
-  // ============================================
-  // MONITORING
-  // ============================================
-  static startMonitoring() {
-    this.hookFlightTick();
-    if (this.saveIntervalId !== null) {
-      clearInterval(this.saveIntervalId);
-    }
-    this.saveIntervalId = window.setInterval(() => {
-      this.saveFuelState();
-      this.checkAircraftChange();
-    }, 5e3);
-  }
-  static hookFlightTick() {
-    if (this.isHooked) return;
-    const flight = unsafeWindow.flight;
-    if (!flight || typeof flight.tick !== "function") {
-      log$7.warn("flight.tick not found, retrying...");
-      setTimeout(() => this.hookFlightTick(), 1e3);
-      return;
-    }
-    this.originalFlightTick = flight.tick.bind(flight);
-    const self = this;
-    flight.tick = function(e, t, a) {
-      if (self.originalFlightTick) {
-        self.originalFlightTick(e, t, a);
-      }
-      if (self.isActive) {
-        self.tickUpdate(e);
-      }
-    };
-    this.isHooked = true;
-    log$7.debug("Hooked into flight.tick");
-  }
-  static unhookFlightTick() {
-    if (!this.isHooked) return;
-    const flight = unsafeWindow.flight;
-    if (flight && this.originalFlightTick) {
-      flight.tick = this.originalFlightTick;
-      this.originalFlightTick = null;
-    }
-    this.isHooked = false;
-  }
-  static checkAircraftChange() {
-    var _a, _b, _c;
-    const aircraft = (_b = (_a = unsafeWindow.geofs) == null ? void 0 : _a.aircraft) == null ? void 0 : _b.instance;
-    if (!aircraft) return;
-    const currentId = aircraft.id || 0;
-    if (currentId !== this.currentAircraftId && this.currentAircraftId !== -1) {
-      setTimeout(() => this.initialize(), 500);
-      return;
-    }
-    const aircraftMass = ((_c = aircraft.definition) == null ? void 0 : _c.mass) || 0;
-    if (this.lastAircraftMassKg !== null && aircraftMass !== this.lastAircraftMassKg) {
-      const newCapacityGal = aircraftMass * this.capacityMultiplier * this.KG_TO_GAL;
-      const oldPercentage = this.fuelPercentage;
-      this.fuelCapacityGal = newCapacityGal;
-      this.currentFuelGal = this.fuelCapacityGal * oldPercentage / 100;
-      this.currentFuelGal = Math.max(0, Math.min(this.currentFuelGal, this.fuelCapacityGal));
-      this.fuelPercentage = this.fuelCapacityGal > 0 ? this.currentFuelGal / this.fuelCapacityGal * 100 : 0;
-      this.lastAircraftMassKg = aircraftMass;
-    }
-  }
-  // ============================================
-  // TICK UPDATE & ANIMATION VALUES
-  // ============================================
-  static tickUpdate(deltaTime) {
-    var _a;
-    if (!this.isActive) return;
-    const geofs2 = unsafeWindow.geofs;
-    if (!geofs2 || geofs2.pause) return;
-    const aircraft = (_a = geofs2 == null ? void 0 : geofs2.aircraft) == null ? void 0 : _a.instance;
-    if (!aircraft) return;
-    if (!aircraft.engines || !Array.isArray(aircraft.engines) || aircraft.engines.length === 0) {
-      return;
-    }
-    let totalConsumptionGalPerSec = 0;
-    for (let i = 0; i < aircraft.engines.length; i++) {
-      const engine = aircraft.engines[i];
-      const thrust = Math.abs((engine == null ? void 0 : engine.currentThrust) ?? 0);
-      const rpm = Math.abs((engine == null ? void 0 : engine.rpm) || 0);
-      if (!rpm || rpm === 0) continue;
-      const perEngineKgPerSec = thrust / rpm * this.consumptionMultiplier;
-      const perEngineGalPerSec = perEngineKgPerSec * this.KG_TO_GAL;
-      totalConsumptionGalPerSec += perEngineGalPerSec;
-    }
-    this.consumptionRateGalPerSec = totalConsumptionGalPerSec;
-    this.updateAnimationValues();
-    if (this.fuelPercentage > 0) {
-      const consumedFuel = this.consumptionRateGalPerSec * deltaTime;
-      this.currentFuelGal = Math.max(0, this.currentFuelGal - consumedFuel);
-      this.fuelPercentage = this.currentFuelGal / this.fuelCapacityGal * 100;
-      if (aircraft.crashed) {
-        aircraft.crashed = false;
-      }
-    }
-    if (this.fuelPercentage < 20 && this.fuelPercentage > 19.5) {
-      this.showLowFuelWarning();
-    }
-    if (this.fuelPercentage <= 0) {
-      this.onFuelEmpty();
-    }
-  }
-  static updateAnimationValues() {
-    var _a;
-    const geofs2 = unsafeWindow.geofs;
-    if ((_a = geofs2 == null ? void 0 : geofs2.animation) == null ? void 0 : _a.values) {
-      geofs2.animation.values.fuelPercentage = this.fuelPercentage;
-      geofs2.animation.values.fuelConsumption = this.consumptionRateGalPerSec;
-    }
-  }
-  // ============================================
-  // FUEL OPERATIONS
-  // ============================================
-  static refuel(percentage = 100) {
-    var _a, _b;
-    percentage = Math.max(0, Math.min(100, percentage));
-    this.fuelPercentage = percentage;
-    this.currentFuelGal = this.fuelCapacityGal * percentage / 100;
-    const aircraft = (_b = (_a = unsafeWindow.geofs) == null ? void 0 : _a.aircraft) == null ? void 0 : _b.instance;
-    if (aircraft && this.fuelPercentage > 0 && aircraft.crashed) {
-      aircraft.crashed = false;
-    }
-    this.saveFuelState();
-    this.updateAnimationValues();
-  }
-  static showLowFuelWarning() {
-  }
-  static onFuelEmpty() {
-    var _a, _b;
-    const aircraft = (_b = (_a = unsafeWindow.geofs) == null ? void 0 : _a.aircraft) == null ? void 0 : _b.instance;
-    if (aircraft) {
-      aircraft.crashed = true;
-      if (typeof aircraft.stopEngine === "function") {
-        aircraft.stopEngine();
-      }
-    }
-  }
-  // ============================================
-  // INSTRUMENT CREATION
-  // ============================================
-  static createFuelIndicator() {
-    var _a, _b, _c;
-    if (this.gaugeExists() || this.creatingGauge) return;
-    this.creatingGauge = true;
-    try {
-      const aircraft = (_b = (_a = unsafeWindow.geofs) == null ? void 0 : _a.aircraft) == null ? void 0 : _b.instance;
-      if (!aircraft || !((_c = aircraft.engines) == null ? void 0 : _c.length)) {
-        this.creatingGauge = false;
-        return;
-      }
-      if (!unsafeWindow.instruments) {
-        this.creatingGauge = false;
-        return;
-      }
-      InstrumentManager.init();
-      InstrumentManager.registerDefinition(this.getInstrumentDefinition());
-      if (InstrumentManager.activateInstrument(FUEL_INSTRUMENT_NAME)) {
-        this.updateAnimationValues();
-        log$7.debug("Fuel indicator created");
-      }
-    } catch (error) {
-      log$7.error("Failed to create fuel indicator:", error);
-    } finally {
-      this.creatingGauge = false;
-    }
-  }
-  // ============================================
-  // SVG GENERATION
-  // ============================================
-  static createFuelFaceSVG() {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("width", "200");
-    svg.setAttribute("height", "200");
-    svg.setAttribute("viewBox", "0 0 200 200");
-    const cx = 100;
-    const cy = 100;
-    const radius = 88;
-    const arcWidth = 10;
-    const arcs = [{
-      start: 0,
-      end: 10,
-      color: "#ff0000"
-    }, {
-      start: 10,
-      end: 40,
-      color: "#ff8800"
-    }, {
-      start: 40,
-      end: 75,
-      color: "#ffdd00"
-    }, {
-      start: 75,
-      end: 100,
-      color: "#00ff00"
-    }];
-    const percentToAngle = (percent) => {
-      return -135 + percent / 100 * 270;
-    };
-    const createArcPath = (startPercent, endPercent, r) => {
-      const startAngle = percentToAngle(startPercent) * Math.PI / 180;
-      const endAngle = percentToAngle(endPercent) * Math.PI / 180;
-      const x1 = cx + r * Math.cos(startAngle);
-      const y1 = cy + r * Math.sin(startAngle);
-      const x2 = cx + r * Math.cos(endAngle);
-      const y2 = cy + r * Math.sin(endAngle);
-      const largeArc = endAngle - startAngle > Math.PI ? 1 : 0;
-      return `M ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2}`;
-    };
-    let svgContent = '<g transform="rotate(270 100 100)">';
-    for (const arc of arcs) {
-      svgContent += `<path d="${createArcPath(arc.start, arc.end, radius)}" fill="none" stroke="${arc.color}" stroke-width="${arcWidth}" stroke-linecap="butt" opacity="0.9"/>`;
-    }
-    for (let percent = 0; percent <= 100; percent += 2) {
-      const angle = percentToAngle(percent) * Math.PI / 180;
-      const isMajor = percent % 10 === 0;
-      const outerRadius = radius - arcWidth / 2 - 2;
-      const innerRadius = isMajor ? outerRadius - 10 : outerRadius - 4;
-      const x1 = cx + innerRadius * Math.cos(angle);
-      const y1 = cy + innerRadius * Math.sin(angle);
-      const x2 = cx + outerRadius * Math.cos(angle);
-      const y2 = cy + outerRadius * Math.sin(angle);
-      const strokeWidth = isMajor ? 3 : 1;
-      const strokeColor = isMajor ? "#ffffff" : "#aaaaaa";
-      svgContent += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${strokeColor}" stroke-width="${strokeWidth}"/>`;
-    }
-    for (let percent = 0; percent <= 100; percent += 10) {
-      const angle = percentToAngle(percent) * Math.PI / 180;
-      const labelRadius = radius - arcWidth / 2 - 22;
-      const x = cx + labelRadius * Math.cos(angle);
-      const y = cy + labelRadius * Math.sin(angle);
-      let label = String(percent);
-      if (percent === 0) label = "E";
-      else if (percent === 100) label = "F";
-      svgContent += `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" fill="#ffffff" font-size="12" font-family="Arial" font-weight="bold" transform="rotate(-270 ${x} ${y})">${label}</text>`;
-    }
-    svgContent += "</g>";
-    svgContent += '<text x="100" y="90" text-anchor="middle" fill="#ffffff" font-size="16" font-family="Arial" font-weight="bold">FUEL</text>';
-    svgContent += '<text x="100" y="120" text-anchor="middle" fill="#ffffff" font-size="10" font-family="Arial">PERCENT</text>';
-    const innerR = 20;
-    const centerX = 100;
-    const centerY = 160;
-    const innerCirc = (2 * Math.PI * innerR).toFixed(3);
-    const tickOuterR = innerR + 8;
-    const frameR = tickOuterR + 2;
-    svgContent += `<circle cx="${centerX}" cy="${centerY}" r="${frameR}" fill="none" stroke="#333" stroke-width="2"/>`;
-    svgContent += `<circle cx="${centerX}" cy="${centerY}" r="${innerR}" fill="none" stroke="#00ff88" stroke-width="3" stroke-linecap="round" transform="rotate(-90 ${centerX} ${centerY})" stroke-dasharray="${innerCirc}" stroke-dashoffset="${innerCirc}"/>`;
-    for (let i = 0; i <= 14; i++) {
-      const value = i * 0.2;
-      const isMajor = Math.abs(value - Math.round(value)) < 1e-6 && (value === 0 || value === 1 || value === 2);
-      const angleDeg = value * 120 - 90;
-      const angle = angleDeg * Math.PI / 180;
-      const outerR = innerR + 6;
-      const innerTickR = isMajor ? outerR - 8 : outerR - 4;
-      const x1 = centerX + outerR * Math.cos(angle);
-      const y1 = centerY + outerR * Math.sin(angle);
-      const x2 = centerX + innerTickR * Math.cos(angle);
-      const y2 = centerY + innerTickR * Math.sin(angle);
-      svgContent += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffffff" stroke-width="${isMajor ? 2 : 1}"/>`;
-      if (isMajor) {
-        const lx = centerX + (innerTickR - 8) * Math.cos(angle);
-        const ly = centerY + (innerTickR - 8) * Math.sin(angle) + 2;
-        svgContent += `<text x="${lx}" y="${ly}" text-anchor="middle" fill="#ffffff" font-size="10" font-family="Arial">${Math.round(value)}</text>`;
-      }
-    }
-    svg.innerHTML = svgContent;
-    return svg;
-  }
-  // ============================================
-  // STATUS & CLEANUP
-  // ============================================
-  static getStatus() {
-    return {
-      isActive: this.isActive,
-      percentage: this.fuelPercentage,
-      currentGal: this.currentFuelGal,
-      capacityGal: this.fuelCapacityGal,
-      consumptionRateGalPerSec: this.consumptionRateGalPerSec
-    };
-  }
-  static cleanup(removeUI = true) {
-    var _a;
-    this.unhookFlightTick();
-    if (this.saveIntervalId !== null) {
-      clearInterval(this.saveIntervalId);
-      this.saveIntervalId = null;
-    }
-    this.isActive = false;
-    this.fuelPercentage = 100;
-    this.currentFuelGal = 0;
-    this.fuelCapacityGal = 0;
-    this.consumptionRateGalPerSec = 0;
-    this.saveFuelState();
-    if (removeUI) {
-      InstrumentManager.deactivateInstrument(FUEL_INSTRUMENT_NAME);
-      const geofs2 = unsafeWindow.geofs;
-      if ((_a = geofs2 == null ? void 0 : geofs2.animation) == null ? void 0 : _a.values) {
-        delete geofs2.animation.values.fuelPercentage;
-        delete geofs2.animation.values.fuelConsumption;
-      }
-    }
-  }
-};
-// State
-__publicField(_FuelSystem, "isActive", false);
-__publicField(_FuelSystem, "fuelPercentage", 100);
-__publicField(_FuelSystem, "fuelCapacityGal", 0);
-__publicField(_FuelSystem, "currentFuelGal", 0);
-__publicField(_FuelSystem, "consumptionRateGalPerSec", 0);
-__publicField(_FuelSystem, "smoothedConsumptionGalPerSec", 0);
-// Constants
-__publicField(_FuelSystem, "KG_TO_GAL", 0.330215);
-// Aircraft tracking
-__publicField(_FuelSystem, "lastAircraftMassKg", null);
-__publicField(_FuelSystem, "currentAircraftId", -1);
-__publicField(_FuelSystem, "lastUpdateTime", 0);
-// Flags
-__publicField(_FuelSystem, "isInitializing", false);
-__publicField(_FuelSystem, "creatingGauge", false);
-__publicField(_FuelSystem, "isHooked", false);
-// Hooks
-__publicField(_FuelSystem, "originalFlightTick", null);
-__publicField(_FuelSystem, "saveIntervalId", null);
-// Settings
-__publicField(_FuelSystem, "capacityMultiplier", 0.6349575);
-__publicField(_FuelSystem, "consumptionMultiplier", 0.05);
-__publicField(_FuelSystem, "STORAGE_KEYS", {
-  fuelPercentage: "fuel_system_percentage",
-  aircraftId: "fuel_system_aircraft_id",
-  isActive: "fuel_system_is_active",
-  capacityMultiplier: "fuel_system_capacity_multiplier",
-  consumptionMultiplier: "fuel_system_consumption_multiplier"
-});
-let FuelSystem = _FuelSystem;
-const log$6 = Logger.create("SaveManager");
-const SAVE_STORAGE_KEY = "aircraft_save";
-const getAircraft = () => {
-  var _a, _b;
-  return (_b = (_a = unsafeWindow.geofs) == null ? void 0 : _a.aircraft) == null ? void 0 : _b.instance;
-};
-const getAircraftKey = () => {
-  const aircraft = getAircraft();
-  if (!(aircraft == null ? void 0 : aircraft.id)) {
-    log$6.warn("No aircraft loaded");
-    return null;
-  }
-  return `${SAVE_STORAGE_KEY}_${aircraft.id}`;
-};
-const extractDefinitionData = () => {
-  var _a;
-  const {
-    allowed
-  } = Props.Definition || {
-    allowed: []
-  };
-  const definition = (_a = getAircraft()) == null ? void 0 : _a.definition;
-  if (!definition || !allowed) {
-    log$6.debug("No definition or allowed props found");
-    return {};
-  }
-  const data = {};
-  for (const prop of allowed) {
-    if (prop.name && prop.name in definition) {
-      data[prop.name] = definition[prop.name];
-    }
-  }
-  log$6.debug(`Extracted ${Object.keys(data).length} definition properties`);
-  return data;
-};
-const extractEngineData = () => {
-  var _a;
-  const {
-    allowed
-  } = Props.Engines || {
-    allowed: []
-  };
-  const engines = (_a = getAircraft()) == null ? void 0 : _a.engines;
-  if (!engines || !allowed) {
-    log$6.debug("No engines or allowed props found");
-    return [];
-  }
-  const data = [];
-  for (let i = 0; i < engines.length; i++) {
-    const engineData = {};
-    for (const prop of allowed) {
-      if (prop.name && prop.name in engines[i]) {
-        engineData[prop.name] = engines[i][prop.name];
-      }
-    }
-    data.push({
-      index: i,
-      name: engines[i].name || `Engine ${i + 1}`,
-      data: engineData
-    });
-  }
-  log$6.debug(`Extracted data for ${data.length} engines`);
-  return data;
-};
-const applyDefinitionData = (data) => {
-  var _a;
-  const definition = (_a = getAircraft()) == null ? void 0 : _a.definition;
-  if (!definition) return 0;
-  let appliedCount = 0;
-  for (const [key, value] of Object.entries(data)) {
-    if (key in definition) {
-      definition[key] = value;
-      appliedCount++;
-    }
-  }
-  log$6.debug(`Applied ${appliedCount} definition properties`);
-  return appliedCount;
-};
-const applyEngineData = (enginesData) => {
-  var _a;
-  const engines = (_a = getAircraft()) == null ? void 0 : _a.engines;
-  if (!engines) return 0;
-  let appliedCount = 0;
-  for (const engineData of enginesData) {
-    if (engineData.index < engines.length) {
-      for (const [key, value] of Object.entries(engineData.data)) {
-        if (key in engines[engineData.index]) {
-          engines[engineData.index][key] = value;
-          appliedCount++;
-        }
-      }
-    }
-  }
-  log$6.debug(`Applied ${appliedCount} engine properties`);
-  return appliedCount;
-};
-const saveAircraft = async () => {
-  var _a;
-  try {
-    const aircraftKey = getAircraftKey();
-    if (!aircraftKey) {
-      Notify.errorNow("No aircraft loaded");
-      return false;
-    }
-    const aircraft = getAircraft();
-    const definitionData = extractDefinitionData();
-    const engineData = extractEngineData();
-    if (Object.keys(definitionData).length === 0 && engineData.length === 0) {
-      Notify.errorNow("No data to save");
-      return false;
-    }
-    const saveData = {
-      aircraftId: aircraft.id,
-      aircraftName: ((_a = aircraft.definition) == null ? void 0 : _a.name) || "Unknown",
-      timestamp: Date.now(),
-      version: Storage.version,
-      definition: definitionData,
-      engines: engineData
-    };
-    await Storage.set(aircraftKey, saveData);
-    const defCount = Object.keys(definitionData).length;
-    const engCount = engineData.reduce((sum, e) => sum + Object.keys(e.data).length, 0);
-    log$6.info(`Saved aircraft: ${saveData.aircraftName} (${defCount} definition props, ${engCount} engine props)`);
-    Notify.successNow(`Saved ${saveData.aircraftName}: ${defCount} definition, ${engCount} engine properties`);
-    return true;
-  } catch (error) {
-    log$6.error("Save failed:", error);
-    Notify.errorNow("Failed to save aircraft configuration");
-    return false;
-  }
-};
-const loadAircraft = async () => {
-  try {
-    const aircraftKey = getAircraftKey();
-    if (!aircraftKey) {
-      Notify.errorNow("No aircraft loaded");
-      return false;
-    }
-    log$6.debug(`Loading from key: ${aircraftKey}`);
-    const saveData = await Storage.get(aircraftKey);
-    log$6.debug("Raw save data:", saveData);
-    if (!saveData) {
-      Notify.infoNow("No saved configuration found for this aircraft");
-      return false;
-    }
-    let parsedData = saveData;
-    if (typeof saveData === "string") {
-      try {
-        parsedData = JSON.parse(saveData);
-        log$6.debug("Parsed string data:", parsedData);
-      } catch (e) {
-        log$6.error("Failed to parse save data string:", e);
-      }
-    }
-    let defApplied = 0;
-    let engApplied = 0;
-    if (parsedData.definition && Object.keys(parsedData.definition).length > 0) {
-      defApplied = applyDefinitionData(parsedData.definition);
-    }
-    if (parsedData.engines && parsedData.engines.length > 0) {
-      engApplied = applyEngineData(parsedData.engines);
-    }
-    const savedDate = new Date(parsedData.timestamp).toLocaleString();
-    log$6.info(`Loaded aircraft: ${parsedData.aircraftName} (${defApplied} definition, ${engApplied} engine properties)`);
-    Notify.successNow(`Loaded: ${defApplied} definition, ${engApplied} engine properties (saved: ${savedDate})`);
-    setTimeout(() => {
-      reloadUI();
-    }, 100);
-    return true;
-  } catch (error) {
-    log$6.error("Load failed:", error);
-    Notify.errorNow("Failed to load aircraft configuration");
-    return false;
-  }
-};
-const deleteAircraftSave = async () => {
-  try {
-    const aircraftKey = getAircraftKey();
-    if (!aircraftKey) {
-      Notify.errorNow("No aircraft loaded");
-      return false;
-    }
-    const exists = await Storage.has(aircraftKey);
-    if (!exists) {
-      Notify.infoNow("No saved configuration to delete");
-      return false;
-    }
-    await Storage.remove(aircraftKey);
-    log$6.info("Deleted aircraft save");
-    Notify.successNow("Saved configuration deleted");
-    return true;
-  } catch (error) {
-    log$6.error("Delete failed:", error);
-    Notify.errorNow("Failed to delete saved configuration");
-    return false;
-  }
-};
-const hasSave = async () => {
-  const aircraftKey = getAircraftKey();
-  if (!aircraftKey) return false;
-  return await Storage.has(aircraftKey);
-};
-const getSaveInfo = async () => {
-  const aircraftKey = getAircraftKey();
-  if (!aircraftKey) return {
-    exists: false
-  };
-  const saveData = await Storage.get(aircraftKey);
-  if (!saveData) return {
-    exists: false
-  };
-  return {
-    exists: true,
-    timestamp: saveData.timestamp,
-    name: saveData.aircraftName
-  };
-};
-const getAllSaveKeys = async () => {
-  const keys = await Storage.getKeys();
-  return keys.filter((key) => key.startsWith(SAVE_STORAGE_KEY));
-};
-const exportAllSaves = async () => {
-  try {
-    const keys = await getAllSaveKeys();
-    const exports = {};
-    for (const key of keys) {
-      const data = await Storage.get(key);
-      if (data) {
-        exports[key] = data;
-      }
-    }
-    log$6.info(`Exported ${Object.keys(exports).length} saves`);
-    return exports;
-  } catch (error) {
-    log$6.error("Export failed:", error);
-    return {};
-  }
-};
-const importSaves = async (data) => {
-  try {
-    let imported = 0;
-    for (const [key, saveData] of Object.entries(data)) {
-      if (saveData && saveData.aircraftId) {
-        await Storage.set(key, saveData);
-        imported++;
-      }
-    }
-    log$6.info(`Imported ${imported} saves`);
-    Notify.successNow(`Imported ${imported} saves`);
-    return imported;
-  } catch (error) {
-    log$6.error("Import failed:", error);
-    Notify.errorNow("Failed to import saves");
-    return 0;
-  }
-};
-const SaveManager = {
-  save: saveAircraft,
-  load: loadAircraft,
-  delete: deleteAircraftSave,
-  hasSave,
-  getSaveInfo,
-  getAllSaveKeys,
-  exportAll: exportAllSaves,
-  import: importSaves
-};
-const userOptions = {
-  anchor: [15, 15],
-  className: "geofs-map-icon",
-  size: [30, 30]
-};
-const selfOptions = {
-  anchor: [20, 20],
-  className: "geofs-myself-icon",
-  size: [40, 40]
-};
-const options = { user: userOptions, self: selfOptions };
-const groups = {
-  default: [
-    "9",
-    "51",
-    "52",
-    "102",
-    "1000",
-    "1025",
-    "1027",
-    "2726",
-    "2806",
-    "2840",
-    "2844",
-    "2852",
-    "3049",
-    "4090",
-    "4197",
-    "4949",
-    "5002"
-  ],
-  fighter: ["7", "15", "2808", "4251"],
-  fighterJet: [
-    "3",
-    "18",
-    "27",
-    "29",
-    "1024",
-    "2310",
-    "2364",
-    "2556",
-    "2581",
-    "2857",
-    "2948",
-    "2988",
-    "3591",
-    "3617",
-    "5229",
-    "5347",
-    "5405",
-    "5431"
-  ],
-  glider: ["11", "41", "50", "53", "103", "2953", "2968"],
-  singleEngine: [
-    "1",
-    "2",
-    "8",
-    "12",
-    "13",
-    "21",
-    "22",
-    "23",
-    "31",
-    "40",
-    "1019",
-    "1022",
-    "1026",
-    "1069",
-    "2000",
-    "2750",
-    "2786",
-    "2976",
-    "2989",
-    "3211",
-    "4341",
-    "4390",
-    "4409",
-    "4596",
-    "5061",
-    "5486",
-    "5499"
-  ],
-  twinPistonEngine: ["14", "16", "28", "4398", "4401"],
-  privateJet: [],
-  twinTurboprop: ["6", "26", "2864", "3460"],
-  twinjetNarrowBody: [
-    "4",
-    "238",
-    "242",
-    "1001",
-    "1003",
-    "1007",
-    "1008",
-    "2003",
-    "2769",
-    "2772",
-    "2843",
-    "2865",
-    "2870",
-    "2871",
-    "2878",
-    "2879",
-    "2899",
-    "3011",
-    "3054",
-    "3140",
-    "3292",
-    "3534",
-    "4140",
-    "4646",
-    "4743",
-    "4745",
-    "5086",
-    "5156",
-    "5203",
-    "5551"
-  ],
-  rearMountedTwinJet: [],
-  wideBody4Engine: [
-    "10",
-    "252",
-    "1002",
-    "1010",
-    "1012",
-    "2153",
-    "2752",
-    "2951",
-    "5193",
-    "5211",
-    "5314",
-    "5409"
-  ],
-  twinjetNarrowBody2: [],
-  twinjetWideBody: [
-    "24",
-    "25",
-    "235",
-    "237",
-    "239",
-    "240",
-    "244",
-    "1004",
-    "1005",
-    "1006",
-    "1009",
-    "1011",
-    "2386",
-    "2856",
-    "2973",
-    "3179",
-    "3180",
-    "3575",
-    "4402",
-    "4631",
-    "4764"
-  ],
-  narrowBody4Engine: ["20", "1014", "2395"],
-  trijet: ["1023", "5038"],
-  regionalJet: [
-    "236",
-    "1015",
-    "1016",
-    "1017",
-    "1018",
-    "2004",
-    "2700",
-    "2706",
-    "3036",
-    "3307",
-    "3341",
-    "4017"
-  ],
-  heavyCargo: ["2788", "5516"],
-  businessJet: ["5", "1021", "2461", "3109", "5073"],
-  turbopropCommuter: [
-    "247",
-    "1013",
-    "1020",
-    "2418",
-    "2420",
-    "2426",
-    "2892",
-    "2943",
-    "3289",
-    "3436"
-  ]
-};
-var _tmpl$$n = /* @__PURE__ */ template(`<svg><filter id=outline-filter-0 color-interpolation-filters=sRGB x=-50% y=-50% width=200% height=200%><title>Outline</title><feMorphology in=SourceAlpha result=dilated radius=1 operator=dilate x=0></feMorphology><feFlood result=flood style=flood-opacity:0.39;></feFlood><feComposite in=flood in2=dilated operator=in result=outline x=0 y=0></feComposite><feMerge result=merge-0><feMergeNode in=outline></feMergeNode><feMergeNode in=SourceGraphic></svg>`, false, true);
-const defs = {
-  outline: _tmpl$$n()
-};
-class Marker {
-  constructor(props) {
-    __publicField(this, "props");
-    __publicField(this, "plane");
-    this.clear();
-    this.props = props;
-  }
-  hasChildren() {
-    return this.props.children.length > 0;
-  }
-  render(options2) {
-    if (!this.hasChildren()) throw new Error("Marker must have children");
-    const {
-      width,
-      height,
-      viewBox,
-      defs: defs2,
-      children: children2
-    } = this.props;
-    this.plane = this.template("svg", {
-      width: options2.width ?? width,
-      height: options2.height ?? height,
-      viewBox: viewBox ?? `0 0 ${options2.width ?? width} ${options2.height ?? height}`
-    });
-    const fragment = document.createDocumentFragment();
-    if (defs2) {
-      fragment.appendChild(this.template("defs"));
-      for (const def2 of defs2) {
-        fragment.firstChild.appendChild(def2);
-      }
-    }
-    for (const {
-      tagName,
-      attributes
-    } of children2) {
-      let _attributes = Array.from(attributes).reduce((acc, attr) => ({
-        ...acc,
-        [attr.name]: attr.value
-      }), {});
-      let _child = this.template(tagName, _attributes);
-      if (_attributes.filters) {
-        _child.style.filter = `url(${this.defs(_attributes.filters)})`;
-      }
-      if (Object.keys(options2.children).includes(_attributes.name)) {
-        Object.entries(options2.children[_attributes.name]).forEach(([key, value]) => {
-          _child.setAttributeNS(null, key, value);
-        });
-      }
-      fragment.appendChild(_child);
-    }
-    this.plane.appendChild(fragment);
-    return this;
-  }
-  template(elementType, attributes = {}) {
-    const element = document.createElementNS("http://www.w3.org/2000/svg", elementType);
-    Object.entries(attributes).forEach(([key, value]) => {
-      element.setAttributeNS(null, key, value);
-    });
-    return element;
-  }
-  defs(indexes) {
-    return [this.props.defs.filter((index) => indexes.includes(index.toString())).map((def2) => `#${def2.id}`)].join(",");
-  }
-  clear() {
-    this.plane = null;
-  }
-  toBase64() {
-    return `data:image/svg+xml;base64,${btoa(new XMLSerializer().serializeToString(this.plane))}`;
-  }
-}
-var _tmpl$$m = /* @__PURE__ */ template(`<svg><path name=path-0 style="paint-order:fill markers"d="M 5.101 15.347 C 2.964 16.627 1.651 20.48 4.784 22.347 L 18.428 22.427 L 18.34 27.221 L 14.479 29.308 L 14.454 32.061 L 15.93 33.312 L 24.341 33.439 L 25.637 32.184 L 25.606 29.62 L 21.474 27.133 L 21.513 22.427 L 35.197 22.387 C 38.144 20.244 36.826 17.341 35.356 15.585 L 22.554 15.521 L 23.117 12.941 L 21.93 11.38 L 19.954 10.848 L 18.043 11.497 L 16.884 12.976 L 17.333 15.443 L 5.101 15.347"></svg>`, false, true);
-const def = new Marker({
-  width: 40,
-  height: 40,
-  viewBox: "0 0 40 40",
-  defs: [defs.outline],
-  children: [(() => {
-    var _el$ = _tmpl$$m();
-    setAttribute(_el$, "filters", [0]);
-    return _el$;
-  })()]
-});
-var _tmpl$$l = /* @__PURE__ */ template(`<svg><path name=path-0 style="paint-order:fill markers;stroke-linecap:round;stroke-linejoin:round;"d="M 7.462 27.371 L 7.079 28.003 L 7.04 28.816 L 8.516 28.759 L 8.562 28.151 L 17.252 28.185 L 17.146 30.781 L 13.182 34.386 L 13.098 36.219 L 13.519 36.754 L 17.208 36.717 L 18.096 36.428 L 18.176 33.765 L 18.56 35.681 L 19.085 37.248 L 19.707 37.266 L 20 38.6 L 20.299 37.281 L 20.83 37.224 L 21.42 35.624 L 21.69 33.696 L 21.877 36.45 L 22.749 36.722 L 26.521 36.658 L 26.981 35.989 L 26.822 34.255 L 22.927 30.89 L 22.966 28.044 L 31.426 28.065 L 31.576 28.775 L 32.862 28.687 L 32.869 27.938 L 32.413 27.582 L 32.243 21.254 L 31.474 25.144 L 23.77 18.686 L 22.474 14.206 L 21.604 8.572 L 21.17 4.509 L 19.945 1.396 L 18.829 4.558 L 18.389 8.531 L 17.389 14.241 L 16.334 18.726 L 8.577 24.995 L 7.694 21.259 L 7.424 27.369"></svg>`, false, true);
-const fighter = new Marker({
-  width: 40,
-  height: 40,
-  viewBox: "0 0 40 40",
-  defs: [defs.outline],
-  children: [(() => {
-    var _el$ = _tmpl$$l();
-    setAttribute(_el$, "filters", [0]);
-    return _el$;
-  })()]
-});
-var _tmpl$$k = /* @__PURE__ */ template(`<svg><path name=path-0 style="paint-order:fill markers"d="M 19.745 4.207 C 19.819 3.899 20.298 2.806 20.654 4.205 C 20.921 5.256 21.28 7.204 21.28 7.247 C 21.28 7.317 24.835 10.529 25.08 10.757 C 25.323 10.99 25.029 11.865 24.871 11.805 L 21.911 11.006 C 21.503 11.12 23.396 18.508 23.573 18.733 C 23.759 19.18 32.785 28.852 32.57 28.708 C 32.784 29.296 32.515 31.546 32.435 31.33 C 32.419 31.437 24.948 32.67 24.143 32.52 C 23.45 32.313 21.734 32.018 21.734 32.095 L 20.199 35.862 L 18.579 32.108 C 18.484 32.021 16.159 32.567 15.963 32.596 C 15.771 32.626 7.871 31.262 7.926 31.295 C 7.76 31.368 7.538 28.83 7.718 28.747 L 16.511 19.141 C 16.888 18.946 18.961 11.135 18.225 11.043 L 15.319 11.771 C 15.064 11.771 15.195 10.47 15.446 10.47 L 19.041 7.227 L 19.745 4.207 Z"></svg>`, false, true);
-const fighterJet = new Marker({
-  width: 40,
-  height: 40,
-  viewBox: "0 0 40 40",
-  defs: [defs.outline],
-  children: [(() => {
-    var _el$ = _tmpl$$k();
-    setAttribute(_el$, "filters", [0]);
-    return _el$;
-  })()]
-});
-var _tmpl$$j = /* @__PURE__ */ template(`<svg><path name=path-0 style="paint-order:fill markers"d="M 19.379 15.812 C 19.444 14.978 20.585 14.995 20.644 15.869 L 20.761 18.971 C 21.713 18.887 35.793 19.418 35.913 19.479 C 36.8 19.932 36.096 20.578 35.889 20.577 C 35.888 20.577 20.713 21.155 20.713 21.155 L 20.47 27.107 C 21.332 27.712 22.318 28.887 21.939 28.85 L 18.043 28.842 C 17.652 28.875 18.651 27.784 19.522 27.112 L 19.162 21.152 L 3.91 20.643 C 3.479 20.6 2.919 19.876 3.875 19.484 C 3.875 19.484 18.355 18.958 19.162 19.021 L 19.379 15.812 Z"></svg>`, false, true);
-const glider = new Marker({
-  width: 40,
-  height: 40,
-  viewBox: "0 0 40 40",
-  defs: [defs.outline],
-  children: [(() => {
-    var _el$ = _tmpl$$j();
-    setAttribute(_el$, "filters", [0]);
-    return _el$;
-  })()]
-});
-var _tmpl$$i = /* @__PURE__ */ template(`<svg><path name=path-0 style="paint-order:fill markers"d="M 17.826 17.655 L 18.29 13.267 C 18.394 11.302 21.829 11.302 21.725 13.267 L 22.214 17.656 L 36.888 17.967 C 37.101 17.957 36.977 21.653 36.888 21.621 C 36.801 21.59 22.292 22.471 22.292 22.471 C 21.955 22.463 21.278 30.615 21.633 30.606 L 26.166 31.806 C 26.339 31.806 26.346 34.326 26.243 34.326 L 21.008 35.254 L 20.033 37 L 19.076 35.254 L 13.885 34.326 C 13.77 34.326 13.77 31.806 13.885 31.806 L 18.338 30.606 C 18.693 30.412 17.925 22.355 17.718 22.471 L 3.111 21.621 C 2.97 21.621 2.97 17.899 3.111 17.899 L 17.826 17.655 Z"></svg>`, false, true);
-const singleEngine = new Marker({
-  width: 40,
-  height: 40,
-  viewBox: "0 0 40 40",
-  defs: [defs.outline],
-  children: [(() => {
-    var _el$ = _tmpl$$i();
-    setAttribute(_el$, "filters", [0]);
-    return _el$;
-  })()]
-});
-var _tmpl$$h = /* @__PURE__ */ template(`<svg><path name=path-0 style="paint-order:fill markers"d="M 18.155 17.368 L 18.456 13.739 C 18.456 13.143 18.966 10.1 19.071 9.848 C 19.369 9.128 20.023 8.709 20.043 8.761 C 20.114 8.732 20.782 9.056 21.112 9.848 C 21.287 10.275 21.712 13.143 21.712 13.739 L 21.997 17.368 L 25.158 17.368 L 25.158 13.739 C 25.89 13.143 26.898 13.143 27.654 13.739 L 27.654 17.368 L 38.007 17.803 L 38.007 21.981 L 27.654 21.981 C 26.898 23.701 25.858 23.701 25.158 21.981 C 25.158 21.981 22.028 21.981 21.997 21.981 L 21.112 33.163 L 26.898 33.429 L 26.898 36.79 L 13.402 36.79 L 13.402 33.429 L 19.071 33.163 L 18.155 21.981 L 15.21 21.981 C 14.463 23.701 13.402 23.701 12.694 21.981 L 2.007 21.981 L 2.007 17.803 L 12.694 17.368 L 12.694 13.739 C 13.402 13.143 14.525 13.143 15.21 13.739 L 15.21 17.368 L 18.155 17.368 Z"></svg>`, false, true);
-const twinPistonEngine = new Marker({
-  width: 40,
-  height: 40,
-  viewBox: "0 0 40 40",
-  defs: [defs.outline],
-  children: [(() => {
-    var _el$ = _tmpl$$h();
-    setAttribute(_el$, "filters", [0]);
-    return _el$;
-  })()]
-});
-var _tmpl$$g = /* @__PURE__ */ template(`<svg><path name=path-0 style="paint-order:fill markers;stroke-linecap:round;stroke-linejoin:round;"d="M 18.285 17.094 L 7.606 19.124 C 7.458 19.101 6.512 22.72 6.591 22.734 L 16.329 22.745 L 16.713 28.721 L 18.329 28.721 L 19.154 26.824 L 19.154 30.819 L 17.715 32.479 L 17.715 35.51 L 15.777 36.742 L 15.581 38.299 L 20.034 37.312 L 24.645 38.299 L 24.406 36.742 L 22.393 35.51 L 22.393 32.479 L 20.997 30.776 L 20.997 26.824 L 21.794 28.721 L 23.379 28.721 L 23.748 22.745 L 33.575 22.745 C 33.698 22.713 32.732 19.024 32.61 19.056 L 21.794 17.12 L 21.741 4.909 C 21.537 3.741 21.594 3.461 20.997 2.507 C 20.734 2.088 20.505 1.829 20.031 1.7 C 19.591 1.847 19.399 2.045 19.154 2.507 C 18.692 3.377 18.6 3.594 18.329 4.895 L 18.285 17.094 Z"></svg>`, false, true);
-const privateJet = new Marker({
-  width: 40,
-  height: 40,
-  viewBox: "0 0 40 40",
-  defs: [defs.outline],
-  children: [(() => {
-    var _el$ = _tmpl$$g();
-    setAttribute(_el$, "filters", [0]);
-    return _el$;
-  })()]
-});
-var _tmpl$$f = /* @__PURE__ */ template(`<svg><path name=path-0 style="paint-order:fill markers;stroke-linecap:round;stroke-linejoin:round;"d="M 21.699 17.936 L 21.699 7.409 C 21.719 6.981 21.408 6.24 20.924 5.756 C 20.406 5.237 19.986 5.248 19.986 5.248 C 19.986 5.248 19.614 5.276 19.134 5.756 C 18.674 6.217 18.334 7.007 18.334 7.409 L 18.334 17.936 L 18.334 18.315 L 15.338 18.315 L 15.338 15.644 C 14.884 14.551 13.978 14.551 13.546 15.644 L 13.546 18.315 L 1.918 19.041 C 1.727 18.968 1.727 21.517 1.918 21.589 L 13.546 22.256 C 14.193 23.82 14.692 23.821 15.338 22.256 L 18.334 22.256 C 18.334 22.256 19.114 36.07 19.134 36.116 L 13.546 36.854 L 13.546 39.487 L 26.655 39.487 L 26.655 36.91 L 20.924 36.145 L 21.699 22.256 L 24.47 22.256 C 25.11 23.803 25.667 23.808 26.31 22.256 L 37.649 21.589 C 37.856 21.552 37.773 19.017 37.649 19.041 L 26.31 18.315 L 26.31 15.644 C 25.894 14.551 24.936 14.551 24.511 15.644 L 24.511 18.315 L 21.699 18.315 L 21.699 17.936 Z"></svg>`, false, true);
-const twinTurboprop = new Marker({
-  width: 40,
-  height: 40,
-  viewBox: "0 0 40 40",
-  defs: [defs.outline],
-  children: [(() => {
-    var _el$ = _tmpl$$f();
-    setAttribute(_el$, "filters", [0]);
-    return _el$;
-  })()]
-});
-var _tmpl$$e = /* @__PURE__ */ template(`<svg><path name=path-0 style="paint-order:fill markers;stroke-linecap:round;stroke-linejoin:round;"d="M 17.854 4.596 C 17.854 4.596 18.928 1.371 20.004 1.371 C 21.079 1.371 22.153 4.596 22.153 4.596 L 22.153 14.273 L 24.304 15.347 L 24.304 13.197 C 25.38 12.768 25.38 12.758 26.454 13.197 L 26.454 16.423 L 37.205 21.799 C 37.59 21.799 37.613 23.948 37.205 23.948 L 26.454 20.723 C 24.304 20.442 22.153 20.723 22.153 20.723 C 22.153 20.723 21.76 34.735 21.079 34.699 L 26.454 37.29 C 26.745 37.924 26.454 39 26.454 39 C 26.454 39 20.004 37.561 20.004 37.561 C 20.004 37.561 13.553 39 13.553 39 C 13.553 39 13.277 37.924 13.553 37.315 C 13.562 37.297 18.928 34.699 18.928 34.699 C 18.283 34.699 17.854 20.723 17.854 20.723 C 17.854 20.723 15.703 20.428 13.553 20.723 L 2.802 23.948 C 2.4 23.948 2.406 21.799 2.802 21.799 L 13.553 16.371 L 13.553 13.197 C 14.628 12.788 14.628 12.752 15.703 13.197 L 15.703 15.347 L 17.854 14.273 L 17.854 4.596 Z"></svg>`, false, true);
-const twinjetNarrowBody = new Marker({
-  width: 40,
-  height: 40,
-  viewBox: "0 0 40 40",
-  defs: [defs.outline],
-  children: [(() => {
-    var _el$ = _tmpl$$e();
-    setAttribute(_el$, "filters", [0]);
-    return _el$;
-  })()]
-});
-var _tmpl$$d = /* @__PURE__ */ template(`<svg><path name=path-0 style="paint-order:fill markers;stroke-linecap:round;stroke-linejoin:round;"d="M 17.919 4.912 C 17.919 4.912 18.88 0.75 20 0.75 C 21.119 0.75 22.081 4.912 22.081 4.912 L 22.369 13.238 L 25.203 15.318 L 25.203 13.238 C 26.323 12.79 26.167 12.78 27.284 13.238 L 27.284 16.358 L 37.69 21.561 C 38.091 21.561 38.115 23.643 37.69 23.643 L 25.203 20.52 C 23.121 20.107 22.081 20.52 22.081 20.52 C 22.081 20.52 22.081 31.967 21.04 34.049 L 26.244 37.169 C 27.284 37.919 27.008 39.251 27.008 39.251 L 20 37.169 L 13.001 39.251 C 13.001 39.251 12.716 37.917 13.757 37.169 C 13.765 37.151 18.96 34.049 18.96 34.049 C 17.919 31.967 17.919 20.52 17.919 20.52 C 17.919 20.52 16.879 20.093 14.798 20.52 L 2.311 23.643 C 1.893 23.643 1.899 21.561 2.311 21.561 L 12.716 16.358 L 12.716 13.238 C 13.834 12.811 13.679 12.773 14.798 13.238 L 14.798 15.318 L 17.631 13.238 L 17.919 4.912 Z"></svg>`, false, true);
-const twinjetNarrowBody2 = new Marker({
-  width: 40,
-  height: 40,
-  viewBox: "0 0 40 40",
-  defs: [defs.outline],
-  children: [(() => {
-    var _el$ = _tmpl$$d();
-    setAttribute(_el$, "filters", [0]);
-    return _el$;
-  })()]
-});
-var _tmpl$$c = /* @__PURE__ */ template(`<svg><path name=path-0 style="paint-order:fill markers;stroke-linecap:round;stroke-linejoin:round;"d="M 18.5 15.064 L 18.61 2.931 C 18.573 2.931 18.716 2.43 18.904 1.977 C 18.904 1.977 19.485 0.905 20 0.905 C 20.542 0.905 21.121 1.977 21.121 1.977 C 21.313 2.44 21.466 2.941 21.466 2.941 L 21.466 15.117 L 34.454 20 L 34.454 21.003 L 21.466 21.003 L 21.466 23.205 C 21.499 23.041 23.437 23.041 23.404 23.205 L 23.124 28.571 L 21.466 28.571 L 20.717 33.893 L 25.435 37.187 C 25.495 37.187 25.494 38.688 25.435 38.688 L 20 37.187 L 14.487 38.688 C 14.429 38.688 14.429 37.187 14.487 37.187 L 19.301 33.893 L 18.585 28.571 L 16.795 28.571 L 16.5 23.205 C 16.5 23.073 18.585 23.073 18.585 23.205 L 18.585 21.003 L 5.963 21.003 L 5.963 20 L 18.5 15.064 Z"></svg>`, false, true);
-const rearMountedTwinJet = new Marker({
-  width: 40,
-  height: 40,
-  viewBox: "0 0 40 40",
-  defs: [defs.outline],
-  children: [(() => {
-    var _el$ = _tmpl$$c();
-    setAttribute(_el$, "filters", [0]);
-    return _el$;
-  })()]
-});
-var _tmpl$$b = /* @__PURE__ */ template(`<svg><path name=path-0 style="paint-order:fill markers;stroke-linecap:round;stroke-linejoin:round;"d="M 20 4 C 20.36 4 21 5 21 5 C 21 5 22 6.5 22 8 L 22 15.5 L 24 16 L 24 14 C 24 13.5 25.49 13.5 25.49 14 L 25.49 16.5 L 27 17 L 27 15 C 27 14.5 28.5 14.5 28.5 15 L 28.5 17.5 L 36 20 C 36.268 20 36.268 22 36 22 L 22 20.5 L 22 26 C 22 26 22 29 21 34 L 27 37 L 27 39 L 20 37.5 L 13 39 L 13 37 L 19 34 C 18 29 18 26 18 26 L 18 20.5 L 4 22 C 3.81 22 3.82 20 4 20 L 11.503 17.5 L 11.503 15 C 11.503 14.5 13 14.5 13 15 L 13 17 L 14.447 16.5 L 14.447 14 C 14.447 13.5 16 13.5 16 14 L 16 16 L 18 15.5 L 18 8 C 18 6.5 19 5 19 5 C 19 5 19.644 4 20 4 Z"></svg>`, false, true);
-const wideBody4Engine = new Marker({
-  width: 40,
-  height: 40,
-  viewBox: "0 0 40 40",
-  defs: [defs.outline],
-  children: [(() => {
-    var _el$ = _tmpl$$b();
-    setAttribute(_el$, "filters", [0]);
-    return _el$;
-  })()]
-});
-var _tmpl$$a = /* @__PURE__ */ template(`<svg><path name=path-0 style="paint-order:fill markers;stroke-linecap:round;stroke-linejoin:round;"d="M 20 2 C 21.5 2 23 6 23 10 L 23 15 L 25 15.8 L 25 13 L 28 13 L 28 17 L 38 21 L 38 24 L 23 19 L 23 32 L 30 36 L 30 38 L 20 36 L 10 38 L 10 36 L 17 32 L 17 19 L 2 24 L 2 21 L 12 17 L 12 13 L 15 13 L 15 15.8 L 17 15 L 17 10 C 17 6 18.5 2 20 2 Z"></svg>`, false, true);
-const twinjetWideBody = new Marker({
-  width: 40,
-  height: 40,
-  viewBox: "0 0 40 40",
-  defs: [defs.outline],
-  children: [(() => {
-    var _el$ = _tmpl$$a();
-    setAttribute(_el$, "filters", [0]);
-    return _el$;
-  })()]
-});
-var _tmpl$$9 = /* @__PURE__ */ template(`<svg><path name=path-0 style="paint-order:fill markers;stroke-linecap:round;stroke-linejoin:round;"d="M 17.854 4.596 C 17.854 4.596 18.928 1.371 20.004 1.371 C 21.079 1.371 22.153 4.596 22.153 4.596 L 22.153 14.273 L 24.304 15.347 L 24.304 13.197 C 25.38 12.768 25.38 12.758 26.454 13.197 L 26.454 16.423 L 29 17.7 L 29 15.5 C 30.075 15.1 30.075 15.1 31.15 15.5 L 31.15 18.8 L 37.205 21.799 C 37.59 21.799 37.613 23.948 37.205 23.948 L 26.454 20.723 C 24.304 20.442 22.153 20.723 22.153 20.723 C 22.153 20.723 21.76 34.735 21.079 34.699 L 26.454 37.29 C 26.745 37.924 26.454 39 26.454 39 C 26.454 39 20.004 37.561 20.004 37.561 C 20.004 37.561 13.553 39 13.553 39 C 13.553 39 13.277 37.924 13.553 37.315 C 13.562 37.297 18.928 34.699 18.928 34.699 C 18.283 34.699 17.854 20.723 17.854 20.723 C 17.854 20.723 15.703 20.428 13.553 20.723 L 2.802 23.948 C 2.4 23.948 2.406 21.799 2.802 21.799 L 8.85 18.8 L 8.85 15.5 C 9.925 15.1 9.925 15.1 11 15.5 L 11 17.7 L 13.553 16.371 L 13.553 13.197 C 14.628 12.788 14.628 12.752 15.703 13.197 L 15.703 15.347 L 17.854 14.273 L 17.854 4.596 Z"></svg>`, false, true);
-const narrowBody4Engine = new Marker({
-  width: 40,
-  height: 40,
-  viewBox: "0 0 40 40",
-  defs: [defs.outline],
-  children: [(() => {
-    var _el$ = _tmpl$$9();
-    setAttribute(_el$, "filters", [0]);
-    return _el$;
-  })()]
-});
-var _tmpl$$8 = /* @__PURE__ */ template(`<svg><path name=path-0 style="paint-order:fill markers;stroke-linecap:round;stroke-linejoin:round;"d="M 20 2 C 21 2 22 5 22 8 L 22 14 L 36 19 L 36 22 L 22 18 L 22 32 L 28 35 L 28 37 L 20 35.5 L 12 37 L 12 35 L 18 32 L 18 18 L 4 22 L 4 19 L 18 14 L 18 8 C 18 5 19 2 20 2 Z M 20 16 C 21 16 22 17 22 18 C 22 19 21 20 20 20 C 19 20 18 19 18 18 C 18 17 19 16 20 16 Z"></svg>`, false, true);
-const trijet = new Marker({
-  width: 40,
-  height: 40,
-  viewBox: "0 0 40 40",
-  defs: [defs.outline],
-  children: [(() => {
-    var _el$ = _tmpl$$8();
-    setAttribute(_el$, "filters", [0]);
-    return _el$;
-  })()]
-});
-var _tmpl$$7 = /* @__PURE__ */ template(`<svg><path name=path-0 style="paint-order:fill markers;stroke-linecap:round;stroke-linejoin:round;"d="M 20 2 C 20.8 2 21.8 5 21.8 8 L 21.8 15 L 36 22 L 36 24 L 21.8 19 L 21.8 25 L 24.5 25 L 24.5 31 L 21.8 30 L 21.8 33 L 27 36 L 27 38 L 20 37 L 13 38 L 13 36 L 18.2 33 L 18.2 30 L 15.5 31 L 15.5 25 L 18.2 25 L 18.2 19 L 4 24 L 4 22 L 18.2 15 L 18.2 8 C 18.2 5 19.2 2 20 2 Z"></svg>`, false, true);
-const regionalJet = new Marker({
-  width: 40,
-  height: 40,
-  viewBox: "0 0 40 40",
-  defs: [defs.outline],
-  children: [(() => {
-    var _el$ = _tmpl$$7();
-    setAttribute(_el$, "filters", [0]);
-    return _el$;
-  })()]
-});
-var _tmpl$$6 = /* @__PURE__ */ template(`<svg><path name=path-0 style="paint-order:fill markers;stroke-linecap:round;stroke-linejoin:round;"d="M 20 3 C 20.8 3 21.5 6 21.5 9 L 21.5 14 L 23.5 14.5 L 23.5 12 L 26 12 L 26 15.5 L 38 20 L 38 23 L 21.5 18 L 21.5 31 L 29 35 L 29 37 L 20 35 L 11 37 L 11 35 L 18.5 31 L 18.5 18 L 2 23 L 2 20 L 14 15.5 L 14 12 L 16.5 12 L 16.5 14.5 L 18.5 14 L 18.5 9 C 18.5 6 19.2 3 20 3 Z"></svg>`, false, true);
-const heavyCargo = new Marker({
-  width: 40,
-  height: 40,
-  viewBox: "0 0 40 40",
-  defs: [defs.outline],
-  children: [(() => {
-    var _el$ = _tmpl$$6();
-    setAttribute(_el$, "filters", [0]);
-    return _el$;
-  })()]
-});
-var _tmpl$$5 = /* @__PURE__ */ template(`<svg><path name=path-0 style="paint-order:fill markers;stroke-linecap:round;stroke-linejoin:round;"d="M 20 4 C 20.8 4 21.5 6 21.5 8 L 21.5 15 L 35 19 L 35 21 L 21.5 18 L 21.5 23 L 23.5 23 L 23.5 28 L 21.5 28 L 21.5 30 L 26 32 L 26 34 L 20 32.5 L 14 34 L 14 32 L 18.5 30 L 18.5 28 L 16.5 28 L 16.5 23 L 18.5 23 L 18.5 18 L 5 21 L 5 19 L 18.5 15 L 18.5 8 C 18.5 6 19.2 4 20 4 Z"></svg>`, false, true);
-const businessJet = new Marker({
-  width: 40,
-  height: 40,
-  viewBox: "0 0 40 40",
-  defs: [defs.outline],
-  children: [(() => {
-    var _el$ = _tmpl$$5();
-    setAttribute(_el$, "filters", [0]);
-    return _el$;
-  })()]
-});
-var _tmpl$$4 = /* @__PURE__ */ template(`<svg><path name=path-0 style="paint-order:fill markers;stroke-linecap:round;stroke-linejoin:round;"d="M 20 2 L 21.7 5 L 21.7 12 L 23.5 12 L 23.5 11 L 25 11 L 25 13.5 L 37 18 L 37 20.5 L 25 17 L 23.5 17.5 L 21.7 18 L 21.7 29 L 27 31.5 L 27 33.5 L 20 32 L 13 33.5 L 13 31.5 L 18.3 29 L 18.3 18 L 16.5 17.5 L 15 17 L 3 20.5 L 3 18 L 15 13.5 L 15 11 L 16.5 11 L 16.5 12 L 18.3 12 L 18.3 5 L 20 2 Z"></svg>`, false, true);
-const turbopropCommuter = new Marker({
-  width: 40,
-  height: 40,
-  viewBox: "0 0 40 40",
-  defs: [defs.outline],
-  children: [(() => {
-    var _el$ = _tmpl$$4();
-    setAttribute(_el$, "filters", [0]);
-    return _el$;
-  })()]
-});
-const icons = {
-  default: def,
-  fighter,
-  fighterJet,
-  glider,
-  singleEngine,
-  twinPistonEngine,
-  privateJet,
-  twinTurboprop,
-  twinjetNarrowBody,
-  twinjetNarrowBody2,
-  rearMountedTwinJet,
-  wideBody4Engine,
-  twinjetWideBody,
-  narrowBody4Engine,
-  trijet,
-  regionalJet,
-  heavyCargo,
-  businessJet,
-  turbopropCommuter
-};
-const log$5 = Logger.create("RadarSystem");
-const STORAGE_KEYS = {
-  range: "radar_range",
-  showLabels: "radar_show_labels",
-  sweepSpeed: "radar_sweep_speed"
-};
-const DEFAULT_SETTINGS$1 = {
-  range: 50,
-  showLabels: true,
-  sweepSpeed: 4
-};
-const NM_TO_METERS = 1852;
-const RADAR_INSTRUMENT_NAME = "efiRadar";
-const _RadarSystem = class _RadarSystem {
-  // ============================================
-  // INSTRUMENT DEFINITION (used by InstrumentManager)
-  // ============================================
-  static getInstrumentDefinition() {
-    return {
-      name: RADAR_INSTRUMENT_NAME,
-      container: ".geofs-instruments-container",
-      stackX: true,
-      compositors: "css",
-      visibility: true,
-      animations: [{
-        value: "view",
-        type: "show",
-        notEq: "cockpit"
-      }],
-      overlay: {
-        url: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3C/svg%3E",
-        anchor: {
-          x: 100,
-          y: 100
-        },
-        position: {
-          x: 100,
-          y: 100
-        },
-        rescale: true,
-        rescalePosition: true,
-        size: {
-          x: 200,
-          y: 200
-        },
-        class: "efi-radar-background geofs-instrument-background",
-        overlays: [{
-          class: "efi-radar-screen",
-          anchor: {
-            x: 100,
-            y: 100
-          },
-          size: {
-            x: 200,
-            y: 200
-          },
-          position: {
-            x: 0,
-            y: 0
-          }
-        }]
-      },
-      onInit: () => _RadarSystem.onInstrumentReady(),
-      onDestroy: () => _RadarSystem.onInstrumentDestroyed(),
-      onShow: () => log$5.debug("Radar instrument shown"),
-      onHide: () => log$5.debug("Radar instrument hidden")
-    };
-  }
-  static getStyles() {
-    return `
-      .efi-radar-background {
-        position: relative;
-      }
-
+ */Ft(["pointerdown","pointerup","pointermove","click","mousemove"]);const Fi=ve.create("Notify");class X{static success(e,n){Fi.info(`[SUCCESS] ${n?n+": ":""}${e.replace(/<[^>]*>?/gm,"")}`),ii.success(n||"Success",{description:e})}static error(e,n){Fi.error(`[ERROR] ${n?n+": ":""}${e.replace(/<[^>]*>?/gm,"")}`),ii.error(n||"Error",{description:e})}static info(e,n){Fi.info(`[INFO] ${n?n+": ":""}${e.replace(/<[^>]*>?/gm,"")}`),ii.info(n||"Info",{description:e})}static warning(e,n){Fi.warn(`[WARNING] ${n?n+": ":""}${e.replace(/<[^>]*>?/gm,"")}`),ii.warning(n||"Warning",{description:e})}static successNow(e){this.success(e)}static errorNow(e){this.error(e)}static infoNow(e){this.info(e)}static warningNow(e){this.warning(e)}static promise(e,n){return ii.promise(e,n)}}const Za=ve.create("EventBus");class Mc{constructor(){m(this,"listeners",new Map)}on(e,n){return this.listeners.has(e)||this.listeners.set(e,new Set),this.listeners.get(e).add(n),()=>{this.off(e,n)}}once(e,n){const i=r=>{this.off(e,i),n(r)};return this.on(e,i)}emit(e,n){const i=this.listeners.get(e);if(!i||i.size===0)return;const r=Array.from(i);for(const s of r)try{s(n)}catch(a){Za.error(`Error in event listener for "${String(e)}":`,a)}}off(e,n){const i=this.listeners.get(e);i&&(i.delete(n),i.size===0&&this.listeners.delete(e))}clear(){this.listeners.clear(),Za.debug("EventBus cleared")}}const er=new WeakMap,Yr=new WeakMap;function kc(t){if(!t||typeof t.pause!="function")return()=>{};const e=Yr.get(t);if(e&&t.pause===e.wrapped)return e.references+=1,()=>Qa(t,e);const n=t.pause,i={original:n,wrapped:function(...r){return typeof r[0]=="boolean"&&er.set(t,r[0]),n.apply(this,r)},references:1};try{t.pause=i.wrapped,Yr.set(t,i)}catch{return()=>{}}return()=>Qa(t,i)}const Qa=(t,e)=>{if(e.references=Math.max(0,e.references-1),!(e.references>0)){if(t.pause===e.wrapped)try{t.pause=e.original}catch{}Yr.delete(t),er.delete(t)}};function Vs(t=unsafeWindow.geofs){if(!t||typeof t!="object"&&typeof t!="function")return!1;if(typeof t.pause=="boolean")return t.pause;const e=er.get(t);if(e!==void 0)return e;if(typeof t.paused=="boolean")return t.paused;if(typeof t.isPaused=="boolean")return t.isPaused;if(typeof t.isPaused=="function")try{return!!t.isPaused()}catch{}return!1}function Mt(t,e){var n;if(!t||typeof t!="object"&&typeof t!="function")return!1;try{if(typeof t.pause=="function")t.pause(e);else if(typeof t.pause=="boolean")t.pause=e;else if(typeof t.setPaused=="function")t.setPaused(e);else if(typeof((n=t.api)==null?void 0:n.pause)=="function")t.api.pause(e);else return!1;return er.set(t,e),!0}catch{return!1}}const on=ve.create("GeoFSAdapter"),Fc=1e3,Ac=500,es=20;class Pc{constructor(e){m(this,"eventBus");m(this,"lastAircraftId",null);m(this,"aircraftCheckTimer",null);m(this,"readyPollTimer",null);m(this,"flightTickRetryTimer",null);m(this,"flightTickRetryCount",0);m(this,"frameCallbackHandle",null);m(this,"frameCallbackApi",null);m(this,"frameCallbackRegistered",!1);m(this,"isHooked",!1);m(this,"isDestroyed",!1);m(this,"readyCallbackInvoked",!1);m(this,"lifecycleGeneration",0);m(this,"originalFlightTick",null);m(this,"flightTickOwner",null);m(this,"wrappedFlightTick",null);m(this,"pauseObserverDisposer",null);this.eventBus=e}init(){if(this.isHooked)return;this.isHooked=!0,this.isDestroyed=!1,this.readyCallbackInvoked=!1;const e=++this.lifecycleGeneration;this.waitForGeoFSReady(()=>{this.isDestroyed||e!==this.lifecycleGeneration||(this.pauseObserverDisposer=kc(unsafeWindow.geofs),this.setupAircraftMonitoring(),this.setupFlightTickHook(),this.setupFrameCallback(),this.eventBus.emit("geofs:ready",void 0),on.info("GeoFS Adapter initialized and connected"))},e)}waitForGeoFSReady(e,n){const i=(s=!1)=>{var l;if(this.isDestroyed||n!==this.lifecycleGeneration||this.readyCallbackInvoked)return;const a=unsafeWindow.geofs;!s&&!(a!=null&&a.isReady||(l=a==null?void 0:a.aircraft)!=null&&l.instance)||(this.readyCallbackInvoked=!0,this.readyPollTimer!==null&&(window.clearInterval(this.readyPollTimer),this.readyPollTimer=null),e())};if(i(),this.readyCallbackInvoked)return;this.readyPollTimer=window.setInterval(()=>i(),500);const r=unsafeWindow.executeOnEventDone;if(typeof r=="function")try{r("geofsStarted",()=>i(!0))}catch(s){on.warn("Could not subscribe to geofsStarted; polling GeoFS readiness instead.",s)}}setupAircraftMonitoring(){if(this.aircraftCheckTimer!==null||this.isDestroyed)return;const e=()=>{var s,a,l,o;if(this.isDestroyed)return;const n=unsafeWindow.geofs,i=(s=n==null?void 0:n.aircraft)==null?void 0:s.instance,r=i==null?void 0:i.id;if(i&&r!==void 0&&r!==this.lastAircraftId){this.lastAircraftId=r;const d=((a=i.definition)==null?void 0:a.mass)||1500,u=((l=i.aircraftRecord)==null?void 0:l.name)||((o=i.definition)==null?void 0:o.name)||"Unknown Aircraft";on.info(`Aircraft changed to: ${u} (ID: ${r}, Mass: ${d}kg)`),this.eventBus.emit("aircraft:changed",{id:r,name:u,definition:i.definition||{},engines:i.engines||[],massKg:d})}};e(),this.aircraftCheckTimer=window.setInterval(e,Fc)}setupFlightTickHook(){if(this.isDestroyed||this.originalFlightTick)return;const e=unsafeWindow.flight;if(!e||typeof e.tick!="function"){if(this.flightTickRetryCount>=es){on.warn(`GeoFS flight.tick was not available after ${es} retries; flight telemetry is unavailable.`);return}this.flightTickRetryCount+=1,this.flightTickRetryTimer=window.setTimeout(()=>{this.flightTickRetryTimer=null,this.setupFlightTickHook()},Ac);return}const n=e.tick;this.originalFlightTick=n,this.flightTickOwner=e;const i=this;this.wrappedFlightTick=function(...r){const s=n.apply(this,r);return i.emitFlightTick(r[0]),s},e.tick=this.wrappedFlightTick,on.debug("Hooked into GeoFS flight.tick")}emitFlightTick(e){var o,d;if(this.isDestroyed)return;const n=unsafeWindow.geofs;if(!n||Vs(n))return;const i=(o=n.aircraft)==null?void 0:o.instance;if(!i)return;const r=((d=n.animation)==null?void 0:d.values)||{},s=Array.isArray(i.llaLocation)?i.llaLocation:[0,0,0],a=Number(e),l=Number(r.accZ);this.eventBus.emit("flight:tick",{deltaTime:Number.isFinite(a)&&a>0?a:.016,kias:Number(r.kias)||0,altitudeFt:r.altitude!==void 0?(Number(r.altitude)||0)*3.28084:(Number(s[2])||0)*3.28084,verticalSpeedFpm:Number(r.verticalSpeed)||0,gForce:Number.isFinite(l)?Math.abs(l/9.8):1,groundContact:i.groundContact===!0,lla:[Number(s[0])||0,Number(s[1])||0,Number(s[2])||0]})}setupFrameCallback(){var n;if(this.isDestroyed||this.frameCallbackRegistered)return;const e=(n=unsafeWindow.geofs)==null?void 0:n.api;if(typeof(e==null?void 0:e.addFrameCallback)=="function")try{this.frameCallbackHandle=e.addFrameCallback(()=>{this.isDestroyed||this.eventBus.emit("flight:frame",void 0)},"efiCoreFrame"),this.frameCallbackApi=e,this.frameCallbackRegistered=!0,on.debug("Registered GeoFS frame callback")}catch(i){on.warn("Could not register GeoFS frame callback.",i)}}destroy(){var e,n;if(!this.isDestroyed){if(this.isDestroyed=!0,this.isHooked=!1,this.lifecycleGeneration+=1,this.readyPollTimer!==null&&(window.clearInterval(this.readyPollTimer),this.readyPollTimer=null),this.aircraftCheckTimer!==null&&(window.clearInterval(this.aircraftCheckTimer),this.aircraftCheckTimer=null),this.flightTickRetryTimer!==null&&(window.clearTimeout(this.flightTickRetryTimer),this.flightTickRetryTimer=null),this.frameCallbackRegistered&&typeof((e=this.frameCallbackApi)==null?void 0:e.removeFrameCallback)=="function")try{this.frameCallbackApi.removeFrameCallback(this.frameCallbackHandle)}catch(i){on.warn("Could not remove GeoFS frame callback.",i)}this.frameCallbackHandle=null,this.frameCallbackApi=null,this.frameCallbackRegistered=!1,(n=this.pauseObserverDisposer)==null||n.call(this),this.pauseObserverDisposer=null,this.flightTickOwner&&this.wrappedFlightTick&&this.originalFlightTick&&this.flightTickOwner.tick===this.wrappedFlightTick&&(this.flightTickOwner.tick=this.originalFlightTick),this.originalFlightTick=null,this.flightTickOwner=null,this.wrappedFlightTick=null,this.flightTickRetryCount=0,this.lastAircraftId=null,on.info("GeoFS Adapter destroyed")}}}const xt=ve.create("ModuleRunner");class Lc{constructor(e,n,i){m(this,"modules",new Map);m(this,"enabledStates",new Map);m(this,"core");m(this,"eventBus");m(this,"ui");this.core=e,this.eventBus=n,this.ui=i}register(e){this.modules.has(e.id)&&xt.warn(`Module "${e.id}" is already registered. Overwriting.`),this.modules.set(e.id,e),xt.info(`Registered module: ${e.name} (v${e.version}) [${e.id}]`),this.eventBus.emit("module:registered",{moduleId:e.id,name:e.name})}get(e){return this.modules.get(e)}getAll(){return Array.from(this.modules.values())}isEnabled(e){return this.enabledStates.get(e)??!1}getStorageKey(e){return`module_enabled_${e}`}async initAll(){xt.info(`Initializing ${this.modules.size} modules...`);for(const[e,n]of this.modules)try{await n.init(this.core);const i=this.getStorageKey(e),r=await z.get(i);(typeof r=="boolean"?r:n.defaultEnabled??!0)?await this.enable(e):(this.enabledStates.set(e,!1),xt.debug(`Module "${e}" initialized (disabled)`))}catch(i){xt.error(`Failed to initialize module "${e}":`,i),this.eventBus.emit("module:error",{moduleId:e,error:i})}xt.info("All modules initialized.")}getDependents(e){return this.getAll().filter(n=>n.requires&&n.requires.includes(e))}checkRequirementsMet(e){const n=this.modules.get(e);return!n||!n.requires||n.requires.length===0?!0:n.requires.every(i=>this.isEnabled(i))}async enable(e){const n=this.modules.get(e);if(!n)return xt.error(`Cannot enable unknown module "${e}"`),!1;if(n.requires&&n.requires.length>0){for(const i of n.requires)if(!this.isEnabled(i)){const r=this.modules.get(i),s=(r==null?void 0:r.name)||i;if(xt.info(`Module "${n.name}" requires "${s}". Auto-enabling prerequisite...`),!await this.enable(i))return xt.error(`Cannot enable "${n.name}": required prerequisite "${s}" failed to activate.`),!1}}try{if(await n.enable(),this.enabledStates.set(e,!0),z.write(this.getStorageKey(e),!0),n.getTabDefinition){const r=n.getTabDefinition();r&&this.ui.registerTab(r)}this.eventBus.emit("module:enabled",{moduleId:e}),xt.info(`Enabled module: ${n.name} [${e}]`);const i=this.getDependents(e);for(const r of i)if(!this.isEnabled(r.id)){const s=await z.get(this.getStorageKey(r.id));(typeof s=="boolean"?s:r.defaultEnabled??!0)&&this.checkRequirementsMet(r.id)&&(xt.info(`Auto-restoring dependent module "${r.name}" as requirement "${n.name}" became active`),await this.enable(r.id))}return!0}catch(i){return xt.error(`Failed to enable module "${e}":`,i),this.eventBus.emit("module:error",{moduleId:e,error:i}),!1}}async disable(e){const n=this.modules.get(e);if(!n)return xt.error(`Cannot disable unknown module "${e}"`),!1;const i=this.getDependents(e);for(const r of i)this.isEnabled(r.id)&&(xt.warn(`Deactivating dependent module "${r.name}" because parent "${n.name}" is being disabled.`),await this.disable(r.id),X.warning(`"${r.name}" was deactivated because "${n.name}" was disabled.`,"Module Dependency"));try{if(await n.disable(),this.enabledStates.set(e,!1),z.write(this.getStorageKey(e),!1),n.getTabDefinition){const r=n.getTabDefinition();r&&this.ui.unregisterTab(r.id)}return this.eventBus.emit("module:disabled",{moduleId:e}),xt.info(`Disabled module: ${n.name} [${e}]`),!0}catch(r){return xt.error(`Failed to disable module "${e}":`,r),this.eventBus.emit("module:error",{moduleId:e,error:r}),!1}}async toggle(e){return this.isEnabled(e)?await this.disable(e):await this.enable(e),this.isEnabled(e)}}const Ai=ve.create("UIRegistry");class Tc{constructor(){m(this,"tabs",new Map);m(this,"reloadListeners",new Set)}registerTab(e){this.tabs.set(e.id,e),Ai.debug(`Registered UI tab: ${e.id} ("${e.title}")`),this.requestReload()}unregisterTab(e){this.tabs.delete(e)&&(Ai.debug(`Unregistered UI tab: ${e}`),this.requestReload())}getTabs(){return Array.from(this.tabs.values()).sort((e,n)=>(e.order??50)-(n.order??50))}requestReload(){Ai.debug("UI reload requested");for(const e of this.reloadListeners)try{e()}catch(n){Ai.error("Error in UI reload listener:",n)}}onReloadRequested(e){return this.reloadListeners.add(e),()=>{this.reloadListeners.delete(e)}}clear(){this.tabs.clear(),this.reloadListeners.clear()}}const Sr=ve.create("CoreEngine"),Ji=class Ji{constructor(){m(this,"version");m(this,"eventBus");m(this,"modules");m(this,"ui");m(this,"geoFSAdapter");m(this,"isStarted",!1);var e,n;this.version=typeof GM<"u"&&((n=(e=GM.info)==null?void 0:e.script)!=null&&n.version)?GM.info.script.version:"0.8.1",this.eventBus=new Mc,this.ui=new Tc,this.modules=new Lc(this,this.eventBus,this.ui),this.geoFSAdapter=new Pc(this.eventBus)}static get instance(){return this._instance||(this._instance=new Ji),this._instance}async start(){this.isStarted||(this.isStarted=!0,Sr.info(`Booting Core Engine v${this.version}...`),unsafeWindow.__efiCore=this,z.config(this.version,{prefix:"geofs_efi_"}),this.geoFSAdapter.init(),await this.modules.initAll(),Sr.info("Core Engine started successfully!"))}reload(){Sr.info("Reloading Core Engine..."),this.ui.requestReload(),this.eventBus.emit("ui:reload",void 0)}};m(Ji,"_instance",null);let qn=Ji;const De=qn.instance,Nc=()=>De.ui.getTabs().map(e=>({name:e.id,title:e.title,icon:e.icon,className:e.className||"bg-gray-300/50 dark:bg-gray-900/70",resource:il(e.render),reference:null,onReset:e.onReset}));var Rc=w('<svg class="w-5 h-5 text-gray-500 dark:text-gray-400 transition-transform duration-300 ease-in-out group-open:rotate-180"xmlns=http://www.w3.org/2000/svg width=24 height=24 viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><path d="M6 9l6 6 6-6">');const Ec=()=>Rc();var Gc=w('<svg class="flex-shrink-0 size-3.5"xmlns=http://www.w3.org/2000/svg width=24 height=24 viewBox="0 0 24 24"stroke-linecap=round stroke-linejoin=round data-darkreader-inline-stroke style=--darkreader-inline-stroke:currentColor;><path d="M5 12h14"></path><path d="M12 5v14">');const Ic=t=>(()=>{var e=Gc();return re(n=>{var i=t.fill||"currentColor",r=t.stroke||"currentColor",s=t["stroke-width"]||2;return i!==n.e&&Y(e,"fill",n.e=i),r!==n.t&&Y(e,"stroke",n.t=r),s!==n.a&&Y(e,"stroke-width",n.a=s),n},{e:void 0,t:void 0,a:void 0}),e})();var Dc=w('<svg class="flex-shrink-0 size-3.5"xmlns=http://www.w3.org/2000/svg width=24 height=24 viewBox="0 0 24 24"stroke-linecap=round stroke-linejoin=round data-darkreader-inline-stroke style=--darkreader-inline-stroke:currentColor;><path d="M5 12h14">');const Oc=t=>(()=>{var e=Dc();return re(n=>{var i=t.fill||"currentColor",r=t.stroke||"currentColor",s=t["stroke-width"]||2;return i!==n.e&&Y(e,"fill",n.e=i),r!==n.t&&Y(e,"stroke",n.t=r),s!==n.a&&Y(e,"stroke-width",n.a=s),n},{e:void 0,t:void 0,a:void 0}),e})();var jc=w('<svg xmlns=http://www.w3.org/2000/svg width=24 height=24 viewBox="0 0 24 24"fill=none stroke-linecap=round stroke-linejoin=round><path d="M6 9l6 6 6-6">');const Bc=t=>(()=>{var e=jc();return re(n=>{var i=t.class||"w-5 h-5",r=t.stroke||"currentColor",s=t["stroke-width"]||2;return i!==n.e&&Y(e,"class",n.e=i),r!==n.t&&Y(e,"stroke",n.t=r),s!==n.a&&Y(e,"stroke-width",n.a=s),n},{e:void 0,t:void 0,a:void 0}),e})();var Kc=w('<svg xmlns=http://www.w3.org/2000/svg width=24 height=24 viewBox="0 0 24 24"><path d="M12 2L1 21h22L12 2zm0 3.99L19.53 19H4.47L12 5.99zM11 10v4h2v-4h-2zm0 6v2h2v-2h-2z">');const qc=t=>(()=>{var e=Kc();return re(n=>{var i=t.class||"w-5 h-5",r=t.fill||"currentColor";return i!==n.e&&Y(e,"class",n.e=i),r!==n.t&&Y(e,"fill",n.t=r),n},{e:void 0,t:void 0}),e})();var Wc=w('<svg xmlns=http://www.w3.org/2000/svg width=24 height=24 viewBox="0 0 24 24"><path d="M12 5.99L19.53 19H4.47L12 5.99M12 2L1 21h22L12 2z"></path><path d="M11 10h2v5h-2zm0 6h2v2h-2z">');const Hc=t=>(()=>{var e=Wc();return re(n=>{var i=t.class||"w-5 h-5",r=t.fill||"currentColor";return i!==n.e&&Y(e,"class",n.e=i),r!==n.t&&Y(e,"fill",n.t=r),n},{e:void 0,t:void 0}),e})();var Vc=w('<svg xmlns=http://www.w3.org/2000/svg width=24 height=24 viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm4.59-12.42L10 14.17l-2.59-2.58L6 13l4 4 8-8-1.41-1.42z">');const zc=t=>(()=>{var e=Vc();return re(n=>{var i=t.class||"w-5 h-5",r=t.fill||"currentColor";return i!==n.e&&Y(e,"class",n.e=i),r!==n.t&&Y(e,"fill",n.t=r),n},{e:void 0,t:void 0}),e})();var Uc=w('<svg xmlns=http://www.w3.org/2000/svg width=24 height=24 viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z">');const Jc=t=>(()=>{var e=Uc();return re(n=>{var i=t.class||"w-5 h-5 mr-2",r=t.fill||"currentColor";return i!==n.e&&Y(e,"class",n.e=i),r!==n.t&&Y(e,"fill",n.t=r),n},{e:void 0,t:void 0}),e})();var Yc=w('<svg xmlns=http://www.w3.org/2000/svg width=24 height=24 viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z">');const Xc=t=>(()=>{var e=Yc();return re(n=>{var i=t.class||"w-5 h-5 mr-2",r=t.fill||"currentColor";return i!==n.e&&Y(e,"class",n.e=i),r!==n.t&&Y(e,"fill",n.t=r),n},{e:void 0,t:void 0}),e})();var Zc=w('<svg xmlns=http://www.w3.org/2000/svg width=24 height=24 viewBox="0 0 24 24"><path d="M19.77 7.23l.01-.01-3.72-3.72L15 4.56l2.11 2.11c-.94.36-1.61 1.26-1.61 2.33 0 1.38 1.12 2.5 2.5 2.5.36 0 .69-.08 1-.21v7.21c0 .55-.45 1-1 1s-1-.45-1-1V14c0-1.1-.9-2-2-2h-1V5c0-1.1-.9-2-2-2H6c-1.1 0-2 .9-2 2v16h10v-7.5h1.5v5c0 1.38 1.12 2.5 2.5 2.5s2.5-1.12 2.5-2.5V9c0-.69-.28-1.32-.73-1.77zM12 10H6V5h6v5zm6 0c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z">');const Qc=t=>(()=>{var e=Zc();return re(n=>{var i=t.class||"w-5 h-5 mr-2",r=t.fill||"currentColor";return i!==n.e&&Y(e,"class",n.e=i),r!==n.t&&Y(e,"fill",n.t=r),n},{e:void 0,t:void 0}),e})();var ed=w('<svg xmlns=http://www.w3.org/2000/svg width=24 height=24 viewBox="0 -960 960 960"><path d="M120-120q-33 0-56.5-23.5T40-200v-200q0-33 23.5-56.5T120-480v-171q-18-11-29-28.5T80-720v-40q0-33 23.5-56.5T160-840h200q33 0 56.5 23.5T440-760v40q0 23-11 40.5T400-651v171h160v-171q-18-11-29-28.5T520-720v-40q0-33 23.5-56.5T600-840h200q33 0 56.5 23.5T880-760v40q0 23-11 40.5T840-651v171q33 0 56.5 23.5T920-400v200q0 33-23.5 56.5T840-120H120Zm480-600h200v-40H600v40Zm-440 0h200v-40H160v40Zm480 240h120v-160H640v160Zm-440 0h120v-160H200v160Zm-80 280h720v-200H120v200Zm40-520v-40 40Zm440 0v-40 40ZM120-200v-200 200Z">');const td=t=>(()=>{var e=ed();return re(n=>{var i=t.class||"w-5 h-5 mr-2",r=t.fill||"currentColor";return i!==n.e&&Y(e,"class",n.e=i),r!==n.t&&Y(e,"fill",n.t=r),n},{e:void 0,t:void 0}),e})();var nd=w('<svg xmlns=http://www.w3.org/2000/svg height=20px viewBox="0 -960 960 960"width=20px fill=currentColor><path d="M480-160q-134 0-227-93t-93-227q0-134 93-227t227-93q69 0 132 28.5T720-690v-110h80v280H520v-80h168q-32-56-87.5-88T480-720q-100 0-170 70t-70 170q0 100 70 170t170 70q77 0 139-44t87-116h84q-28 106-114 173t-196 67Z">');const id=t=>(()=>{var e=nd();return Qi(e,Si({get class(){return t.class||""}},t),!0,!0),e})();var rd=w('<svg xmlns=http://www.w3.org/2000/svg viewBox="0 0 24 24"fill=currentColor><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z">');const ad=t=>(()=>{var e=rd();return Qi(e,Si({get class(){return`w-5 h-5 mr-2 inline-block ${(t==null?void 0:t.class)||""}`}},t),!0,!0),e})();var sd=w('<button type=button class="p-1 rounded-full hover:bg-gray-400/50 dark:hover:bg-gray-700/50 transition-colors text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"title=Reset>'),od=w('<summary class="flex items-center justify-between text-lg font-bold text-gray-900 dark:text-white cursor-pointer list-none outline-none select-none [&amp;::-webkit-details-marker]:hidden"><div class="flex items-center"></div><div class="flex items-center gap-2">'),ld=w("<span>Loading..."),cd=w("<span>Error: "),dd=w('<div><ul class="flex flex-col gap-4">'),ud=w("<div> Loading..."),fd=w('<details class="group space-y-2"open>');const gd=ve.create("Group"),hd=t=>{const e=n=>{n.preventDefault(),n.stopPropagation(),t.onReset&&typeof t.onReset=="function"&&t.onReset()};return(()=>{var n=od(),i=n.firstChild,r=i.nextSibling;return f(i,(()=>{var s=it(()=>!!t.icon);return()=>s()&&S(Dl,{get component(){return t.icon}})})(),null),f(i,()=>t.title,null),f(r,S(le,{get when(){return t.onReset},get children(){var s=sd();return s.$$click=e,f(s,S(id,{class:"w-5 h-5"})),s}}),null),f(r,S(Ec,{}),null),n})()},md=t=>(()=>{var e=dd(),n=e.firstChild,i=t.reference;return typeof i=="function"?Mn(i,n):t.reference=n,f(n,S(bl,{get fallback(){return(()=>{var r=ud(),s=r.firstChild;return f(r,()=>t.title,s),r})()},get children(){return S(ml,{get children(){return[S($r,{get when(){var r;return(r=t.resource)==null?void 0:r.loading},get children(){return ld()}}),S($r,{get when(){var r;return(r=t.resource)==null?void 0:r.error},get children(){var r=cd();return r.firstChild,f(r,()=>t.resource.error,null),r}}),S($r,{get when(){return t.resource()},get children(){return S(le,{get when(){return Array.isArray(t.resource())},get fallback(){return t.resource()},get children(){return S(rt,{get each(){return t.resource()},children:r=>r})}})}})]}})}})),re(()=>ge(e,`p-4 rounded-lg space-y-4 ${t.className||"bg-gray-300/50 dark:bg-gray-900/70"}`)),e})(),pd=t=>(()=>{var e=fd();return f(e,S(hd,t),null),f(e,S(md,t),null),e})(),bd=t=>{try{if(!t.name||!t.resource)throw new Error("Group component requires a name and resource prop.");if(typeof t.resource!="function")throw new Error("Group component resource prop must be an function.");let{name:e,resource:n}=t,i=t.icon||!0,r=t.title||e,s=t.reference||null,a=t.className,l=t.onReset||null;return S(pd,{name:e,title:r,resource:n,icon:i,reference:s,className:a,onReset:l})}catch(e){return gd.error("Group validation failed:",e),null}};Ft(["click"]);function ta(){return{left:document.querySelector(".geofs-ui-left"),bottom:document.querySelector(".geofs-ui-bottom")}}var xd=w('<ul class="geofs-list geofs-toggle-panel geofs-efi-list bg-gray-200/80 dark:bg-black/70 backdrop-blur-md shadow-2xl overflow-y-auto font-sans text-gray-800 dark:text-gray-300 p-4 space-y-6"data-noblur=true data-onshow={geofs.initializePreferencesPanel()} data-onhide={geofs.savePreferencesPanel()}>'),yd=w('<button class="mdl-button mdl-js-button geofs-f-standard-ui"id=geofs-efi-button tabindex=0 data-upgraded=,MaterialButton data-toggle-panel=.geofs-efi-list data-tooltip-classname=mdl-tooltip--top title="Experimental Flight Interface">CONFIG');const Wn=ve.create("Assistant");let Vi=null;const zs=()=>{Wn.debug("External reload UI called"),Vi?Vi():De.ui.requestReload()},ts=()=>S(vd,{}),vd=()=>{const t=Nc();return pt(()=>{Wn.debug("GroupsList mounted with groups:",t.length),flightAssistant.refs||(flightAssistant.refs={});for(let e=0;e<t.length;e++){let{name:n,reference:i}=t[e];flightAssistant.refs[n]=i}}),et(()=>{Wn.debug("GroupsList cleanup")}),S(rt,{each:t,children:e=>S(bd,{get name(){return e.name},get title(){return e.title},get icon(){return e.icon},get className(){return e.className},get resource(){return e.resource[0]},get reference(){return e.reference},get onReset(){return e.onReset}})})},wd=()=>{let t;const[e,n]=D(0),i=()=>{Wn.debug("Force reloading UI..."),t&&(t.innerHTML="",n(r=>r+1),Zi(()=>S(ts,{}),t),Wn.debug("UI reloaded with key:",e()))};return pt(()=>{flightAssistant.refs||(flightAssistant.refs={}),flightAssistant.refs.container=t,Vi=i;const r=De.ui.onReloadRequested(i);et(()=>{r()}),Wn.debug("Reload callback registered with CoreEngine")}),et(()=>{flightAssistant.refs&&(flightAssistant.refs.container=null),Vi=null}),(()=>{var r=xd(),s=t;return typeof s=="function"?Mn(s,r):t=r,f(r,S(ts,{})),r})()},$d=()=>{let t;return pt(()=>{flightAssistant.refs||(flightAssistant.refs={}),flightAssistant.refs.button=t}),et(()=>{flightAssistant.refs&&(flightAssistant.refs.button=null)}),(()=>{var e=yd(),n=t;return typeof n=="function"?Mn(n,e):t=e,e})()},Sd=()=>{const t=ta().left;if(!t)throw new Error("GeoFS left UI mount point (.geofs-ui-left) was not found.");return Zi(()=>S(wd,{}),t)},Cd=()=>{const t=ta().bottom;if(!t)throw new Error("GeoFS bottom UI mount point (.geofs-ui-bottom) was not found.");return Zi(()=>S($d,{}),t)},_d=()=>S(bn,{get mount(){return document.body},get children(){return S(_c,{position:"top-right",gap:8,expand:!1,richColors:!0})}});var Md=w('<div class="fixed inset-0 bg-black/75 backdrop-blur-md pointer-events-auto transition-opacity">'),kd=w("<span class=text-2xl>"),Fd=w('<h3 class="text-lg font-bold text-white tracking-wide">'),Ad=w('<div class="flex items-center justify-between px-6 py-4 border-b border-gray-800 bg-gray-950/80"><div class="flex items-center gap-3"></div><button type=button class="w-8 h-8 rounded-full bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white flex items-center justify-center transition-colors">✕'),Pd=w('<div class="flex items-center justify-end gap-3 px-6 py-4 bg-gray-950/80 border-t border-gray-800">'),Ld=w('<div class="flex items-center justify-end px-6 py-4 bg-gray-950/80 border-t border-gray-800"><button type=button>Dismiss'),Td=w('<div><div><div class="px-6 py-5 overflow-y-auto flex-1 font-sans"><div>'),Nd=w("<button type=button>");class Rd{constructor(){m(this,"isOpenSignal");m(this,"setIsOpen");m(this,"propsSignal");m(this,"setProps");const[e,n]=D(!1),[i,r]=D(null);this.isOpenSignal=e,this.setIsOpen=n,this.propsSignal=i,this.setProps=r}show(e){const n={type:"default",position:"center",overlay:!0,width:"max-w-4xl",...e};this.setProps(n),this.setIsOpen(!0),n.duration&&n.duration>0&&setTimeout(()=>{this.propsSignal()===n&&this.hide()},n.duration)}hide(){this.setIsOpen(!1),setTimeout(()=>this.setProps(null),300)}destroy(){this.hide()}}const Ed=t=>(pt(()=>{const e=n=>{var i;n.key==="Escape"&&t.isOpen&&((i=t.props)!=null&&i.overlay)&&t.onClose()};document.addEventListener("keydown",e),et(()=>document.removeEventListener("keydown",e))}),S(le,{get when(){return t.props},children:e=>{const n=e(),i=()=>{switch(n.type){case"success":return"border-emerald-500/50 bg-gray-900/95 text-emerald-100";case"error":return"border-rose-500/50 bg-gray-900/95 text-rose-100";case"warning":return"border-amber-500/50 bg-gray-900/95 text-amber-100";case"info":return"border-blue-500/50 bg-gray-900/95 text-blue-100";default:return"border-gray-700/80 bg-gray-900/95 text-gray-100"}},r=()=>n.width==="full"||n.width==="max-w-5xl"?"w-[94vw] max-w-5xl max-h-[88vh] h-[88vh]":n.width==="max-w-4xl"?"w-[90vw] max-w-4xl max-h-[85vh]":n.width==="max-w-2xl"?"w-[90vw] max-w-2xl max-h-[85vh]":`${n.width||"max-w-lg"} w-full max-h-[85vh]`,s=()=>{switch(n.position){case"top":return"items-start pt-16 justify-center";case"bottom":return"items-end pb-16 justify-center";case"top-right":return"items-start pt-16 justify-end pr-8";case"bottom-right":return"items-end pb-16 justify-end pr-8";case"center":default:return"items-center justify-center"}},a=l=>{switch(l){case"primary":return"bg-blue-600 hover:bg-blue-500 text-white border-transparent shadow";case"danger":return"bg-rose-600 hover:bg-rose-500 text-white border-transparent shadow";case"ghost":return"bg-transparent hover:bg-gray-800 text-gray-300 border-transparent";case"secondary":default:return"bg-gray-800 hover:bg-gray-700 text-gray-200 border-gray-700"}};return(()=>{var l=Td(),o=l.firstChild,d=o.firstChild,u=d.firstChild;return f(l,S(le,{get when(){return n.overlay},get children(){var g=Md();return Xt(g,"click",t.onClose,!0),g}}),o),f(o,S(le,{get when(){return n.title||n.icon},get children(){var g=Ad(),h=g.firstChild,c=h.nextSibling;return f(h,S(le,{get when(){return n.icon},get children(){var p=kd();return re(()=>p.innerHTML=n.icon),p}}),null),f(h,S(le,{get when(){return n.title},get children(){var p=Fd();return f(p,()=>n.title),p}}),null),Xt(c,"click",t.onClose,!0),g}}),d),f(o,S(le,{get when(){return n.buttons&&n.buttons.length>0},get children(){var g=Pd();return f(g,()=>{var h;return(h=n.buttons)==null?void 0:h.map(c=>(()=>{var p=Nd();return p.$$click=()=>{c.onClick(),t.onClose()},f(p,()=>c.text),re(()=>ge(p,`px-4 py-2 rounded-xl text-xs font-semibold transition-colors border ${a(c.style)}`)),p})())}),g}}),null),f(o,S(le,{get when(){return n.overlay&&(!n.buttons||n.buttons.length===0)},get children(){var g=Ld(),h=g.firstChild;return Xt(h,"click",t.onClose,!0),re(()=>ge(h,`px-6 py-2 rounded-xl text-xs font-semibold transition-colors border ${a("primary")}`)),g}}),null),re(g=>{var h=`fixed inset-0 flex ${s()} z-[100000] p-4 pointer-events-none transition-opacity duration-300 ${t.isOpen?"opacity-100":"opacity-0"}`,c=`relative flex flex-col pointer-events-auto backdrop-blur-xl border shadow-2xl rounded-2xl overflow-hidden transform transition-all duration-300 ${r()} ${i()} ${t.isOpen?"scale-100 translate-y-0":"scale-95 translate-y-4"}`,p=typeof n.content=="string"?n.content:"";return h!==g.e&&ge(l,g.e=h),c!==g.t&&ge(o,g.t=c),p!==g.a&&(u.innerHTML=g.a=p),g},{e:void 0,t:void 0,a:void 0}),l})()}})),Hn=new Rd,Gd=()=>S(bn,{get mount(){return document.body},get children(){return S(Ed,{get isOpen(){return Hn.isOpenSignal()},get props(){return Hn.propsSignal()},onClose:()=>Hn.hide()})}});Ft(["click"]);function Us(t,e=!0){if(typeof t!="string")return t;const n=t.split(".");let i=unsafeWindow;for(let r of n){if(i==null){if(e)return null;throw new Error(`Path ${t} does not exist`)}i=i[r]}if(i===void 0){if(e)return null;throw new Error(`Path ${t} does not exist`)}return i}function Pi(t){if(!t)return"";let e=String(t).replace(/[_-]+/g," ");return e=e.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g,"$1 $2"),e=e.split(" ").map(n=>n.length?n.charAt(0).toUpperCase()+n.slice(1):"").join(" "),e.trim()}const Cr=ve.create("Reactive");class Ei{static set cache(e){this._cache=e}static get cache(){return this._cache}static parse(e,n){if(!e)throw new Error("Target object is invalid or not defined.");e[n]===void 0&&Cr.debug(`Property ${n} is undefined on target, initializing.`);const i=e[n],[r,s]=D(i),a=Object.getOwnPropertyDescriptor(e,n);return Object.defineProperty(e,n,{get:function(){return r()},set:function(l){s(l),a&&a.set&&a.set.call(this,l)},configurable:!0,enumerable:!0}),this._cache[n]=!0,[r,s]}static smartParse(e,n){if(typeof e=="string"&&typeof n=="string"){const i=Us(e,!0);if(!i)throw new Error(`Path ${e} does not exist`);return this.parse(i,n)}else{if(typeof e=="object"&&typeof n=="string")return this.parse(e,n);throw new Error("The target must be a string or an object. The property must be a string.")}}static cleanup(){Cr.debug("Starting cleanup, cache size:",Object.keys(this._cache).length),this._cache={},Cr.debug("Cleanup completed")}}m(Ei,"_cache",{});const ri=ve.create("Props");class Bt{static get reactive(){return this._reactive}static set reactive(e){this._reactive=e}static async load(...e){return await new Promise((n,i)=>{try{if(!e.length)throw new Error("No props to load");if(!Array.isArray(e))throw new Error("Props must be an array");for(const r of e[0]){const{name:s,options:a}=r,{source:l}=a||{};if(a!=null&&a.reactive&&l){if(!l.target||!l.prop)throw new Error("Reactive props require a target and prop");try{Ei.smartParse(l.target,l.prop)}catch{ri.debug(`Deferred reactive parse for ${s} until aircraft ready`)}}Object.defineProperty(this,s,{get:function(){return this._data[s]},set:function(o){this._data[s]=o},configurable:!0,enumerable:!0}),this[s]={allowed:(a==null?void 0:a.allowed)||[],ignored:(a==null?void 0:a.ignored)||[],reset:(a==null?void 0:a.reset)||!1}}n(!0)}catch(r){ri.error("Failed to load props:",r),i(r)}})}static cleanup(){ri.debug("Starting cleanup..."),Ei.cleanup();const e=Object.keys(this._data);this._data={};for(const n of e)try{delete this[n]}catch(i){ri.warn(`Could not delete property ${n}:`,i)}ri.debug("Cleanup completed")}}m(Bt,"_reactive",Ei),m(Bt,"_data",{});class Id{static get instance(){var e,n;return(n=(e=unsafeWindow.geofs)==null?void 0:e.aircraft)==null?void 0:n.instance}static refresh(){}static getAllowed(e){var r;return((r=Bt._data[e==="definition"?"Definition":"Engines"])==null?void 0:r.allowed)||[]}static isAllowed(e,n){return this.getAllowed(e).find(r=>r.name===n)}static definitions(){var i;const e=(i=this.instance)==null?void 0:i.definition;if(!e)return[];const n=[];for(const[r,s]of Object.entries(e)){const a=this.isAllowed("definition",r);a&&n.push([r,s,a.type])}return n}static engines(){var i;const e=(i=this.instance)==null?void 0:i.engines;if(!e)return[];const n=[];for(let r=0;r<e.length;r++){const s=[];for(const[a,l]of Object.entries(e[r])){const o=this.isAllowed("engines",a);o&&s.push([a,l,o.type])}s.length&&n.push(s)}return n}}const ns=[{name:"Definition",options:{source:{target:"geofs.aircraft.instance",prop:"definition"},reactive:!1,reset:!0,allowed:[{name:"startupTime",type:"float"},{name:"shutdownTime",type:"float"},{name:"optionalAnimatedPartTravelTime",type:"float"},{name:"airbrakesTravelTime",type:"float"},{name:"accessoriesTravelTime",type:"float"},{name:"flapsTravelTime",type:"float"},{name:"flapsSteps",type:"int"},{name:"gearTravelTime",type:"float"},{name:"zeroThrustAltitude",type:"int"},{name:"zeroRPMAltitude",type:"int"},{name:"mass",type:"int"},{name:"minRPM",type:"int",comment:"Minimum Engine RPM"},{name:"maxRPM",type:"int",comment:"Maximum Engine RPM"},{name:"dragFactor",type:"float"}],ignored:["object","function","undefined","null","boolean","symbol","array"]}},{name:"Icons",options:{source:{target:"geofs.map",prop:"icons"},reactive:!0}},{name:"Engines",options:{source:{target:"geofs.aircraft.instance",prop:"engines"},reactive:!1,reset:!0,allowed:[{name:"thrust",type:"int"},{name:"afterBurnerThrust",type:"int"},{name:"reverseThrust",type:"int"},{name:"minRPM",type:"int",comment:"Idle / Minimum RPM"},{name:"maxRPM",type:"int",comment:"Maximum RPM"},{name:"idleRPM",type:"int"},{name:"spoolUpTime",type:"float"},{name:"spoolDownTime",type:"float"},{name:"consumption",type:"float"}],ignored:["object","function","undefined","null","boolean","symbol","array"]}},{name:"ExperimentalFeatures",options:{allowed:[{name:"fuelSystem",type:"boolean",label:"Fuel Management System"},{name:"aircraftMarkers",type:"boolean",label:"Special Aircraft Markers"},{name:"aircraftRadar",type:"boolean",label:"Aircraft Radar"},{name:"careerSystem",type:"boolean",label:"Career & Transport System"}],ignored:[]}}],ai=ve.create("AircraftSetupStore");class kt{static captureDefaults(e,n=!1){var s,a;const i=e||((a=(s=unsafeWindow.geofs)==null?void 0:s.aircraft)==null?void 0:a.instance);if(!i||!i.definition){ai.debug("No aircraft instance available to capture defaults.");return}const r=i.id!==void 0?i.id:"default";if(!n&&this.capturedAircraftId===r&&Object.keys(this.originalDefinitions).length>0){ai.debug(`Aircraft ${r} defaults already captured.`);return}this.capturedAircraftId=r,this.originalDefinitions={};for(const[l,o]of Object.entries(i.definition))(typeof o=="number"||typeof o=="string"||typeof o=="boolean")&&(this.originalDefinitions[l]=o);if(this.originalEngines=[],Array.isArray(i.engines))for(let l=0;l<i.engines.length;l++){const o=i.engines[l],d={};for(const[u,g]of Object.entries(o))(typeof g=="number"||typeof g=="string"||typeof g=="boolean")&&(d[u]=g);this.originalEngines.push(d)}ai.info(`Captured pristine setup for aircraft ${r}: ${Object.keys(this.originalDefinitions).length} definition props, ${this.originalEngines.length} engines.`)}static getDefinitionDefault(e){return this.originalDefinitions[e]}static getEngineDefault(e,n){var i;return(i=this.originalEngines[e])==null?void 0:i[n]}static restoreDefinitions(){var i,r;const e=(r=(i=unsafeWindow.geofs)==null?void 0:i.aircraft)==null?void 0:r.instance;if(!(e!=null&&e.definition))return 0;let n=0;for(const[s,a]of Object.entries(this.originalDefinitions)){const l=typeof a=="number"?Number(a):a;s in e.definition&&(e.definition[s]=l,n++),s in e&&(e[s]=l)}return ai.info(`Restored ${n} definition properties to factory defaults`),n}static restoreEngines(){var i,r,s,a;const e=(r=(i=unsafeWindow.geofs)==null?void 0:i.aircraft)==null?void 0:r.instance;if(!(e!=null&&e.engines)||!Array.isArray(e.engines))return 0;let n=0;for(let l=0;l<this.originalEngines.length;l++){const o=e.engines[l],d=this.originalEngines[l];if(!(!o||!d))for(const[u,g]of Object.entries(d)){const h=typeof g=="number"?Number(g):g;u in o&&(o[u]=h,n++),o.definition&&u in o.definition&&(o.definition[u]=h),(a=(s=e.definition)==null?void 0:s.engines)!=null&&a[l]&&u in e.definition.engines[l]&&(e.definition.engines[l][u]=h)}}return ai.info(`Restored ${n} engine properties to factory defaults`),n}}m(kt,"originalDefinitions",{}),m(kt,"originalEngines",[]),m(kt,"capturedAircraftId",null);const si=ve.create("AircraftConfigModule");class Dd{constructor(){m(this,"id","aircraft-config");m(this,"name","Aircraft Tuning & Definitions");m(this,"version","1.0.0");m(this,"description","Real-time live tuning for aerodynamic definitions and engine parameters");m(this,"defaultEnabled",!0);m(this,"core",null);m(this,"_isEnabled",!1);m(this,"unbindListeners",[])}isEnabled(){return this._isEnabled}async init(e){this.core=e,await Bt.load(ns),kt.captureDefaults(),si.info("AircraftConfigModule initialized.")}async enable(){this._isEnabled||!this.core||(this._isEnabled=!0,kt.captureDefaults(),this.unbindListeners.push(this.core.eventBus.on("aircraft:changed",async()=>{var e;if(this._isEnabled)try{Bt.cleanup(),await Bt.load(ns),Id.refresh(),kt.captureDefaults(void 0,!0),si.info("Aircraft configuration reloaded for new aircraft"),(e=this.core)==null||e.ui.requestReload()}catch(n){si.error("Failed to reload aircraft config:",n)}})),si.info("AircraftConfigModule enabled"))}async disable(){if(!(!this._isEnabled||!this.core)){this._isEnabled=!1;for(const e of this.unbindListeners)e();this.unbindListeners=[],si.info("AircraftConfigModule disabled")}}}const Od=new Dd;var jd=w('<div class="w-full bg-gray-900 dark:bg-black rounded-md p-3"><div class="flex items-center justify-between mb-2"><span class="text-sm text-gray-400"></span><span class="text-sm font-mono text-green-400"></span></div><input type=color class="w-full h-8 rounded cursor-pointer">'),Bd=w('<div class="w-full bg-gray-900 dark:bg-black rounded-md p-3 flex items-center justify-between"><div><span class="text-sm text-gray-400"></span></div><div class="relative inline-block w-12 align-middle select-none transition duration-200 ease-in"><button type=button role=switch><span>'),Kd=w('<div class="text-xs text-gray-500">'),qd=w('<div class="w-full bg-gray-900 dark:bg-black rounded-md p-3"><div class="flex items-center justify-between mb-2"><div><span class="text-sm text-gray-400"></span></div><span class="text-sm font-mono text-green-400"></span></div><input type=range class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer">'),Wd=w('<div class="text-xs text-gray-500 dark:text-gray-400 mt-2">'),Hd=w('<div class="flex justify-between text-xs text-gray-500 dark:text-gray-400 mt-1"><span></span><span>'),Vd=w('<div class="w-full bg-gray-900 dark:bg-black rounded-md p-3 flex items-center justify-between"><span class="text-sm text-gray-400"></span><div class="flex items-center space-x-3"><input class="font-display text-2xl text-cyan-400 bg-transparent border-none w-28 text-right focus:ring-0 focus:outline-none p-0 [appearance:textfield] [&amp;::-webkit-outer-spin-button]:appearance-none [&amp;::-webkit-inner-spin-button]:appearance-none"><button type=button class="font-display bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold w-7 h-7 rounded-full flex items-center justify-center transition-colors select-none">x</button><div class="flex items-center space-x-1"><button type=button class="bg-gray-700 hover:bg-gray-600 text-white w-7 h-7 rounded-full flex items-center justify-center transition-colors"></button><button type=button class="bg-blue-500 hover:bg-blue-600 text-white w-7 h-7 rounded-full flex items-center justify-center transition-colors">');const _r=ve.create("Input"),Ke=t=>{const e=t.notifyMode||"input",n=t.notifyCategory||"input_changes",i=t.debounceApply??0;let r={},s,a;const l=[1,2,5,10,100],[o,d]=D(0),u=()=>l[o()],g=()=>{d(v=>(v+1)%l.length)};let h=null,c=null,p=null;const y=v=>{const L=t.type==="int"?Math.round(Number(v)):Number(v);try{const G=b();G&&t.name&&(G[t.name]=L),t.onChange&&L!==p&&t.onChange(L)}catch(G){_r.error("Failed to commit physical input write:",G)}h&&(clearTimeout(h),h=null),h=window.setTimeout(()=>{try{(e==="input"||e==="both")&&X.success(`${t.name} set to ${L}`,n),x(L),p=L}catch(G){_r.error("Failed to commit stacked input change:",G)}finally{h=null}},80)},x=v=>{if(t.onApply)if(c&&(clearTimeout(c),c=null),i&&i>0)c=window.setTimeout(()=>{try{t.onApply&&t.onApply(v)}catch{}c=null},i);else try{t.onApply&&t.onApply(v)}catch{}},_=v=>{c&&(clearTimeout(c),c=null);try{t.onApply&&t.onApply(v)}catch{}},F=(v,L="success")=>{const G=t.notifyCategory||n;switch(L){case"error":X.error(v,G);break;case"info":X.info(v,G);break;case"warning":X.warning(v,G);break;default:X.success(v,G)}},k=v=>{if(!a||!M()&&t.value===void 0)return;const L=v!==void 0?v:s;if(L===void 0)return;const G=N()==="number"?t.type==="int"?Math.round(Number(L)):Number(L):L;a.value=String(G);const te=b();te&&t.name&&(te[t.name]=G),N()==="number"&&I(G),t.onChange&&t.onChange(G),t.onApply&&t.onApply(G),x(G),p=G};try{if(!t.resource&&t.value===void 0&&!t.name)throw new Error("Input component requires either a resource/name pair or a value prop.");if(t.resource&&typeof t.resource!="string"&&typeof t.resource!="object")throw new Error("Input component resource prop must be an object or string.")}catch(v){return _r.error("Input validation failed:",v),null}const b=()=>{if(!t.resource)return null;if(typeof t.resource=="string"){const v=Us(t.resource,!0);return v||null}return t.resource},M=()=>{const v=b();return v!=null},N=()=>["int","float"].includes(t.type??"")?"number":"text",W=()=>{if(!M())return{};if(N()==="number"){const v=b();if(!v||!t.name||!(t.name in v))return{};const L=Number(v[t.name])||0,G=L<0;return{min:t.min!==void 0?String(t.min):G?String(Math.min(-1e5,L*10)):"0",value:L,max:t.max!==void 0?String(t.max):G?"0":String(Math.max(1e5,L*10)),step:t.type=="float"?"0.1":"1"}}},$=()=>{if(!M())return;const v=b();v&&t.name&&t.name in v&&(s=v[t.name])},R=()=>{if(N()!=="number"||!a)return!1;const v=Number(a.value),L=Number(a.min),G=Number(a.max);return isNaN(v)?!1:v>=L&&v<=G},I=v=>{if(!a)return;if(t.min!==void 0&&t.max!==void 0){a.min=String(t.min),a.max=String(t.max),a.placeholder=`Between ${a.min} and ${a.max}`;return}if(!M()){a.min="-999999",a.max="999999";return}const L=b();if(!L||!t.name||!(t.name in L))return;const G=Number(L[t.name])||0,te=v!==void 0&&!isNaN(v)?v:G;if(t.min!==void 0)a.min=String(t.min);else{const E=Math.min(0,G,te);a.min=E<0?String(Math.min(-1e5,E*10)):"0"}if(t.max!==void 0)a.max=String(t.max);else{const E=Math.max(0,G,te);a.max=String(Math.max(1e5,E*10))}a.placeholder=`Min ${a.min}, Max ${a.max}`},B=v=>{if(!M()&&t.value===void 0)return;if((v!==void 0?v:s)===void 0)return F("No default value set.","error");k(v),a&&F(`${t.name} reset to ${a.value}`,"info")};t.ref&&t.ref({reset:B,resetToDefault:k,setValue:k});const O=v=>{if(N()==="number"){if(v instanceof KeyboardEvent){if(["ArrowUp","ArrowDown"].includes(v.key)){v.preventDefault();const L=navigator.platform==="MacIntel",G=isNaN(parseFloat((a==null?void 0:a.value)||"0"))?parseFloat((a==null?void 0:a.min)||"0")||0:parseFloat((a==null?void 0:a.value)||"0"),te=v.key==="ArrowUp"?1:-1,E=t.type==="int"?10:1,ee=(L?v.metaKey:v.ctrlKey)?100*E:v.shiftKey?10*E:v.altKey?.1*E:1*E,P=u(),j=ee*P,J=Math.max((G.toString().split(".")[1]||"").length,v.altKey?1:0),T=G+te*j;if(a.value=T.toFixed(J),(t.min===void 0||t.max===void 0)&&I(T),!R()){if(!M())return;const H=b();return H&&t.name&&t.name in H&&(a.value=H[t.name]),F(`Value must be between ${a==null?void 0:a.min} and ${a==null?void 0:a.max}`,"error")}I(T),y(parseFloat(a.value))}}else if(v instanceof InputEvent){if(!a)return;const L=a.value.trim();if(L===""||L==="-")return;const G=parseFloat(L);if(!isNaN(G)&&(t.min===void 0||t.max===void 0)&&I(G),!R()){if(!M())return;const te=b();return te&&t.name&&t.name in te&&(a.value=te[t.name]),F(`Value must be between ${a==null?void 0:a.min} and ${a==null?void 0:a.max}`,"error")}I(G),y(G)}}},C=()=>{if(N()!=="number"||!a||!M())return;const v=isNaN(parseFloat(a.value||"0"))?parseFloat(a.min||"0")||0:parseFloat(a.value||"0"),G=(t.type==="int"?1:.1)*u(),te=t.type==="int"?0:Math.max(1,Math.ceil(Math.log10(1/G))),E=v+G;if(a.value=E.toFixed(te),(t.min===void 0||t.max===void 0)&&I(E),!R()){const ee=b();return ee&&t.name&&t.name in ee&&(a.value=ee[t.name]),F(`Value must be between ${a.min} and ${a.max}`,"error")}I(E),y(parseFloat(a.value))},K=()=>{if(N()!=="number"||!a||!M())return;const v=isNaN(parseFloat(a.value||"0"))?parseFloat(a.min||"0")||0:parseFloat(a.value||"0"),G=(t.type==="int"?1:.1)*u(),te=t.type==="int"?0:Math.max(1,Math.ceil(Math.log10(1/G))),E=v-G;if(a.value=E.toFixed(te),(t.min===void 0||t.max===void 0)&&I(E),!R()){const ee=b();return ee&&t.name&&t.name in ee&&(a.value=ee[t.name]),F(`Value must be between ${a.min} and ${a.max}`,"error")}I(E),y(parseFloat(a.value))};if(r=W(),pt(()=>{I(),$()}),et(()=>{h&&(clearTimeout(h),h=null),c&&(clearTimeout(c),c=null),a=void 0}),t.type==="color"){const v=()=>{if(t.value!==void 0){if(typeof t.value=="function")try{return String(t.value())}catch{return String(t.value)}return String(t.value)}const L=b();return L&&t.name&&t.name in L?String(L[t.name]):"#ffffff"};return(()=>{var L=jd(),G=L.firstChild,te=G.firstChild,E=te.nextSibling,ee=G.nextSibling;return f(te,()=>t.label||Pi(String(t.name||""))),f(E,v),ee.$$input=P=>{const j=String(P.currentTarget.value);if(t.onChange&&t.onChange(j),M()&&t.name){const J=b();J&&(J[t.name]=j)}x(j)},re(()=>ee.value=v()),L})()}if(t.type==="boolean"){const v=()=>{if(t.value!==void 0){if(typeof t.value=="function")try{return!!t.value()}catch{return!!t.value}return!!t.value}const L=b();return L&&t.name&&t.name in L?!!L[t.name]:!1};return(()=>{var L=Bd(),G=L.firstChild,te=G.firstChild,E=G.nextSibling,ee=E.firstChild,P=ee.firstChild;return f(te,()=>t.label||Pi(String(t.name||""))),f(G,(()=>{var j=it(()=>!!t.comment);return()=>j()&&(()=>{var J=Kd();return f(J,()=>t.comment),J})()})(),null),ee.$$click=()=>{const j=!v();if(t.onChange&&t.onChange(j),M()&&t.name){const J=b();J&&(J[t.name]=j)}_(j)},re(j=>{var J=`relative inline-flex h-6 w-12 flex-shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out ${v()?"bg-green-500":"bg-gray-300 dark:bg-gray-600"}`,T=v(),H=`absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer transition-all duration-200 ${v()?"right-0 border-green-500":"left-0 border-gray-300 dark:border-gray-600"}`;return J!==j.e&&ge(ee,j.e=J),T!==j.t&&Y(ee,"aria-checked",j.t=T),H!==j.a&&ge(P,j.a=H),j},{e:void 0,t:void 0,a:void 0}),L})()}if(t.type==="range"){const v=()=>{if(t.value!==void 0){if(typeof t.value=="function")try{return Number(t.value())}catch{return Number(t.value)}return Number(t.value)}const E=b();return E&&t.name&&t.name in E?Number(E[t.name]):0},L=(()=>{const E=t.step??1,ee=typeof E=="number"?E:parseFloat(String(E));return!isFinite(ee)||ee<=0?0:Math.max(0,-Math.floor(Math.log10(ee)))})(),G=E=>t.valueFormatter?t.valueFormatter(E):Number.isFinite(E)?E.toFixed(L):String(E),te=t.showLimits!==void 0?t.showLimits:!0;return(()=>{var E=qd(),ee=E.firstChild,P=ee.firstChild,j=P.firstChild,J=P.nextSibling,T=ee.nextSibling;return f(j,()=>t.label||Pi(String(t.name||""))),f(J,()=>G(v()),null),f(J,()=>t.unit?` ${t.unit}`:"",null),T.$$pointerup=H=>{const ne=Number(H.currentTarget.value);_(ne)},T.$$input=H=>{const ne=Number(H.currentTarget.value);if(t.onChange&&t.onChange(ne),M()&&t.name){const se=b();se&&t.name&&(se[t.name]=ne)}(e==="input"||e==="both")&&X.success(`${G(ne)}${t.unit?" "+t.unit:""}`,t.notifyCategory||n),x(ne)},T.addEventListener("keypress",H=>H.stopPropagation()),T.$$keyup=H=>H.stopPropagation(),T.$$keydown=H=>H.stopPropagation(),f(E,(()=>{var H=it(()=>!!t.comment);return()=>H()&&(()=>{var ne=Wd();return f(ne,()=>t.comment),ne})()})(),null),f(E,te&&(()=>{var H=Hd(),ne=H.firstChild,se=ne.nextSibling;return f(ne,()=>t.min??0,null),f(ne,()=>t.unit?` ${t.unit}`:"",null),f(ne,()=>t.minLabel?` • ${t.minLabel}`:"",null),f(se,()=>t.max??100,null),f(se,()=>t.unit?` ${t.unit}`:"",null),f(se,()=>t.maxLabel?` • ${t.maxLabel}`:"",null),H})(),null),re(H=>{var ne=t.min??0,se=t.max??100,Te=t.step??1;return ne!==H.e&&Y(T,"min",H.e=ne),se!==H.t&&Y(T,"max",H.t=se),Te!==H.a&&Y(T,"step",H.a=Te),H},{e:void 0,t:void 0,a:void 0}),re(()=>T.value=v()),E})()}return(()=>{var v=Vd(),L=v.firstChild,G=L.nextSibling,te=G.firstChild,E=te.nextSibling;E.firstChild;var ee=E.nextSibling,P=ee.firstChild,j=P.nextSibling;f(L,()=>Pi(String(t.name||"")));var J=a;return typeof J=="function"?Mn(J,te):a=te,Qi(te,Si({get type(){return N()}},r,{onInput:T=>O(T),onKeyDown:T=>{T.stopPropagation(),O(T)},onKeyUp:T=>T.stopPropagation(),onKeyPress:T=>T.stopPropagation(),onBlur:()=>{if(N()==="number"&&a){const T=a.value.trim();if(T===""||T==="-"||isNaN(parseFloat(T))){const H=b();H&&t.name&&t.name in H&&(a.value=H[t.name],I())}}}}),!1,!1),E.$$click=g,f(E,u,null),P.$$click=K,f(P,S(Oc,{class:"w-4 h-4"})),j.$$click=C,f(j,S(Ic,{class:"w-4 h-4"})),v})()};Ft(["input","click","keydown","keyup","pointerup"]);var zd=w('<div class="p-6 text-center text-gray-400 dark:text-gray-500 font-sans space-y-2"><div class="text-3xl animate-bounce">✈️</div><p class="text-sm font-medium">Waiting for aircraft to load...</p><p class="text-xs text-gray-500">Definitions will appear as soon as the aircraft is active.'),Ud=w('<li class="flex gap-2">'),Jd=w('<div class="p-4 text-center text-red-400 text-xs">Failed to load definitions. Check console for details.');const In=ve.create("Definitions"),Xr=new Map,Yd=()=>{const t=kt.restoreDefinitions();let e=0;if(Xr.forEach((n,i)=>{if(n&&typeof n.resetToDefault=="function"){const r=kt.getDefinitionDefault(i);n.resetToDefault(r),e++}else n&&typeof n.reset=="function"&&(n.reset(),e++)}),e>0||t>0){const n=Math.max(e,t);In.info(`Reset ${n} definition properties to factory defaults`),X.successNow(`${n} definition properties reset to default aircraft setup`)}else X.errorNow("No definition properties to reset")},Xd=async()=>await new Promise(t=>{var e,n,i,r,s;try{const a=(i=(n=(e=unsafeWindow.geofs)==null?void 0:e.aircraft)==null?void 0:n.instance)==null?void 0:i.definition;if(!a){In.debug("No definition found yet, showing waiting placeholder."),t([zd()]);return}const{allowed:l,ignored:o,reset:d}=Bt.Definition||{allowed:[],ignored:[],reset:!1};Xr.clear();const u=[];for(const g of Object.entries(a)){const[h,c]=g,p=typeof c;if(o.includes(p)||!l.some(F=>F.name===h))continue;const x=(r=l.find(F=>F.name===h))==null?void 0:r.type;if(!x)continue;const _=(s=l.find(F=>F.name===h))==null?void 0:s.comment;u.push((()=>{var F=Ud();return f(F,S(Ke,{name:h,type:x,comment:_,resource:"geofs.aircraft.instance.definition",onChange:k=>{var b,M;try{const N=(M=(b=unsafeWindow.geofs)==null?void 0:b.aircraft)==null?void 0:M.instance;if(!N)return;N.definition&&(N.definition[h]=k),h in N&&(N[h]=k),In.debug(`Definition ${h} synced to ${k}`)}catch(N){In.error(`Failed to sync definition ${h}:`,N)}},ref:k=>{d&&k&&Xr.set(h,k)}})),F})())}In.debug(`Loaded ${u.length} definition properties`),t(u)}catch(a){In.error("Failed to load definitions:",a),t([Jd()])}}),Mr=ve.create("DefinitionsModule");class Zd{constructor(){m(this,"id","definitions");m(this,"name","Aircraft Definitions");m(this,"version","1.0.0");m(this,"description","Real-time aerodynamic and airframe physics definition editor");m(this,"defaultEnabled",!0);m(this,"core",null);m(this,"_isEnabled",!1)}isEnabled(){return this._isEnabled}async init(e){this.core=e,unsafeWindow.__efiDefinitionsModule=this,kt.captureDefaults(),Mr.info("DefinitionsModule initialized.")}async enable(){this._isEnabled||!this.core||(this._isEnabled=!0,kt.captureDefaults(),this.core.ui.registerTab(this.getTabDefinition()),Mr.info("DefinitionsModule enabled"))}async disable(){!this._isEnabled||!this.core||(this._isEnabled=!1,this.core.ui.unregisterTab("definitions"),Mr.info("DefinitionsModule disabled"))}getTabDefinition(){return{id:"definitions",title:"Definitions",icon:Jc,order:10,className:"bg-gray-300/50 dark:bg-gray-900/70",render:async()=>await Xd(),onReset:Yd}}}const Qd=new Zd;var eu=w('<div class="p-6 text-center text-gray-400 dark:text-gray-500 font-sans space-y-2"><div class="text-3xl animate-bounce">⚙️</div><p class="text-sm font-medium">Waiting for aircraft engines...</p><p class="text-xs text-gray-500">Engine parameters will appear as soon as the aircraft is active.'),tu=w('<li class="flex gap-2">'),nu=w('<details class="group/engine bg-gray-800/50 dark:bg-black/30 rounded-lg"><summary class="flex items-center justify-between gap-2 p-3 font-medium cursor-pointer list-none [&amp;::-webkit-details-marker]:hidden"><span class="flex gap-2 text-gray-900 dark:text-white"></span></summary><article class="px-4 pb-4"><ul class="flex flex-col gap-4 pl-2 mt-2">'),iu=w('<div class="p-4 text-center text-red-400 text-xs">Failed to load engines. Check console for details.');const Dn=ve.create("Engines"),gi=new Map,ru=()=>{const t=kt.restoreEngines();let e=0;if(gi.forEach((n,i)=>{const r=parseInt(i.replace("engine_",""),10)||0;n.forEach((s,a)=>{if(s&&typeof s.resetToDefault=="function"){const l=kt.getEngineDefault(r,a);s.resetToDefault(l),e++}else s&&typeof s.reset=="function"&&(s.reset(),e++)})}),e>0||t>0){const n=Math.max(e,t);Dn.info(`Reset ${n} engine properties to factory defaults`),X.successNow(`${n} engine properties reset to default aircraft setup`)}else X.errorNow("No engine properties to reset")},au=async()=>await new Promise(t=>{var e,n,i,r,s;try{const a=(i=(n=(e=unsafeWindow.geofs)==null?void 0:e.aircraft)==null?void 0:n.instance)==null?void 0:i.engines;if(!a||!Array.isArray(a)||!a.length){Dn.debug("No engines found yet, showing waiting placeholder."),t([eu()]);return}const{allowed:l,ignored:o,reset:d}=Bt.Engines||{allowed:[],ignored:[],reset:!1};gi.clear();const u=[];for(let g=0;g<a.length;g++){const h=a[g].name||`Engine ${g+1}`,c=`engine_${g}`,p=a[g];gi.has(c)||gi.set(c,new Map);const y=gi.get(c),x=[];for(const _ of Object.entries(p)){const[F,k]=_,b=typeof k;if(o.includes(b)||!l.some($=>$.name===F))continue;const N=(r=l.find($=>$.name===F))==null?void 0:r.type;if(!N)continue;const W=(s=l.find($=>$.name===F))==null?void 0:s.comment;x.push((()=>{var $=tu();return f($,S(Ke,{name:F,type:N,comment:W,resource:`geofs.aircraft.instance.engines.${g}`,onChange:R=>{var I,B,O;try{const C=(B=(I=unsafeWindow.geofs)==null?void 0:I.aircraft)==null?void 0:B.instance;if(!C)return;C.engines&&C.engines[g]&&(C.engines[g][F]=R,C.engines[g].definition&&(C.engines[g].definition[F]=R)),(O=C.definition)!=null&&O.engines&&C.definition.engines[g]&&(C.definition.engines[g][F]=R),Dn.debug(`Engine ${g} ${F} synced to ${R}`)}catch(C){Dn.error(`Failed to sync engine ${g} ${F}:`,C)}},ref:R=>{d&&R&&y.set(F,R)}})),$})())}u.push((()=>{var _=nu(),F=_.firstChild,k=F.firstChild,b=F.nextSibling,M=b.firstChild;return f(k,h),f(F,S(Bc,{class:"w-5 h-5 text-gray-500 dark:text-gray-400 transition-transform duration-300 ease-in-out group-open/engine:rotate-180"}),null),f(M,x),_})())}Dn.debug(`Loaded ${a.length} engines`),t(u)}catch(a){Dn.error("Failed to load engines:",a),t([iu()])}}),kr=ve.create("EnginesModule");class su{constructor(){m(this,"id","engines");m(this,"name","Aircraft Engines");m(this,"version","1.0.0");m(this,"description","Real-time live multi-engine thrust and RPM parameter editor");m(this,"defaultEnabled",!0);m(this,"core",null);m(this,"_isEnabled",!1)}isEnabled(){return this._isEnabled}async init(e){this.core=e,unsafeWindow.__efiEnginesModule=this,kt.captureDefaults(),kr.info("EnginesModule initialized.")}async enable(){this._isEnabled||!this.core||(this._isEnabled=!0,kt.captureDefaults(),this.core.ui.registerTab(this.getTabDefinition()),kr.info("EnginesModule enabled"))}async disable(){!this._isEnabled||!this.core||(this._isEnabled=!1,this.core.ui.unregisterTab("engines"),kr.info("EnginesModule disabled"))}getTabDefinition(){return{id:"engines",title:"Engines",icon:td,order:20,className:"bg-gray-300/50 dark:bg-gray-900/70",render:async()=>await au(),onReset:ru}}}const ou=new su,Ht=ve.create("InstrumentManager"),ct=class ct{static init(){if(this.isInitialized)return;if(!unsafeWindow.instruments){Ht.warn("GeoFS instruments system not available yet");return}this.isInitialized=!0,this.installGeoFSSyncHooks(),Ht.info("InstrumentManager initialized with gap-free responsive cockpit panel engine")}static installGeoFSSyncHooks(){var u;if(this.hooksInstalled)return;const e=unsafeWindow.instruments,n=unsafeWindow.geofs;if(!e)return;this.hooksInstalled=!0;const i=e.init;typeof i=="function"&&(e.init=function(...g){const h=i.apply(this,g);return ct.isReinitializing||ct.reinitializeActiveInstruments(),h});const r=e.hide;typeof r=="function"&&(e.hide=function(...g){const h=r.apply(this,g);return ct.setGlobalVisibility(!1),h});const s=e.show;typeof s=="function"&&(e.show=function(...g){const h=s.apply(this,g);return ct.setGlobalVisibility(!0),setTimeout(()=>{ct.recalculateAllInstrumentPositions()},50),h});const a=e.toggle;typeof a=="function"&&(e.toggle=function(...g){const h=a.apply(this,g),c=e.visible!==!1&&e.isVisible!==!1;return ct.setGlobalVisibility(c),c&&setTimeout(()=>{ct.recalculateAllInstrumentPositions()},50),h});const l=e.rescale;typeof l=="function"&&(e.rescale=function(...g){const h=l.apply(this,g);return ct.recalculateAllInstrumentPositions(),h});const o=e.updateScreenPositions;typeof o=="function"&&(e.updateScreenPositions=function(...g){const h=o.apply(this,g);return ct.isReinitializing||ct.recalculateAllInstrumentPositions(),h}),window.addEventListener("resize",()=>{this.recalculateAllInstrumentPositions()}),(u=n==null?void 0:n.api)!=null&&u.callbacks&&n.api.addCallback&&n.api.addCallback("aircraftLoaded",()=>{setTimeout(()=>{this.reinitializeActiveInstruments()},350)}),window.addEventListener("cameraChange",()=>{setTimeout(()=>{this.recalculateAllInstrumentPositions()},50)});const d=unsafeWindow.jQuery||unsafeWindow.$;if(d)try{d(document).on("cameraChange",()=>{setTimeout(()=>{this.recalculateAllInstrumentPositions()},50)})}catch{}window.addEventListener("keydown",g=>{if(g.key==="i"||g.key==="I"){const h=g.target;if(h&&["INPUT","TEXTAREA","SELECT"].includes(h.tagName))return;setTimeout(()=>{this.recalculateAllInstrumentPositions()},100)}})}static setGlobalVisibility(e){var i;this.areInstrumentsGloballyVisible=e;const n=unsafeWindow.instruments;for(const[r,s]of this.registeredInstruments)if(s.isActive){const a=((i=n==null?void 0:n.list)==null?void 0:i[r])||s.indicator;if(a){a.visibility=e;const l=a.container||a.domElement;l&&l.style&&(l.style.display=e?"":"none")}}e&&(this.recalculateAllInstrumentPositions(),requestAnimationFrame(()=>{this.recalculateAllInstrumentPositions()}),setTimeout(()=>{this.recalculateAllInstrumentPositions()},50),setTimeout(()=>{this.recalculateAllInstrumentPositions()},250))}static isIndicatorVisible(e){var a,l,o,d,u,g,h,c,p,y,x,_;if(!e||!e.overlay||e.visibility===!1||e.overlay.visibility===!1||e.definition&&e.definition.visibility===!1||e.overlay.definition&&e.overlay.definition.visibility===!1)return!1;const n=unsafeWindow.geofs,i=((a=n==null?void 0:n.camera)==null?void 0:a.currentModeName)==="cockpit";if((l=e.definition)!=null&&l.cockpit&&!i)return!1;const r=((d=(o=e.overlay.compositorLayer)==null?void 0:o._$element)==null?void 0:d[0])||e.container||e.domElement;if(r&&((u=r.classList)!=null&&u.contains("geofs-hidden")||((g=r.style)==null?void 0:g.display)==="none"||(c=(h=r.getAttribute)==null?void 0:h.call(r,"style"))!=null&&c.includes("display: none")))return!1;const s=(y=(p=e.overlay.compositorLayer)==null?void 0:p._$mask)==null?void 0:y[0];return!(s&&((x=s.classList)!=null&&x.contains("geofs-hidden")||((_=s.style)==null?void 0:_.display)==="none"))}static getPanelIndicators(){var r,s;const e=unsafeWindow.instruments;if(!(e!=null&&e.list))return[];const n=[],i=[];for(const a in e.list){const l=e.list[a];if(!l||!l.overlay)continue;const o=(r=l.definition)==null?void 0:r.container;if(!(o&&o!==".geofs-instruments-container")&&!(a==="wind"||(s=l.definition)!=null&&s.alignment))if(this.registeredInstruments.has(a)){const d=this.registeredInstruments.get(a);d!=null&&d.isActive&&i.push({name:a,indicator:l})}else this.isIndicatorVisible(l)&&n.push({name:a,indicator:l})}return i.sort((a,l)=>a.name==="efiRadar"?-1:l.name==="efiRadar"?1:0),[...n,...i]}static recalculateAllInstrumentPositions(){if(!this.isRecalculating){this.isRecalculating=!0;try{const e=unsafeWindow.instruments;if(!e||!e.list)return;const n=this.getPanelIndicators();if(n.length===0)return;const i=n.length,r=200,s=e.defaultMargin!==void 0?e.defaultMargin:10,a=r+s,l=100,o=100,d=l+i*a-s,u=window.innerWidth,g=document.querySelector(".geofs-pads-container"),h=g&&g.offsetWidth>40?g.offsetWidth:150,c=Math.max(160,h+30),p=Math.max(260,u-c);let y=1;d>p&&(y=p/d),y=Math.max(.3,Math.min(1,y));const x={x:y*1800,y:Math.max(600,window.innerHeight)};n.forEach((F,k)=>{const b=F.indicator;if(!(b!=null&&b.overlay))return;const M=l+r/2+k*a;if(b.overlay.definition||(b.overlay.definition={}),b.overlay.definition.position||(b.overlay.definition.position={}),b.overlay.definition.position.x=M,b.overlay.definition.position.y=o,b.overlay.definition.rescale=!0,b.overlay.definition.rescalePosition=!0,b.position||(b.position={}),b.position.x=M,b.position.y=o,typeof b.rescale=="function")try{b.rescale()}catch{}if(typeof b.overlay.scaleAndPlace=="function")try{b.overlay.scaleAndPlace(null,null,x)}catch(N){Ht.warn(`Error placing overlay for ${F.name}:`,N)}}),e.stackPosition={x:d+s,y:0};const _=document.querySelector(".geofs-instruments-container");_&&(_.style.width=`${Math.ceil(d*y)}px`,_.style.height=`${Math.ceil(r*y)}px`)}finally{this.isRecalculating=!1}}}static registerDefinition(e){const n=unsafeWindow.instruments;if(!(n!=null&&n.definitions))return Ht.error("instruments.definitions not available"),!1;const{name:i}=e;return e.container,e.stackX,e.stackY,e.group,e.compositors,JSON.parse(JSON.stringify(e.overlay)),e.animations&&JSON.parse(JSON.stringify(e.animations)),e.visibility!==void 0&&e.visibility,this.registeredInstruments.set(i,{definition:e,indicator:null,isActive:!1}),Ht.debug(`Registered instrument definition in manager: ${i}`),!0}static activateInstrument(e){if(!unsafeWindow.instruments)return!1;const i=this.registeredInstruments.get(e);return i?(i.isActive=!0,this.reinitializeActiveInstruments(),Ht.debug(`Activated instrument: ${e}`),!0):!1}static deactivateInstrument(e){const n=this.registeredInstruments.get(e);if(!n)return!1;if(n.isActive=!1,n.definition.onDestroy)try{n.definition.onDestroy()}catch{}return this.reinitializeActiveInstruments(),Ht.debug(`Deactivated instrument: ${e}`),!0}static reinitializeActiveInstruments(){var e,n,i,r;if(!this.isReinitializing){this.isReinitializing=!0;try{const s=unsafeWindow.instruments,a=unsafeWindow.geofs;if(!s||!a)return;let l=null;if(s.list){for(const o in s.list)if(!this.registeredInstruments.has(o)&&(l=(e=s.list[o])==null?void 0:e.constructor,l))break}if(l||(l=((n=a.gui)==null?void 0:n.Indicator)||a.Indicator),!l)return;for(const[o,d]of this.registeredInstruments)if(d.isActive){const u={container:d.definition.container,stackX:d.definition.stackX??!0,stackY:d.definition.stackY,group:d.definition.group||"all",compositors:d.definition.compositors||"css",overlay:JSON.parse(JSON.stringify(d.definition.overlay))};if(d.definition.animations&&(u.animations=JSON.parse(JSON.stringify(d.definition.animations))),d.definition.visibility!==void 0&&(u.visibility=d.definition.visibility),s.definitions[o]=u,!s.list[o])try{const g=new l(s.definitions[o],o);if(s.list[o]=g,d.indicator=g,g.init&&g.init(),d.definition.onInit)try{d.definition.onInit()}catch{}g.visibility=this.areInstrumentsGloballyVisible;const h=g.container||g.domElement;h&&h.style&&(h.style.display=this.areInstrumentsGloballyVisible?"":"none")}catch(g){Ht.error(`Failed to instantiate instrument: ${o}`,g)}}else{const u=s.list[o];if(u){if(typeof u.destroy=="function")try{u.destroy()}catch{}else(i=u.container)!=null&&i.remove?u.container.remove():(r=u.domElement)!=null&&r.remove&&u.domElement.remove();delete s.list[o],delete s.definitions[o],d.indicator=null}else delete s.definitions[o]}this.recalculateAllInstrumentPositions()}finally{this.isReinitializing=!1}}}static isActive(e){var n;return((n=this.registeredInstruments.get(e))==null?void 0:n.isActive)??!1}static isVisible(e){var r;const n=unsafeWindow.instruments,i=(r=n==null?void 0:n.list)==null?void 0:r[e];return i?i.visibility!==!1:!1}static show(e){var i;const n=unsafeWindow.instruments;(i=n==null?void 0:n.list)!=null&&i[e]&&(n.list[e].show(),Ht.debug(`Showed instrument: ${e}`))}static hide(e){var i;const n=unsafeWindow.instruments;(i=n==null?void 0:n.list)!=null&&i[e]&&(n.list[e].hide(),Ht.debug(`Hid instrument: ${e}`))}static toggle(e){this.isVisible(e)?this.hide(e):this.show(e)}static cleanup(){for(const e of this.registeredInstruments.keys())this.deactivateInstrument(e);this.registeredInstruments.clear(),this.isInitialized=!1,Ht.info("InstrumentManager cleaned up")}};m(ct,"registeredInstruments",new Map),m(ct,"isInitialized",!1),m(ct,"areInstrumentsGloballyVisible",!0),m(ct,"hooksInstalled",!1),m(ct,"isReinitializing",!1),m(ct,"isRecalculating",!1);let Jt=ct;const On={default:["9","51","52","102","1000","1025","1027","2726","2806","2840","2844","2852","3049","4090","4197","4949","5002"],fighter:["7","15","2808","4251"],fighterJet:["3","18","27","29","1024","2310","2364","2556","2581","2857","2948","2988","3591","3617","5229","5347","5405","5431"],glider:["11","41","50","53","103","2953","2968"],singleEngine:["1","2","8","12","13","21","22","23","31","40","1019","1022","1026","1069","2000","2750","2786","2976","2989","3211","4341","4390","4409","4596","5061","5486","5499"],twinPistonEngine:["14","16","28","4398","4401"],privateJet:[],twinTurboprop:["6","26","2864","3460"],twinjetNarrowBody:["4","238","242","1001","1003","1007","1008","2003","2769","2772","2843","2865","2870","2871","2878","2879","2899","3011","3054","3140","3292","3534","4140","4646","4743","4745","5086","5156","5203","5551"],rearMountedTwinJet:[],wideBody4Engine:["10","252","1002","1010","1012","2153","2752","2951","5193","5211","5314","5409"],twinjetNarrowBody2:[],twinjetWideBody:["24","25","235","237","239","240","244","1004","1005","1006","1009","1011","2386","2856","2973","3179","3180","3575","4402","4631","4764"],narrowBody4Engine:["20","1014","2395"],trijet:["1023","5038"],regionalJet:["236","1015","1016","1017","1018","2004","2700","2706","3036","3307","3341","4017"],heavyCargo:["2788","5516"],businessJet:["5","1021","2461","3109","5073"],turbopropCommuter:["247","1013","1020","2418","2420","2426","2892","2943","3289","3436"]},Fr={1:{name:"Piper J-3 Cub",capacityGal:12,idleFlowGalPerSec:25e-5,cruiseFlowGalPerSec:.00125,maxFlowGalPerSec:.0022},2:{name:"Cessna 172 Skyhawk",capacityGal:56,idleFlowGalPerSec:42e-5,cruiseFlowGalPerSec:.00236,maxFlowGalPerSec:.00389},8:{name:"Alphajet",capacityGal:525,idleFlowGalPerSec:.008,cruiseFlowGalPerSec:.045,maxFlowGalPerSec:.11},12:{name:"Pitts Special S-1",capacityGal:20,idleFlowGalPerSec:6e-4,cruiseFlowGalPerSec:.0035,maxFlowGalPerSec:.0065},13:{name:"Extra 300S",capacityGal:32,idleFlowGalPerSec:8e-4,cruiseFlowGalPerSec:.0042,maxFlowGalPerSec:.008},21:{name:"de Havilland Canada DHC-2 Beaver",capacityGal:95,idleFlowGalPerSec:.0012,cruiseFlowGalPerSec:.006,maxFlowGalPerSec:.012},40:{name:"Hughes 500D (Helicopter)",capacityGal:64,idleFlowGalPerSec:.0025,cruiseFlowGalPerSec:.0085,maxFlowGalPerSec:.015},14:{name:"Beechcraft Baron 58",capacityGal:166,idleFlowGalPerSec:.0011,cruiseFlowGalPerSec:.0065,maxFlowGalPerSec:.013},16:{name:"Piper PA-34 Seneca",capacityGal:128,idleFlowGalPerSec:.001,cruiseFlowGalPerSec:.0058,maxFlowGalPerSec:.0115},6:{name:"de Havilland Canada DHC-6 Twin Otter",capacityGal:382,idleFlowGalPerSec:.0045,cruiseFlowGalPerSec:.018,maxFlowGalPerSec:.036},26:{name:"Beechcraft Super King Air B200",capacityGal:544,idleFlowGalPerSec:.0055,cruiseFlowGalPerSec:.024,maxFlowGalPerSec:.048},247:{name:"ATR 72-600",capacityGal:1780,idleFlowGalPerSec:.009,cruiseFlowGalPerSec:.045,maxFlowGalPerSec:.085},1013:{name:"Bombardier Dash 8 Q400",capacityGal:1770,idleFlowGalPerSec:.01,cruiseFlowGalPerSec:.052,maxFlowGalPerSec:.098},5:{name:"Embraer Phenom 100",capacityGal:420,idleFlowGalPerSec:.0075,cruiseFlowGalPerSec:.035,maxFlowGalPerSec:.075},1021:{name:"Cessna Citation X",capacityGal:1930,idleFlowGalPerSec:.012,cruiseFlowGalPerSec:.06,maxFlowGalPerSec:.13},236:{name:"Embraer E190",capacityGal:3430,idleFlowGalPerSec:.016,cruiseFlowGalPerSec:.078,maxFlowGalPerSec:.17},1015:{name:"Bombardier CRJ-700",capacityGal:3100,idleFlowGalPerSec:.015,cruiseFlowGalPerSec:.072,maxFlowGalPerSec:.16},4:{name:"Boeing 737-700",capacityGal:6875,idleFlowGalPerSec:.025,cruiseFlowGalPerSec:.105,maxFlowGalPerSec:.27},1001:{name:"Boeing 737-800",capacityGal:6875,idleFlowGalPerSec:.025,cruiseFlowGalPerSec:.108,maxFlowGalPerSec:.275},242:{name:"Airbus A320neo",capacityGal:6400,idleFlowGalPerSec:.023,cruiseFlowGalPerSec:.098,maxFlowGalPerSec:.26},238:{name:"Airbus A321-200",capacityGal:7930,idleFlowGalPerSec:.026,cruiseFlowGalPerSec:.115,maxFlowGalPerSec:.29},24:{name:"Boeing 777-200ER",capacityGal:45220,idleFlowGalPerSec:.065,cruiseFlowGalPerSec:.35,maxFlowGalPerSec:.95},25:{name:"Boeing 787-8 Dreamliner",capacityGal:33340,idleFlowGalPerSec:.05,cruiseFlowGalPerSec:.26,maxFlowGalPerSec:.72},235:{name:"Airbus A330-300",capacityGal:25600,idleFlowGalPerSec:.052,cruiseFlowGalPerSec:.27,maxFlowGalPerSec:.75},240:{name:"Airbus A350-900",capacityGal:37200,idleFlowGalPerSec:.058,cruiseFlowGalPerSec:.29,maxFlowGalPerSec:.82},10:{name:"Boeing 747-400",capacityGal:57285,idleFlowGalPerSec:.045,cruiseFlowGalPerSec:.22,maxFlowGalPerSec:.65},252:{name:"Airbus A380-800",capacityGal:84600,idleFlowGalPerSec:.052,cruiseFlowGalPerSec:.26,maxFlowGalPerSec:.78},1002:{name:"Airbus A340-600",capacityGal:51600,idleFlowGalPerSec:.04,cruiseFlowGalPerSec:.21,maxFlowGalPerSec:.62},1023:{name:"McDonnell Douglas MD-11",capacityGal:38615,idleFlowGalPerSec:.048,cruiseFlowGalPerSec:.24,maxFlowGalPerSec:.69},2788:{name:"Antonov An-225 Mriya",capacityGal:96e3,idleFlowGalPerSec:.042,cruiseFlowGalPerSec:.24,maxFlowGalPerSec:.7},3:{name:"Dassault Mirage 2000",capacityGal:1050,idleFlowGalPerSec:.028,cruiseFlowGalPerSec:.14,maxFlowGalPerSec:.75},7:{name:"Supermarine Spitfire Mk IX",capacityGal:102,idleFlowGalPerSec:.002,cruiseFlowGalPerSec:.012,maxFlowGalPerSec:.028},9:{name:"Major Tom (Hot Air Balloon)",capacityGal:40,idleFlowGalPerSec:5e-4,cruiseFlowGalPerSec:.0025,maxFlowGalPerSec:.008},15:{name:"North American P-51D Mustang",capacityGal:269,idleFlowGalPerSec:.0035,cruiseFlowGalPerSec:.016,maxFlowGalPerSec:.038},18:{name:"General Dynamics F-16 Fighting Falcon",capacityGal:1670,idleFlowGalPerSec:.03,cruiseFlowGalPerSec:.15,maxFlowGalPerSec:.85},20:{name:"Aérospatiale/BAC Concorde",capacityGal:31080,idleFlowGalPerSec:.075,cruiseFlowGalPerSec:.55,maxFlowGalPerSec:1.65},27:{name:"Sukhoi Su-35 Flanker-E",capacityGal:3040,idleFlowGalPerSec:.032,cruiseFlowGalPerSec:.16,maxFlowGalPerSec:.9},29:{name:"Boeing F/A-18F Super Hornet",capacityGal:1900,idleFlowGalPerSec:.029,cruiseFlowGalPerSec:.145,maxFlowGalPerSec:.82},1024:{name:"McDonnell Douglas F-15 Eagle",capacityGal:3500,idleFlowGalPerSec:.035,cruiseFlowGalPerSec:.18,maxFlowGalPerSec:.95},2310:{name:"Grumman F-14 Tomcat",capacityGal:2400,idleFlowGalPerSec:.032,cruiseFlowGalPerSec:.165,maxFlowGalPerSec:.88},2364:{name:"Eurofighter Typhoon",capacityGal:1750,idleFlowGalPerSec:.028,cruiseFlowGalPerSec:.145,maxFlowGalPerSec:.8},2556:{name:"Fairchild Republic A-10 Thunderbolt II",capacityGal:1600,idleFlowGalPerSec:.02,cruiseFlowGalPerSec:.095,maxFlowGalPerSec:.35},2581:{name:"Lockheed Martin F-22 Raptor",capacityGal:2600,idleFlowGalPerSec:.036,cruiseFlowGalPerSec:.17,maxFlowGalPerSec:.92},2808:{name:"Mitsubishi A6M Zero",capacityGal:135,idleFlowGalPerSec:.002,cruiseFlowGalPerSec:.011,maxFlowGalPerSec:.025},2857:{name:"Mikoyan MiG-29 Fulcrum",capacityGal:1150,idleFlowGalPerSec:.027,cruiseFlowGalPerSec:.14,maxFlowGalPerSec:.78},2948:{name:"Lockheed Martin F-35 Lightning II",capacityGal:2700,idleFlowGalPerSec:.032,cruiseFlowGalPerSec:.155,maxFlowGalPerSec:.84},2988:{name:"Sukhoi Su-27 Flanker",capacityGal:3200,idleFlowGalPerSec:.033,cruiseFlowGalPerSec:.165,maxFlowGalPerSec:.91},3591:{name:"Lockheed SR-71 Blackbird",capacityGal:12200,idleFlowGalPerSec:.08,cruiseFlowGalPerSec:.65,maxFlowGalPerSec:2.1},3617:{name:"Saab JAS 39 Gripen",capacityGal:900,idleFlowGalPerSec:.025,cruiseFlowGalPerSec:.125,maxFlowGalPerSec:.72},4251:{name:"Messerschmitt Bf 109",capacityGal:105,idleFlowGalPerSec:.002,cruiseFlowGalPerSec:.013,maxFlowGalPerSec:.028},5229:{name:"McDonnell Douglas F-4 Phantom II",capacityGal:3300,idleFlowGalPerSec:.038,cruiseFlowGalPerSec:.19,maxFlowGalPerSec:1.05},5347:{name:"Northrop T-38 Talon",capacityGal:580,idleFlowGalPerSec:.018,cruiseFlowGalPerSec:.085,maxFlowGalPerSec:.42},5405:{name:"Dassault Rafale",capacityGal:1800,idleFlowGalPerSec:.028,cruiseFlowGalPerSec:.145,maxFlowGalPerSec:.8},5431:{name:"Sukhoi Su-57 Felon",capacityGal:3300,idleFlowGalPerSec:.035,cruiseFlowGalPerSec:.175,maxFlowGalPerSec:.95},11:{name:"Schleicher ASK 21 Glider",capacityGal:0,idleFlowGalPerSec:0,cruiseFlowGalPerSec:0,maxFlowGalPerSec:0},41:{name:"DG Flugzeugbau DG-808S",capacityGal:0,idleFlowGalPerSec:0,cruiseFlowGalPerSec:0,maxFlowGalPerSec:0}},Ar={singleEngine:{name:"General Aviation (Single)",capacityGal:55,idleFlowGalPerSec:42e-5,cruiseFlowGalPerSec:.0024,maxFlowGalPerSec:.0042},twinPistonEngine:{name:"Twin Piston Aircraft",capacityGal:160,idleFlowGalPerSec:.0011,cruiseFlowGalPerSec:.0065,maxFlowGalPerSec:.0125},twinTurboprop:{name:"Twin Turboprop",capacityGal:450,idleFlowGalPerSec:.005,cruiseFlowGalPerSec:.021,maxFlowGalPerSec:.042},turbopropCommuter:{name:"Turboprop Commuter",capacityGal:1750,idleFlowGalPerSec:.0095,cruiseFlowGalPerSec:.048,maxFlowGalPerSec:.092},businessJet:{name:"Business Jet",capacityGal:1200,idleFlowGalPerSec:.01,cruiseFlowGalPerSec:.05,maxFlowGalPerSec:.105},privateJet:{name:"Private Jet",capacityGal:1200,idleFlowGalPerSec:.01,cruiseFlowGalPerSec:.05,maxFlowGalPerSec:.105},regionalJet:{name:"Regional Jet",capacityGal:3200,idleFlowGalPerSec:.0155,cruiseFlowGalPerSec:.075,maxFlowGalPerSec:.165},twinjetNarrowBody:{name:"Narrow-body Jet Airliner",capacityGal:6800,idleFlowGalPerSec:.0245,cruiseFlowGalPerSec:.105,maxFlowGalPerSec:.27},twinjetNarrowBody2:{name:"Narrow-body Jet Airliner",capacityGal:6800,idleFlowGalPerSec:.0245,cruiseFlowGalPerSec:.105,maxFlowGalPerSec:.27},rearMountedTwinJet:{name:"Rear-mounted Twinjet",capacityGal:3600,idleFlowGalPerSec:.016,cruiseFlowGalPerSec:.08,maxFlowGalPerSec:.18},twinjetWideBody:{name:"Wide-body Twin Jet",capacityGal:38e3,idleFlowGalPerSec:.058,cruiseFlowGalPerSec:.3,maxFlowGalPerSec:.85},wideBody4Engine:{name:"Wide-body 4-Engine Heavy",capacityGal:65e3,idleFlowGalPerSec:.048,cruiseFlowGalPerSec:.24,maxFlowGalPerSec:.7},narrowBody4Engine:{name:"Narrow-body 4-Engine",capacityGal:22e3,idleFlowGalPerSec:.023,cruiseFlowGalPerSec:.11,maxFlowGalPerSec:.28},trijet:{name:"Trijet Airliner",capacityGal:36e3,idleFlowGalPerSec:.046,cruiseFlowGalPerSec:.23,maxFlowGalPerSec:.65},heavyCargo:{name:"Heavy Cargo Transport",capacityGal:8e4,idleFlowGalPerSec:.045,cruiseFlowGalPerSec:.25,maxFlowGalPerSec:.72},fighterJet:{name:"Fighter Jet",capacityGal:1400,idleFlowGalPerSec:.03,cruiseFlowGalPerSec:.15,maxFlowGalPerSec:.85},fighter:{name:"Piston Fighter",capacityGal:120,idleFlowGalPerSec:.0022,cruiseFlowGalPerSec:.013,maxFlowGalPerSec:.03},glider:{name:"Glider / Sailplane",capacityGal:0,idleFlowGalPerSec:0,cruiseFlowGalPerSec:0,maxFlowGalPerSec:0},default:{name:"Standard Aircraft",capacityGal:2500,idleFlowGalPerSec:.012,cruiseFlowGalPerSec:.06,maxFlowGalPerSec:.14}};function lu(t,e){var s,a,l,o,d,u,g,h;const n=String(t);for(const[c,p]of Object.entries(On))if(Array.isArray(p)&&p.includes(n))return c;const i=(s=typeof unsafeWindow<"u"?unsafeWindow:globalThis)==null?void 0:s.geofs,r=e||((l=(a=i==null?void 0:i.aircraftList)==null?void 0:a[n])==null?void 0:l.name)||(String((d=(o=i==null?void 0:i.aircraft)==null?void 0:o.instance)==null?void 0:d.id)===n?(h=(g=(u=i==null?void 0:i.aircraft)==null?void 0:u.instance)==null?void 0:g.definition)==null?void 0:h.name:"");if(r){const c=r.toLowerCase();if(c.includes("fighter")||c.includes("f-1")||c.includes("f-2")||c.includes("f-3")||c.includes("f/a-18")||c.includes("f-14")||c.includes("f-15")||c.includes("f-16")||c.includes("f-22")||c.includes("f-35")||c.includes("f-4")||c.includes("f-5")||c.includes("mirage")||c.includes("rafale")||c.includes("typhoon")||c.includes("eurofighter")||c.includes("gripen")||c.includes("mig-")||c.includes("su-")||c.includes("sukhoi")||c.includes("harrier")||c.includes("tornado")||c.includes("a-10"))return"fighterJet";if(c.includes("phenom")||c.includes("citation")||c.includes("learjet")||c.includes("gulfstream")||c.includes("challenger")||c.includes("global express")||c.includes("falcon")||c.includes("hawker")||c.includes("hondajet")||c.includes("pc-24")||c.includes("business")||c.includes("bizjet"))return"businessJet";if(c.includes("an-124")||c.includes("an-225")||c.includes("mriya")||c.includes("beluga")||c.includes("c-5")||c.includes("c-17")||c.includes("cargo")&&(c.includes("747")||c.includes("777")))return"heavyCargo";if(c.includes("747")||c.includes("380"))return"wideBody4Engine";if(c.includes("777")||c.includes("787")||c.includes("350")||c.includes("330")||c.includes("340")||c.includes("dc-10")||c.includes("md-11"))return"twinjetWideBody";if(c.includes("737")||c.includes("320")||c.includes("321")||c.includes("319")||c.includes("757")||c.includes("727")||c.includes("717")||c.includes("md-8")||c.includes("c919")||c.includes("airliner"))return"twinjetNarrowBody";if(c.includes("crj")||c.includes("erj")||c.includes("e-jet")||c.includes("e170")||c.includes("e175")||c.includes("e190")||c.includes("e195")||c.includes("a220")||c.includes("superjet")||c.includes("regional"))return"regionalJet";if(c.includes("atr")||c.includes("dash 8")||c.includes("q400")||c.includes("king air")||c.includes("saab")||c.includes("twin otter")||c.includes("commuter")||c.includes("turboprop"))return"turbopropCommuter";if(c.includes("cessna")||c.includes("cub")||c.includes("piper")||c.includes("bonanza")||c.includes("baron")||c.includes("cirrus")||c.includes("extra")||c.includes("prop"))return"singleEngine"}return"default"}function jn(t,e,n){var d,u,g;const i=(d=typeof unsafeWindow<"u"?unsafeWindow:globalThis)==null?void 0:d.geofs;if(t!=null){const h=String(t),c=(g=(u=i==null?void 0:i.aircraftList)==null?void 0:u[h])==null?void 0:g.name;if(Fr[h])return{...Fr[h],id:h,name:c||Fr[h].name};const p=lu(h,c);if(p&&Ar[p])return{...Ar[p],id:h,category:p,name:c||Ar[p].name}}const s=Math.max(20,Math.round((n||2e3)*.21)),a=Math.max(3e-4,s*6e-6),l=Math.max(.0015,s*35e-6),o=l*2.5;return{name:"Custom Aircraft",capacityGal:s,idleFlowGalPerSec:a,cruiseFlowGalPerSec:l,maxFlowGalPerSec:o}}const en=ve.create("FuelEngine"),Pr="efiFuelGauge",ft=class ft{static createFuelFaceSVG(){const e=document.createElementNS("http://www.w3.org/2000/svg","svg");e.setAttribute("width","200"),e.setAttribute("height","200"),e.setAttribute("viewBox","0 0 200 200");const n=100,i=100,r=88,s=10,a=[{start:0,end:10,color:"#ff0000"},{start:10,end:40,color:"#ff8800"},{start:40,end:75,color:"#ffdd00"},{start:75,end:100,color:"#00ff00"}],l=x=>-135+x/100*270,o=(x,_,F)=>{const k=l(x)*Math.PI/180,b=l(_)*Math.PI/180,M=n+F*Math.cos(k),N=i+F*Math.sin(k),W=n+F*Math.cos(b),$=i+F*Math.sin(b),R=b-k>Math.PI?1:0;return`M ${M} ${N} A ${F} ${F} 0 ${R} 1 ${W} ${$}`};let d='<g transform="rotate(270 100 100)">';for(const x of a)d+=`<path d="${o(x.start,x.end,r)}" fill="none" stroke="${x.color}" stroke-width="${s}" stroke-linecap="butt" opacity="0.9"/>`;for(let x=0;x<=100;x+=2){const _=l(x)*Math.PI/180,F=x%10===0,k=r-s/2-2,b=F?k-10:k-4,M=n+b*Math.cos(_),N=i+b*Math.sin(_),W=n+k*Math.cos(_),$=i+k*Math.sin(_);d+=`<line x1="${M}" y1="${N}" x2="${W}" y2="${$}" stroke="${F?"#ffffff":"#aaaaaa"}" stroke-width="${F?3:1}"/>`}for(let x=0;x<=100;x+=10){const _=l(x)*Math.PI/180,F=r-s/2-22,k=n+F*Math.cos(_),b=i+F*Math.sin(_);let M=String(x);x===0?M="E":x===100&&(M="F"),d+=`<text x="${k}" y="${b}" text-anchor="middle" dominant-baseline="middle" fill="#ffffff" font-size="12" font-family="Arial" font-weight="bold" transform="rotate(-270 ${k} ${b})">${M}</text>`}d+="</g>",d+='<text x="100" y="90" text-anchor="middle" fill="#ffffff" font-size="16" font-family="Arial" font-weight="bold">FUEL</text>',d+='<text x="100" y="120" text-anchor="middle" fill="#ffffff" font-size="10" font-family="Arial">PERCENT</text>';const u=20,g=100,h=160,c=(2*Math.PI*u).toFixed(3),y=u+8+2;d+=`<circle cx="${g}" cy="${h}" r="${y}" fill="none" stroke="#333" stroke-width="2"/>`,d+=`<circle cx="${g}" cy="${h}" r="${u}" fill="none" stroke="#00ff88" stroke-width="3" stroke-linecap="round" transform="rotate(-90 ${g} ${h})" stroke-dasharray="${c}" stroke-dashoffset="${c}"/>`;for(let x=0;x<=14;x++){const _=x*.2,F=Math.abs(_-Math.round(_))<1e-6&&(_===0||_===1||_===2),b=(_*120-90)*Math.PI/180,M=u+6,N=F?M-8:M-4,W=g+M*Math.cos(b),$=h+M*Math.sin(b),R=g+N*Math.cos(b),I=h+N*Math.sin(b);if(d+=`<line x1="${W}" y1="${$}" x2="${R}" y2="${I}" stroke="#ffffff" stroke-width="${F?2:1}"/>`,F){const B=g+(N-8)*Math.cos(b),O=h+(N-8)*Math.sin(b)+2;d+=`<text x="${B}" y="${O}" text-anchor="middle" fill="#ffffff" font-size="10" font-family="Arial">${Math.round(_)}</text>`}}return e.innerHTML=d,e}static getInstrumentDefinition(){const e=this.createFuelFaceSVG(),i=new XMLSerializer().serializeToString(e),r="data:image/svg+xml;base64,"+btoa(unescape(encodeURIComponent(i)));return{name:Pr,container:".geofs-instruments-container",compositors:"canvas,css",stackX:!0,group:"all",visibility:!0,animations:[{value:"view",type:"show",notEq:"cockpit"}],overlay:{url:"images/instruments/background.png",class:"geofs-instrument-background geofs-fuel-gauge",size:{x:200,y:200},anchor:{x:100,y:100},position:{x:100,y:100},rescale:!0,rescalePosition:!0,overlays:[{url:r,anchor:{x:100,y:100},size:{x:200,y:200},position:{x:0,y:0}},{animations:[{type:"rotate",value:"fuelPercentage",ratio:-2.7,offset:135,min:0,max:100}],url:"images/instruments/airspeed-hand.png",anchor:{x:10,y:34},size:{x:20,y:120},position:{x:0,y:0},class:"geofs-fuel-needle"},{animations:[{type:"rotate",value:"fuelConsumption",ratio:-120,min:0}],url:"images/instruments/mach-hand.png",anchor:{x:5,y:5},size:{x:11,y:31},position:{x:0,y:-60},class:"geofs-fuel-consumption-needle"}]},onInit:()=>ft.updateAnimationValues()}}static async loadSettings(){try{const e=await z.get(this.STORAGE_KEYS.capacityMultiplier),n=await z.get(this.STORAGE_KEYS.consumptionMultiplier);typeof e=="number"&&Math.abs(e-.6349575)>.001?this.capacityMultiplier=Math.max(.5,Math.min(2,e)):this.capacityMultiplier=1,typeof n=="number"&&Math.abs(n-.05)>.001?this.consumptionMultiplier=Math.max(.2,Math.min(3,n)):this.consumptionMultiplier=1}catch(e){en.error("Failed to load fuel settings:",e)}}static saveSettings(){try{z.write(this.STORAGE_KEYS.capacityMultiplier,this.capacityMultiplier),z.write(this.STORAGE_KEYS.consumptionMultiplier,this.consumptionMultiplier)}catch(e){en.error("Failed to save fuel settings:",e)}}static saveFuelState(){try{z.write(this.STORAGE_KEYS.fuelPercentage,this.fuelPercentage),z.write(this.STORAGE_KEYS.aircraftId,this.currentAircraftId),z.write(this.STORAGE_KEYS.isActive,this.isActive)}catch(e){en.error("Failed to save fuel state:",e)}}static async loadFuelState(e){try{const n=await z.get(this.STORAGE_KEYS.fuelPercentage),i=await z.get(this.STORAGE_KEYS.aircraftId),r=await z.get(this.STORAGE_KEYS.isActive);return i!==e&&i!==void 0?{percentage:100,isActive:r===!0}:{percentage:typeof n=="number"?n:100,isActive:r===!0}}catch(n){return en.error("Failed to load fuel state:",n),{percentage:100,isActive:!1}}}static setCapacityMultiplier(e){this.capacityMultiplier=Math.max(.5,Math.min(2,e)),this.saveSettings(),this.recalculateCapacity()}static setConsumptionMultiplier(e){this.consumptionMultiplier=Math.max(.2,Math.min(3,e)),this.saveSettings()}static recalculateCapacity(){var l,o,d;const e=(o=(l=unsafeWindow.geofs)==null?void 0:l.aircraft)==null?void 0:o.instance;if(!e)return;const n=Number((d=e.definition)==null?void 0:d.mass)||1e3;this.currentPreset=jn(e.id,void 0,n);const i=Number(kt.getDefinitionDefault("mass"))||n,r=i>0?n/i:1,s=this.currentPreset.capacityGal>0?this.currentPreset.capacityGal:Math.round(n*this.KG_TO_GAL*.25);this.fuelCapacityGal=Math.max(1,Math.round(s*r*this.capacityMultiplier*10)/10);const a=this.fuelPercentage;this.currentFuelGal=this.fuelCapacityGal*a/100}static async initialize(){var e,n,i;try{const r=(n=(e=unsafeWindow.geofs)==null?void 0:e.aircraft)==null?void 0:n.instance,s=((i=r==null?void 0:r.definition)==null?void 0:i.mass)||1500;this.lastAircraftMassKg=s,await this.loadSettings(),this.recalculateCapacity(),this.currentAircraftId=(r==null?void 0:r.id)||0;const a=await this.loadFuelState(this.currentAircraftId);this.fuelPercentage=a.percentage,this.currentFuelGal=this.fuelCapacityGal*a.percentage/100,this.lastUpdateTime=Date.now(),this.isActive=!0,this.createFuelIndicator()}catch(r){en.error("Fuel initialization failed:",r)}}static createFuelIndicator(){if(this.creatingGauge)return;this.creatingGauge=!0;const e=n=>{try{const i=unsafeWindow.instruments;if(!i||!i.definitions){n>0?setTimeout(()=>e(n-1),500):this.creatingGauge=!1;return}Jt.init(),Jt.registerDefinition(this.getInstrumentDefinition()),Jt.activateInstrument(Pr),this.updateAnimationValues(),en.info("Fuel indicator successfully attached to GeoFS cockpit!")}catch(i){en.error("Failed to create fuel indicator:",i)}finally{this.creatingGauge=!1}};e(10)}static async activate(){this.isActive=!0,this.createFuelIndicator(),this.saveFuelState(),en.info("FuelEngine activated")}static deactivate(){this.isActive=!1,Jt.deactivateInstrument(Pr),this.saveFuelState(),en.info("FuelEngine deactivated")}static checkAircraftChange(){var r,s,a;const e=(s=(r=unsafeWindow.geofs)==null?void 0:r.aircraft)==null?void 0:s.instance;if(!e)return;if((e.id||0)!==this.currentAircraftId&&this.currentAircraftId!==-1){setTimeout(()=>this.initialize(),500);return}const i=((a=e.definition)==null?void 0:a.mass)||0;this.lastAircraftMassKg!==null&&i!==this.lastAircraftMassKg&&(this.recalculateCapacity(),this.lastAircraftMassKg=i)}static tickUpdate(e){var l,o,d,u;if(!this.isActive)return;const n=unsafeWindow.geofs;if(!n||Vs(n))return;const i=(l=n.aircraft)==null?void 0:l.instance;if(!i||!i.engines||!Array.isArray(i.engines)||i.engines.length===0)return;this.currentPreset||this.recalculateCapacity();const r=this.currentPreset||jn(i.id,void 0,(o=i.definition)==null?void 0:o.mass);if(r.capacityGal<=0){this.consumptionRateGalPerSec=0,this.updateAnimationValues();return}let s=0;const a=((u=(d=n==null?void 0:n.animation)==null?void 0:d.values)==null?void 0:u.throttle)??0;for(let g=0;g<i.engines.length;g++){const h=i.engines[g],c=Math.abs((h==null?void 0:h.rpm)||0),p=(h==null?void 0:h.minRPM)||(h==null?void 0:h.idleRPM)||500;if(!(c>Math.min(50,p*.1)))continue;const x=Math.abs((h==null?void 0:h.currentThrust)??0),_=Math.abs((h==null?void 0:h.thrust)??1),F=_>10?Math.min(1,x/_):Math.min(1,a),k=Math.max(.3,Math.min(1.3,c/Math.max(100,p))),b=typeof(h==null?void 0:h.consumption)=="number"&&h.consumption>0?h.consumption:1,M=r.idleFlowGalPerSec*this.consumptionMultiplier*b*k,N=r.maxFlowGalPerSec*this.consumptionMultiplier*b,W=F*Math.max(0,N-M),$=M+W;s+=$}if(this.consumptionRateGalPerSec=s,this.updateAnimationValues(),this.fuelPercentage>0){const g=this.consumptionRateGalPerSec*e;this.currentFuelGal=Math.max(0,this.currentFuelGal-g),this.fuelPercentage=this.currentFuelGal/Math.max(1,this.fuelCapacityGal)*100}this.fuelPercentage<=0&&this.onFuelEmpty()}static updateAnimationValues(){var n;const e=unsafeWindow.geofs;(n=e==null?void 0:e.animation)!=null&&n.values&&(e.animation.values.fuelPercentage=this.fuelPercentage,e.animation.values.fuelConsumption=this.consumptionRateGalPerSec)}static refuel(e=100){var r;e=Math.max(0,Math.min(100,e)),this.fuelPercentage=e,this.currentFuelGal=this.fuelCapacityGal*e/100;const n=unsafeWindow.geofs,i=(r=n==null?void 0:n.aircraft)==null?void 0:r.instance;i&&this.fuelPercentage>0&&i.crashed&&(i.crashed=!1),this.saveFuelState(),this.updateAnimationValues(),en.info(`Refueled aircraft to ${e}% (${this.currentFuelGal.toFixed(1)} gal)`)}static onFuelEmpty(){var i;const e=unsafeWindow.geofs,n=(i=e==null?void 0:e.aircraft)==null?void 0:i.instance;n&&(n.crashed=!0,typeof n.stopEngine=="function"&&n.stopEngine())}static getStatus(){return{isActive:this.isActive,percentage:this.fuelPercentage,currentGal:this.currentFuelGal,capacityGal:this.fuelCapacityGal,consumptionRateGalPerSec:this.consumptionRateGalPerSec}}};m(ft,"isActive",!1),m(ft,"fuelPercentage",100),m(ft,"fuelCapacityGal",0),m(ft,"currentFuelGal",0),m(ft,"consumptionRateGalPerSec",0),m(ft,"KG_TO_GAL",.330215),m(ft,"lastAircraftMassKg",null),m(ft,"currentAircraftId",-1),m(ft,"lastUpdateTime",0),m(ft,"capacityMultiplier",1),m(ft,"consumptionMultiplier",1),m(ft,"currentPreset",null),m(ft,"creatingGauge",!1),m(ft,"STORAGE_KEYS",{fuelPercentage:"fuel_system_percentage",aircraftId:"fuel_system_aircraft_id",isActive:"fuel_system_is_active",capacityMultiplier:"fuel_system_capacity_multiplier",consumptionMultiplier:"fuel_system_consumption_multiplier"});let ke=ft;var cu=w('<div class="p-4 font-sans">'),du=w('<div class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4 mb-4"><p class="text-sm text-yellow-700 dark:text-yellow-300 font-medium">⚠️ Fuel System Inactive</p><p class="text-xs text-yellow-600 dark:text-yellow-400 mt-1">Enable Fuel System in the <strong>Settings</strong> tab.'),uu=w('<div class="bg-red-50 dark:bg-red-900/30 border-2 border-red-300 dark:border-red-700 rounded-lg p-6 text-center"><div class="flex flex-col items-center gap-3"><div class=text-5xl>⚠️</div><h3 class="text-xl font-bold text-red-800 dark:text-red-200">Engine Not Detected</h3><p class="text-base text-red-700 dark:text-red-300 max-w-md">No engines found on this aircraft. Fuel system requires an engine to operate.'),fu=w('<div class="bg-gray-800 dark:bg-black/70 p-4 rounded-lg space-y-6"><div><h3 class="text-base font-semibold text-white mb-4">Current Fuel Status</h3><div class=space-y-3><div class="flex justify-between items-center text-sm text-gray-300"><span>Fuel Level</span><span>%</span></div><div class="w-full bg-gray-700 rounded-full h-2.5"><div></div></div></div><div class="grid grid-cols-2 gap-3 mt-4"><div class="bg-gray-900/70 p-3 rounded-md"><p class="text-xs text-gray-400">Current Fuel</p><p class="font-display text-xl text-white"> <span class="text-base text-gray-400">gal</span></p></div><div class="bg-gray-900/70 p-3 rounded-md"><p class="text-xs text-gray-400">Capacity</p><p class="font-display text-xl text-white"> <span class="text-base text-gray-400">gal</span></p></div><div class="bg-gray-900/70 p-3 rounded-md"><p class="text-xs text-gray-400">Consumption</p><p class="font-display text-xl text-white"> <span class="text-base text-gray-400">gal/s</span></p></div><div class="bg-gray-900/70 p-3 rounded-md"><p class="text-xs text-gray-400">Est. Time</p><p class="font-display text-xl text-white">'),gu=w('<div class="bg-gray-800 dark:bg-black/70 p-4 rounded-lg mt-4"><h3 class="text-base font-semibold text-white mb-3">Refuel Aircraft'),hu=w('<span class="text-base text-gray-400">min'),mu=w('<div class="space-y-3 mb-4"><div class="bg-yellow-900/30 border border-yellow-500/50 rounded-lg p-3"><div class="flex items-center text-yellow-400 font-semibold text-sm">Refueling Safety Requirements</div><div class="text-yellow-200/80 mt-2 ml-1 text-sm space-y-1"><p class=text-yellow-200>'),pu=w('<div class="mt-3 space-y-2 ml-1"><div><span></span><span>Engage parking brakes</span></div><div><span></span><span>Stop completely</span></div><div><span></span><span>Turn off engines (Press E)'),bu=w('<div class="space-y-3 mb-4"><div class="bg-green-900/30 border border-green-500/50 rounded-lg p-3"><div class="flex items-center text-green-400 font-semibold text-sm">Ready for Refuel'),xu=w('<div class="grid grid-cols-4 gap-2 mb-4"><button class="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-colors text-sm">25%</button><button class="px-3 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-medium transition-colors text-sm">50%</button><button class="px-3 py-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg font-medium transition-colors text-sm">75%</button><button class="px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-colors text-sm">100%'),yu=w('<div class=space-y-2><label class="block text-sm font-medium text-gray-300">Custom Amount'),vu=w('<div class="bg-red-900/30 border border-red-500/50 rounded-lg p-4 mt-4"><div class="flex items-center text-red-400 font-semibold text-sm">LOW FUEL WARNING</div><p class="text-sm text-red-300/80 mt-1 ml-1">Fuel level is critically low. Consider refueling soon.');const wu=async()=>await new Promise((t,e)=>{try{const[n,i]=D(ke.isActive),[r,s]=D(ke.fuelPercentage),[a,l]=D(ke.currentFuelGal),[o,d]=D(ke.fuelCapacityGal),[u,g]=D(ke.consumptionRateGalPerSec),[h,c]=D(!0),[p,y]=D(!1),[x,_]=D({onGround:!1,brakesOn:!1,lowSpeed:!1,enginesOff:!1}),F=()=>{var B,O,C;const $=(O=(B=unsafeWindow.geofs)==null?void 0:B.aircraft)==null?void 0:O.instance;if(!$)return;const R={onGround:$.groundContact===!0,brakesOn:$.brakesOn===!0,lowSpeed:($.groundSpeed||0)<.5,enginesOff:!((C=$.engine)!=null&&C.on)};_(R);const I=Object.values(R).every(K=>K===!0);y(I)},k=setInterval(()=>{var $,R;if(ke.isActive){s(ke.fuelPercentage),l(ke.currentFuelGal),d(ke.fuelCapacityGal),g(ke.consumptionRateGalPerSec),i(!0),F();const I=(R=($=unsafeWindow.geofs)==null?void 0:$.aircraft)==null?void 0:R.instance;c(!!(I!=null&&I.engines&&I.engines.length>0))}else i(!1)},500);setTimeout(()=>()=>clearInterval(k),0);let b=null;const M=$=>{const R=Math.max(0,Math.min(100,Math.round($)));ke.refuel(R),s(ke.fuelPercentage),l(ke.currentFuelGal)},N=($,R=!1)=>{if(s($),b&&(clearTimeout(b),b=null),R){M($);return}b=window.setTimeout(()=>{M($),b=null},250)},W=[(()=>{var $=cu();return f($,(()=>{var R=it(()=>!n());return()=>R()?du():it(()=>!h())()?uu():[(()=>{var I=fu(),B=I.firstChild,O=B.firstChild,C=O.nextSibling,K=C.firstChild,v=K.firstChild,L=v.nextSibling,G=L.firstChild,te=K.nextSibling,E=te.firstChild,ee=C.nextSibling,P=ee.firstChild,j=P.firstChild,J=j.nextSibling,T=J.firstChild,H=P.nextSibling,ne=H.firstChild,se=ne.nextSibling,Te=se.firstChild,U=H.nextSibling,xe=U.firstChild,je=xe.nextSibling,Ce=je.firstChild,ce=U.nextSibling,Re=ce.firstChild,Ge=Re.nextSibling;return f(L,()=>r().toFixed(1),G),f(J,()=>a().toFixed(1),T),f(se,()=>o().toFixed(1),Te),f(je,()=>u().toFixed(3),Ce),f(Ge,(()=>{var Ae=it(()=>u()>=1e-4);return()=>Ae()?[it(()=>Math.floor(a()/u()/60))," ",hu()]:"∞"})()),re(Ae=>{var We=`font-display ${r()>75?"text-green-400":r()>40?"text-yellow-400":r()>10?"text-orange-400":"text-red-400"}`,$e=`h-2.5 rounded-full transition-all duration-300 ${r()>75?"bg-green-500":r()>40?"bg-yellow-500":r()>10?"bg-orange-500":"bg-red-500"}`,oe=`width: ${r()}%`;return We!==Ae.e&&ge(L,Ae.e=We),$e!==Ae.t&&ge(E,Ae.t=$e),Ae.a=Kn(E,oe,Ae.a),Ae},{e:void 0,t:void 0,a:void 0}),I})(),(()=>{var I=gu(),B=I.firstChild;return f(I,(()=>{var O=it(()=>!p());return()=>O()?(()=>{var C=mu(),K=C.firstChild,v=K.firstChild,L=v.firstChild,G=v.nextSibling,te=G.firstChild;return f(v,S(Hc,{class:"w-5 h-5 mr-2",fill:"currentColor"}),L),f(te,()=>x().onGround?"Complete safety checks:":"Land the aircraft first."),f(K,(()=>{var E=it(()=>!!x().onGround);return()=>E()&&(()=>{var ee=pu(),P=ee.firstChild,j=P.firstChild,J=P.nextSibling,T=J.firstChild,H=J.nextSibling,ne=H.firstChild;return f(j,()=>x().brakesOn?"✓":"→"),f(T,()=>x().lowSpeed?"✓":"→"),f(ne,()=>x().enginesOff?"✓":"→"),re(se=>{var Te=`flex items-center gap-2 text-sm ${x().brakesOn?"text-green-400":"text-yellow-300"}`,U=`flex items-center gap-2 text-sm ${x().lowSpeed?"text-green-400":"text-yellow-300"}`,xe=`flex items-center gap-2 text-sm ${x().enginesOff?"text-green-400":"text-yellow-300"}`;return Te!==se.e&&ge(P,se.e=Te),U!==se.t&&ge(J,se.t=U),xe!==se.a&&ge(H,se.a=xe),se},{e:void 0,t:void 0,a:void 0}),ee})()})(),null),C})():[(()=>{var C=bu(),K=C.firstChild,v=K.firstChild,L=v.firstChild;return f(v,S(zc,{class:"w-5 h-5 mr-2",fill:"currentColor"}),L),C})(),(()=>{var C=xu(),K=C.firstChild,v=K.nextSibling,L=v.nextSibling,G=L.nextSibling;return K.$$click=()=>N(25,!0),v.$$click=()=>N(50,!0),L.$$click=()=>M(75),G.$$click=()=>M(100),C})(),(()=>{var C=yu(),K=C.firstChild;return f(C,S(Ke,{type:"range",name:"fuel_custom",min:0,max:100,step:.1,get value(){return r()},onChange:v=>s(v),onApply:v=>M(v),debounceApply:250,notifyMode:"input",notifyCategory:"fuel",unit:"%"}),null),C})()]})(),null),I})(),it(()=>it(()=>!!(h()&&r()<20))()&&(()=>{var I=vu(),B=I.firstChild,O=B.firstChild;return f(B,S(qc,{class:"w-5 h-5 mr-2",fill:"currentColor"}),O),I})())]})()),$})()];t(W)}catch(n){e(n)}});Ft(["click"]);const Lr=ve.create("FuelModule");class $u{constructor(){m(this,"id","fuel");m(this,"name","Fuel Management");m(this,"version","1.0.0");m(this,"description","Dynamic fuel consumption, realistic analog fuel gauge and refueling operations");m(this,"defaultEnabled",!0);m(this,"core",null);m(this,"_isEnabled",!1);m(this,"unbindListeners",[])}isEnabled(){return this._isEnabled}async init(e){this.core=e,await ke.initialize(),Lr.info("FuelModule initialized.")}async enable(){this._isEnabled||!this.core||(this._isEnabled=!0,await ke.activate(),this.unbindListeners.push(this.core.eventBus.on("flight:tick",e=>{this._isEnabled&&ke.tickUpdate(e.deltaTime)}),this.core.eventBus.on("aircraft:changed",()=>{this._isEnabled&&ke.checkAircraftChange()})),Lr.info("FuelModule enabled"))}async disable(){if(this._isEnabled){this._isEnabled=!1,ke.deactivate();for(const e of this.unbindListeners)e();this.unbindListeners=[],Lr.info("FuelModule disabled")}}getTabDefinition(){return{id:"fuel",title:"Fuel Management",icon:Qc,order:30,className:"bg-gray-800 dark:bg-black/70",render:async()=>await wu()}}getSettingsDefinition(){return{id:"fuel",label:"Fuel Management System",description:"Advanced fuel consumption and analog fuel gauge instrument"}}}const Su=new $u,Cu={anchor:[15,15],className:"geofs-map-icon",size:[30,30]},_u={anchor:[20,20],className:"geofs-myself-icon",size:[40,40]},is={user:Cu,self:_u};var Mu=w("<svg><filter id=outline-filter-0 color-interpolation-filters=sRGB x=-50% y=-50% width=200% height=200%><title>Outline</title><feMorphology in=SourceAlpha result=dilated radius=1 operator=dilate x=0></feMorphology><feFlood result=flood style=flood-opacity:0.39;></feFlood><feComposite in=flood in2=dilated operator=in result=outline x=0 y=0></feComposite><feMerge result=merge-0><feMergeNode in=outline></feMergeNode><feMergeNode in=SourceGraphic></svg>",!1,!0,!1);const st={outline:Mu()};class ot{constructor(e){m(this,"props");m(this,"plane");this.clear(),this.props=e}hasChildren(){return this.props.children.length>0}render(e){if(!this.hasChildren())throw new Error("Marker must have children");const{width:n,height:i,viewBox:r,defs:s,children:a}=this.props;this.plane=this.template("svg",{width:e.width??n,height:e.height??i,viewBox:r??`0 0 ${e.width??n} ${e.height??i}`});const l=document.createDocumentFragment();if(s){l.appendChild(this.template("defs"));for(const o of s)l.firstChild.appendChild(o)}for(const{tagName:o,attributes:d}of a){let u=Array.from(d).reduce((h,c)=>({...h,[c.name]:c.value}),{}),g=this.template(o,u);u.filters&&(g.style.filter=`url(${this.defs(u.filters)})`),Object.keys(e.children).includes(u.name)&&Object.entries(e.children[u.name]).forEach(([h,c])=>{g.setAttributeNS(null,h,c)}),l.appendChild(g)}return this.plane.appendChild(l),this}template(e,n={}){const i=document.createElementNS("http://www.w3.org/2000/svg",e);return Object.entries(n).forEach(([r,s])=>{i.setAttributeNS(null,r,s)}),i}defs(e){return[this.props.defs.filter(n=>e.includes(n.toString())).map(n=>`#${n.id}`)].join(",")}clear(){this.plane=null}toBase64(){return`data:image/svg+xml;base64,${btoa(new XMLSerializer().serializeToString(this.plane))}`}}var ku=w('<svg><path name=path-0 style="paint-order:fill markers"d="M 5.101 15.347 C 2.964 16.627 1.651 20.48 4.784 22.347 L 18.428 22.427 L 18.34 27.221 L 14.479 29.308 L 14.454 32.061 L 15.93 33.312 L 24.341 33.439 L 25.637 32.184 L 25.606 29.62 L 21.474 27.133 L 21.513 22.427 L 35.197 22.387 C 38.144 20.244 36.826 17.341 35.356 15.585 L 22.554 15.521 L 23.117 12.941 L 21.93 11.38 L 19.954 10.848 L 18.043 11.497 L 16.884 12.976 L 17.333 15.443 L 5.101 15.347"></svg>',!1,!0,!1);const Fu=new ot({width:40,height:40,viewBox:"0 0 40 40",defs:[st.outline],children:[(()=>{var t=ku();return Y(t,"filters",[0]),t})()]});var Au=w('<svg><path name=path-0 style="paint-order:fill markers;stroke-linecap:round;stroke-linejoin:round;"d="M 7.462 27.371 L 7.079 28.003 L 7.04 28.816 L 8.516 28.759 L 8.562 28.151 L 17.252 28.185 L 17.146 30.781 L 13.182 34.386 L 13.098 36.219 L 13.519 36.754 L 17.208 36.717 L 18.096 36.428 L 18.176 33.765 L 18.56 35.681 L 19.085 37.248 L 19.707 37.266 L 20 38.6 L 20.299 37.281 L 20.83 37.224 L 21.42 35.624 L 21.69 33.696 L 21.877 36.45 L 22.749 36.722 L 26.521 36.658 L 26.981 35.989 L 26.822 34.255 L 22.927 30.89 L 22.966 28.044 L 31.426 28.065 L 31.576 28.775 L 32.862 28.687 L 32.869 27.938 L 32.413 27.582 L 32.243 21.254 L 31.474 25.144 L 23.77 18.686 L 22.474 14.206 L 21.604 8.572 L 21.17 4.509 L 19.945 1.396 L 18.829 4.558 L 18.389 8.531 L 17.389 14.241 L 16.334 18.726 L 8.577 24.995 L 7.694 21.259 L 7.424 27.369"></svg>',!1,!0,!1);const Pu=new ot({width:40,height:40,viewBox:"0 0 40 40",defs:[st.outline],children:[(()=>{var t=Au();return Y(t,"filters",[0]),t})()]});var Lu=w('<svg><path name=path-0 style="paint-order:fill markers"d="M 19.745 4.207 C 19.819 3.899 20.298 2.806 20.654 4.205 C 20.921 5.256 21.28 7.204 21.28 7.247 C 21.28 7.317 24.835 10.529 25.08 10.757 C 25.323 10.99 25.029 11.865 24.871 11.805 L 21.911 11.006 C 21.503 11.12 23.396 18.508 23.573 18.733 C 23.759 19.18 32.785 28.852 32.57 28.708 C 32.784 29.296 32.515 31.546 32.435 31.33 C 32.419 31.437 24.948 32.67 24.143 32.52 C 23.45 32.313 21.734 32.018 21.734 32.095 L 20.199 35.862 L 18.579 32.108 C 18.484 32.021 16.159 32.567 15.963 32.596 C 15.771 32.626 7.871 31.262 7.926 31.295 C 7.76 31.368 7.538 28.83 7.718 28.747 L 16.511 19.141 C 16.888 18.946 18.961 11.135 18.225 11.043 L 15.319 11.771 C 15.064 11.771 15.195 10.47 15.446 10.47 L 19.041 7.227 L 19.745 4.207 Z"></svg>',!1,!0,!1);const Tu=new ot({width:40,height:40,viewBox:"0 0 40 40",defs:[st.outline],children:[(()=>{var t=Lu();return Y(t,"filters",[0]),t})()]});var Nu=w('<svg><path name=path-0 style="paint-order:fill markers"d="M 19.379 15.812 C 19.444 14.978 20.585 14.995 20.644 15.869 L 20.761 18.971 C 21.713 18.887 35.793 19.418 35.913 19.479 C 36.8 19.932 36.096 20.578 35.889 20.577 C 35.888 20.577 20.713 21.155 20.713 21.155 L 20.47 27.107 C 21.332 27.712 22.318 28.887 21.939 28.85 L 18.043 28.842 C 17.652 28.875 18.651 27.784 19.522 27.112 L 19.162 21.152 L 3.91 20.643 C 3.479 20.6 2.919 19.876 3.875 19.484 C 3.875 19.484 18.355 18.958 19.162 19.021 L 19.379 15.812 Z"></svg>',!1,!0,!1);const Ru=new ot({width:40,height:40,viewBox:"0 0 40 40",defs:[st.outline],children:[(()=>{var t=Nu();return Y(t,"filters",[0]),t})()]});var Eu=w('<svg><path name=path-0 style="paint-order:fill markers"d="M 17.826 17.655 L 18.29 13.267 C 18.394 11.302 21.829 11.302 21.725 13.267 L 22.214 17.656 L 36.888 17.967 C 37.101 17.957 36.977 21.653 36.888 21.621 C 36.801 21.59 22.292 22.471 22.292 22.471 C 21.955 22.463 21.278 30.615 21.633 30.606 L 26.166 31.806 C 26.339 31.806 26.346 34.326 26.243 34.326 L 21.008 35.254 L 20.033 37 L 19.076 35.254 L 13.885 34.326 C 13.77 34.326 13.77 31.806 13.885 31.806 L 18.338 30.606 C 18.693 30.412 17.925 22.355 17.718 22.471 L 3.111 21.621 C 2.97 21.621 2.97 17.899 3.111 17.899 L 17.826 17.655 Z"></svg>',!1,!0,!1);const Gu=new ot({width:40,height:40,viewBox:"0 0 40 40",defs:[st.outline],children:[(()=>{var t=Eu();return Y(t,"filters",[0]),t})()]});var Iu=w('<svg><path name=path-0 style="paint-order:fill markers"d="M 18.155 17.368 L 18.456 13.739 C 18.456 13.143 18.966 10.1 19.071 9.848 C 19.369 9.128 20.023 8.709 20.043 8.761 C 20.114 8.732 20.782 9.056 21.112 9.848 C 21.287 10.275 21.712 13.143 21.712 13.739 L 21.997 17.368 L 25.158 17.368 L 25.158 13.739 C 25.89 13.143 26.898 13.143 27.654 13.739 L 27.654 17.368 L 38.007 17.803 L 38.007 21.981 L 27.654 21.981 C 26.898 23.701 25.858 23.701 25.158 21.981 C 25.158 21.981 22.028 21.981 21.997 21.981 L 21.112 33.163 L 26.898 33.429 L 26.898 36.79 L 13.402 36.79 L 13.402 33.429 L 19.071 33.163 L 18.155 21.981 L 15.21 21.981 C 14.463 23.701 13.402 23.701 12.694 21.981 L 2.007 21.981 L 2.007 17.803 L 12.694 17.368 L 12.694 13.739 C 13.402 13.143 14.525 13.143 15.21 13.739 L 15.21 17.368 L 18.155 17.368 Z"></svg>',!1,!0,!1);const Du=new ot({width:40,height:40,viewBox:"0 0 40 40",defs:[st.outline],children:[(()=>{var t=Iu();return Y(t,"filters",[0]),t})()]});var Ou=w('<svg><path name=path-0 style="paint-order:fill markers;stroke-linecap:round;stroke-linejoin:round;"d="M 18.285 17.094 L 7.606 19.124 C 7.458 19.101 6.512 22.72 6.591 22.734 L 16.329 22.745 L 16.713 28.721 L 18.329 28.721 L 19.154 26.824 L 19.154 30.819 L 17.715 32.479 L 17.715 35.51 L 15.777 36.742 L 15.581 38.299 L 20.034 37.312 L 24.645 38.299 L 24.406 36.742 L 22.393 35.51 L 22.393 32.479 L 20.997 30.776 L 20.997 26.824 L 21.794 28.721 L 23.379 28.721 L 23.748 22.745 L 33.575 22.745 C 33.698 22.713 32.732 19.024 32.61 19.056 L 21.794 17.12 L 21.741 4.909 C 21.537 3.741 21.594 3.461 20.997 2.507 C 20.734 2.088 20.505 1.829 20.031 1.7 C 19.591 1.847 19.399 2.045 19.154 2.507 C 18.692 3.377 18.6 3.594 18.329 4.895 L 18.285 17.094 Z"></svg>',!1,!0,!1);const ju=new ot({width:40,height:40,viewBox:"0 0 40 40",defs:[st.outline],children:[(()=>{var t=Ou();return Y(t,"filters",[0]),t})()]});var Bu=w('<svg><path name=path-0 style="paint-order:fill markers;stroke-linecap:round;stroke-linejoin:round;"d="M 21.699 17.936 L 21.699 7.409 C 21.719 6.981 21.408 6.24 20.924 5.756 C 20.406 5.237 19.986 5.248 19.986 5.248 C 19.986 5.248 19.614 5.276 19.134 5.756 C 18.674 6.217 18.334 7.007 18.334 7.409 L 18.334 17.936 L 18.334 18.315 L 15.338 18.315 L 15.338 15.644 C 14.884 14.551 13.978 14.551 13.546 15.644 L 13.546 18.315 L 1.918 19.041 C 1.727 18.968 1.727 21.517 1.918 21.589 L 13.546 22.256 C 14.193 23.82 14.692 23.821 15.338 22.256 L 18.334 22.256 C 18.334 22.256 19.114 36.07 19.134 36.116 L 13.546 36.854 L 13.546 39.487 L 26.655 39.487 L 26.655 36.91 L 20.924 36.145 L 21.699 22.256 L 24.47 22.256 C 25.11 23.803 25.667 23.808 26.31 22.256 L 37.649 21.589 C 37.856 21.552 37.773 19.017 37.649 19.041 L 26.31 18.315 L 26.31 15.644 C 25.894 14.551 24.936 14.551 24.511 15.644 L 24.511 18.315 L 21.699 18.315 L 21.699 17.936 Z"></svg>',!1,!0,!1);const Ku=new ot({width:40,height:40,viewBox:"0 0 40 40",defs:[st.outline],children:[(()=>{var t=Bu();return Y(t,"filters",[0]),t})()]});var qu=w('<svg><path name=path-0 style="paint-order:fill markers;stroke-linecap:round;stroke-linejoin:round;"d="M 17.854 4.596 C 17.854 4.596 18.928 1.371 20.004 1.371 C 21.079 1.371 22.153 4.596 22.153 4.596 L 22.153 14.273 L 24.304 15.347 L 24.304 13.197 C 25.38 12.768 25.38 12.758 26.454 13.197 L 26.454 16.423 L 37.205 21.799 C 37.59 21.799 37.613 23.948 37.205 23.948 L 26.454 20.723 C 24.304 20.442 22.153 20.723 22.153 20.723 C 22.153 20.723 21.76 34.735 21.079 34.699 L 26.454 37.29 C 26.745 37.924 26.454 39 26.454 39 C 26.454 39 20.004 37.561 20.004 37.561 C 20.004 37.561 13.553 39 13.553 39 C 13.553 39 13.277 37.924 13.553 37.315 C 13.562 37.297 18.928 34.699 18.928 34.699 C 18.283 34.699 17.854 20.723 17.854 20.723 C 17.854 20.723 15.703 20.428 13.553 20.723 L 2.802 23.948 C 2.4 23.948 2.406 21.799 2.802 21.799 L 13.553 16.371 L 13.553 13.197 C 14.628 12.788 14.628 12.752 15.703 13.197 L 15.703 15.347 L 17.854 14.273 L 17.854 4.596 Z"></svg>',!1,!0,!1);const Wu=new ot({width:40,height:40,viewBox:"0 0 40 40",defs:[st.outline],children:[(()=>{var t=qu();return Y(t,"filters",[0]),t})()]});var Hu=w('<svg><path name=path-0 style="paint-order:fill markers;stroke-linecap:round;stroke-linejoin:round;"d="M 17.919 4.912 C 17.919 4.912 18.88 0.75 20 0.75 C 21.119 0.75 22.081 4.912 22.081 4.912 L 22.369 13.238 L 25.203 15.318 L 25.203 13.238 C 26.323 12.79 26.167 12.78 27.284 13.238 L 27.284 16.358 L 37.69 21.561 C 38.091 21.561 38.115 23.643 37.69 23.643 L 25.203 20.52 C 23.121 20.107 22.081 20.52 22.081 20.52 C 22.081 20.52 22.081 31.967 21.04 34.049 L 26.244 37.169 C 27.284 37.919 27.008 39.251 27.008 39.251 L 20 37.169 L 13.001 39.251 C 13.001 39.251 12.716 37.917 13.757 37.169 C 13.765 37.151 18.96 34.049 18.96 34.049 C 17.919 31.967 17.919 20.52 17.919 20.52 C 17.919 20.52 16.879 20.093 14.798 20.52 L 2.311 23.643 C 1.893 23.643 1.899 21.561 2.311 21.561 L 12.716 16.358 L 12.716 13.238 C 13.834 12.811 13.679 12.773 14.798 13.238 L 14.798 15.318 L 17.631 13.238 L 17.919 4.912 Z"></svg>',!1,!0,!1);const Vu=new ot({width:40,height:40,viewBox:"0 0 40 40",defs:[st.outline],children:[(()=>{var t=Hu();return Y(t,"filters",[0]),t})()]});var zu=w('<svg><path name=path-0 style="paint-order:fill markers;stroke-linecap:round;stroke-linejoin:round;"d="M 18.5 15.064 L 18.61 2.931 C 18.573 2.931 18.716 2.43 18.904 1.977 C 18.904 1.977 19.485 0.905 20 0.905 C 20.542 0.905 21.121 1.977 21.121 1.977 C 21.313 2.44 21.466 2.941 21.466 2.941 L 21.466 15.117 L 34.454 20 L 34.454 21.003 L 21.466 21.003 L 21.466 23.205 C 21.499 23.041 23.437 23.041 23.404 23.205 L 23.124 28.571 L 21.466 28.571 L 20.717 33.893 L 25.435 37.187 C 25.495 37.187 25.494 38.688 25.435 38.688 L 20 37.187 L 14.487 38.688 C 14.429 38.688 14.429 37.187 14.487 37.187 L 19.301 33.893 L 18.585 28.571 L 16.795 28.571 L 16.5 23.205 C 16.5 23.073 18.585 23.073 18.585 23.205 L 18.585 21.003 L 5.963 21.003 L 5.963 20 L 18.5 15.064 Z"></svg>',!1,!0,!1);const Uu=new ot({width:40,height:40,viewBox:"0 0 40 40",defs:[st.outline],children:[(()=>{var t=zu();return Y(t,"filters",[0]),t})()]});var Ju=w('<svg><path name=path-0 style="paint-order:fill markers;stroke-linecap:round;stroke-linejoin:round;"d="M 20 4 C 20.36 4 21 5 21 5 C 21 5 22 6.5 22 8 L 22 15.5 L 24 16 L 24 14 C 24 13.5 25.49 13.5 25.49 14 L 25.49 16.5 L 27 17 L 27 15 C 27 14.5 28.5 14.5 28.5 15 L 28.5 17.5 L 36 20 C 36.268 20 36.268 22 36 22 L 22 20.5 L 22 26 C 22 26 22 29 21 34 L 27 37 L 27 39 L 20 37.5 L 13 39 L 13 37 L 19 34 C 18 29 18 26 18 26 L 18 20.5 L 4 22 C 3.81 22 3.82 20 4 20 L 11.503 17.5 L 11.503 15 C 11.503 14.5 13 14.5 13 15 L 13 17 L 14.447 16.5 L 14.447 14 C 14.447 13.5 16 13.5 16 14 L 16 16 L 18 15.5 L 18 8 C 18 6.5 19 5 19 5 C 19 5 19.644 4 20 4 Z"></svg>',!1,!0,!1);const Yu=new ot({width:40,height:40,viewBox:"0 0 40 40",defs:[st.outline],children:[(()=>{var t=Ju();return Y(t,"filters",[0]),t})()]});var Xu=w('<svg><path name=path-0 style="paint-order:fill markers;stroke-linecap:round;stroke-linejoin:round;"d="M 20 2 C 21.5 2 23 6 23 10 L 23 15 L 25 15.8 L 25 13 L 28 13 L 28 17 L 38 21 L 38 24 L 23 19 L 23 32 L 30 36 L 30 38 L 20 36 L 10 38 L 10 36 L 17 32 L 17 19 L 2 24 L 2 21 L 12 17 L 12 13 L 15 13 L 15 15.8 L 17 15 L 17 10 C 17 6 18.5 2 20 2 Z"></svg>',!1,!0,!1);const Zu=new ot({width:40,height:40,viewBox:"0 0 40 40",defs:[st.outline],children:[(()=>{var t=Xu();return Y(t,"filters",[0]),t})()]});var Qu=w('<svg><path name=path-0 style="paint-order:fill markers;stroke-linecap:round;stroke-linejoin:round;"d="M 17.854 4.596 C 17.854 4.596 18.928 1.371 20.004 1.371 C 21.079 1.371 22.153 4.596 22.153 4.596 L 22.153 14.273 L 24.304 15.347 L 24.304 13.197 C 25.38 12.768 25.38 12.758 26.454 13.197 L 26.454 16.423 L 29 17.7 L 29 15.5 C 30.075 15.1 30.075 15.1 31.15 15.5 L 31.15 18.8 L 37.205 21.799 C 37.59 21.799 37.613 23.948 37.205 23.948 L 26.454 20.723 C 24.304 20.442 22.153 20.723 22.153 20.723 C 22.153 20.723 21.76 34.735 21.079 34.699 L 26.454 37.29 C 26.745 37.924 26.454 39 26.454 39 C 26.454 39 20.004 37.561 20.004 37.561 C 20.004 37.561 13.553 39 13.553 39 C 13.553 39 13.277 37.924 13.553 37.315 C 13.562 37.297 18.928 34.699 18.928 34.699 C 18.283 34.699 17.854 20.723 17.854 20.723 C 17.854 20.723 15.703 20.428 13.553 20.723 L 2.802 23.948 C 2.4 23.948 2.406 21.799 2.802 21.799 L 8.85 18.8 L 8.85 15.5 C 9.925 15.1 9.925 15.1 11 15.5 L 11 17.7 L 13.553 16.371 L 13.553 13.197 C 14.628 12.788 14.628 12.752 15.703 13.197 L 15.703 15.347 L 17.854 14.273 L 17.854 4.596 Z"></svg>',!1,!0,!1);const ef=new ot({width:40,height:40,viewBox:"0 0 40 40",defs:[st.outline],children:[(()=>{var t=Qu();return Y(t,"filters",[0]),t})()]});var tf=w('<svg><path name=path-0 style="paint-order:fill markers;stroke-linecap:round;stroke-linejoin:round;"d="M 20 2 C 21 2 22 5 22 8 L 22 14 L 36 19 L 36 22 L 22 18 L 22 32 L 28 35 L 28 37 L 20 35.5 L 12 37 L 12 35 L 18 32 L 18 18 L 4 22 L 4 19 L 18 14 L 18 8 C 18 5 19 2 20 2 Z M 20 16 C 21 16 22 17 22 18 C 22 19 21 20 20 20 C 19 20 18 19 18 18 C 18 17 19 16 20 16 Z"></svg>',!1,!0,!1);const nf=new ot({width:40,height:40,viewBox:"0 0 40 40",defs:[st.outline],children:[(()=>{var t=tf();return Y(t,"filters",[0]),t})()]});var rf=w('<svg><path name=path-0 style="paint-order:fill markers;stroke-linecap:round;stroke-linejoin:round;"d="M 20 2 C 20.8 2 21.8 5 21.8 8 L 21.8 15 L 36 22 L 36 24 L 21.8 19 L 21.8 25 L 24.5 25 L 24.5 31 L 21.8 30 L 21.8 33 L 27 36 L 27 38 L 20 37 L 13 38 L 13 36 L 18.2 33 L 18.2 30 L 15.5 31 L 15.5 25 L 18.2 25 L 18.2 19 L 4 24 L 4 22 L 18.2 15 L 18.2 8 C 18.2 5 19.2 2 20 2 Z"></svg>',!1,!0,!1);const af=new ot({width:40,height:40,viewBox:"0 0 40 40",defs:[st.outline],children:[(()=>{var t=rf();return Y(t,"filters",[0]),t})()]});var sf=w('<svg><path name=path-0 style="paint-order:fill markers;stroke-linecap:round;stroke-linejoin:round;"d="M 20 3 C 20.8 3 21.5 6 21.5 9 L 21.5 14 L 23.5 14.5 L 23.5 12 L 26 12 L 26 15.5 L 38 20 L 38 23 L 21.5 18 L 21.5 31 L 29 35 L 29 37 L 20 35 L 11 37 L 11 35 L 18.5 31 L 18.5 18 L 2 23 L 2 20 L 14 15.5 L 14 12 L 16.5 12 L 16.5 14.5 L 18.5 14 L 18.5 9 C 18.5 6 19.2 3 20 3 Z"></svg>',!1,!0,!1);const of=new ot({width:40,height:40,viewBox:"0 0 40 40",defs:[st.outline],children:[(()=>{var t=sf();return Y(t,"filters",[0]),t})()]});var lf=w('<svg><path name=path-0 style="paint-order:fill markers;stroke-linecap:round;stroke-linejoin:round;"d="M 20 4 C 20.8 4 21.5 6 21.5 8 L 21.5 15 L 35 19 L 35 21 L 21.5 18 L 21.5 23 L 23.5 23 L 23.5 28 L 21.5 28 L 21.5 30 L 26 32 L 26 34 L 20 32.5 L 14 34 L 14 32 L 18.5 30 L 18.5 28 L 16.5 28 L 16.5 23 L 18.5 23 L 18.5 18 L 5 21 L 5 19 L 18.5 15 L 18.5 8 C 18.5 6 19.2 4 20 4 Z"></svg>',!1,!0,!1);const cf=new ot({width:40,height:40,viewBox:"0 0 40 40",defs:[st.outline],children:[(()=>{var t=lf();return Y(t,"filters",[0]),t})()]});var df=w('<svg><path name=path-0 style="paint-order:fill markers;stroke-linecap:round;stroke-linejoin:round;"d="M 20 2 L 21.7 5 L 21.7 12 L 23.5 12 L 23.5 11 L 25 11 L 25 13.5 L 37 18 L 37 20.5 L 25 17 L 23.5 17.5 L 21.7 18 L 21.7 29 L 27 31.5 L 27 33.5 L 20 32 L 13 33.5 L 13 31.5 L 18.3 29 L 18.3 18 L 16.5 17.5 L 15 17 L 3 20.5 L 3 18 L 15 13.5 L 15 11 L 16.5 11 L 16.5 12 L 18.3 12 L 18.3 5 L 20 2 Z"></svg>',!1,!0,!1);const uf=new ot({width:40,height:40,viewBox:"0 0 40 40",defs:[st.outline],children:[(()=>{var t=df();return Y(t,"filters",[0]),t})()]}),Tr={default:Fu,fighter:Pu,fighterJet:Tu,glider:Ru,singleEngine:Gu,twinPistonEngine:Du,privateJet:ju,twinTurboprop:Ku,twinjetNarrowBody:Wu,twinjetNarrowBody2:Vu,rearMountedTwinJet:Uu,wideBody4Engine:Yu,twinjetWideBody:Zu,narrowBody4Engine:ef,trijet:nf,regionalJet:af,heavyCargo:of,businessJet:cf,turbopropCommuter:uf},oi=ve.create("MarkerEngine"),dn={selfColor:"marker_self_color",otherColor:"marker_other_color",strokeColor:"marker_stroke_color"},rs={selfColor:"#ffc107",otherColor:"#3155B1",strokeColor:"#ffffff"},wn=class wn{static async loadSettings(){try{const e=await z.get(dn.selfColor),n=await z.get(dn.otherColor),i=await z.get(dn.strokeColor);e&&(this.settings.selfColor=e),n&&(this.settings.otherColor=n),i&&(this.settings.strokeColor=i)}catch(e){oi.error("Failed to load marker settings:",e)}}static saveSettings(){try{z.write(dn.selfColor,this.settings.selfColor),z.write(dn.otherColor,this.settings.otherColor),z.write(dn.strokeColor,this.settings.strokeColor)}catch(e){oi.error("Failed to save marker settings:",e)}}static setSelfColor(e){this.settings.selfColor=e,this.saveSettings(),this.markersEnabled&&this.redefineMarkers()}static setOtherColor(e){this.settings.otherColor=e,this.saveSettings(),this.markersEnabled&&this.redefineMarkers()}static setStrokeColor(e){this.settings.strokeColor=e,this.saveSettings(),this.markersEnabled&&this.redefineMarkers()}static resetSettings(){this.settings={...rs},this.saveSettings(),this.markersEnabled&&this.redefineMarkers()}static getCustomSvgOptions(){return{user:{children:{"path-0":{fill:this.settings.otherColor,stroke:this.settings.strokeColor,strokeWidth:"0.25px"}}},self:{children:{"path-0":{fill:this.settings.selfColor,stroke:this.settings.strokeColor,strokeWidth:"0.5px"}}}}}static defineMarkers(){const e=this.getCustomSvgOptions(),n=unsafeWindow.flightAssistant;n.instance||(n.instance={}),n.instance.icons||(n.instance.icons={});for(const i in On)Tr[i]&&(n.instance.icons[i]={url:Tr[i].render(e.user).toBase64(),...is.user},this.addSelfMarker(i,e));oi.debug(`Defined ${Object.keys(On).length} aircraft marker types`)}static redefineMarkers(){this.clearIconCache();const e=unsafeWindow.flightAssistant;e!=null&&e.instance&&(e.instance.icons={}),this.defineMarkers(),this.refreshMarker(),this.refreshAllPlayerMarkers()}static addSelfMarker(e,n){const i=n||this.getCustomSvgOptions(),r=unsafeWindow.flightAssistant;r.instance.icons[e+"-self"]={url:Tr[e].render(i.self).toBase64(),...is.self}}static getMarker(e,n=!1){var r,s;const i=unsafeWindow.flightAssistant;return(s=(r=i==null?void 0:i.instance)==null?void 0:r.icons)==null?void 0:s[n?e+"-self":e]}static getGroup(e){const n=String(e);for(const i in On)if(On[i].includes(n))return i;return"default"}static refreshMarker(){var s,a,l,o,d;if(!this.markersEnabled)return;const e=(a=(s=unsafeWindow.geofs)==null?void 0:s.aircraft)==null?void 0:a.instance;if(!(e!=null&&e.id)){setTimeout(()=>this.refreshMarker(),1e3);return}const n=this.getGroup(e.id),i=unsafeWindow.geofs;this.clearIconCache(),(l=i==null?void 0:i.map)!=null&&l.planeMarker&&i.map.planeMarker.destroy();const r=this.getMarker(n,!0);(d=(o=i==null?void 0:i.api)==null?void 0:o.map)!=null&&d.marker&&(i.map.planeMarker=new i.api.map.marker({zIndex:1e3,icon:i.api.map.getIcon(n+"-self",r)}),i.map.planeMarker.addToMap())}static clearIconCache(){var n,i;const e=unsafeWindow.geofs;if((i=(n=e==null?void 0:e.api)==null?void 0:n.map)!=null&&i.icons)for(const r in e.api.map.icons)r!=="blue"&&r!=="yellow"&&r!=="red"&&r!=="green"&&delete e.api.map.icons[r]}static customAddPlayerMarker(e,n,i){var l,o;const r=unsafeWindow.geofs,s=unsafeWindow.ui,a=unsafeWindow.multiplayer;if(!n&&((o=(l=a==null?void 0:a.users)==null?void 0:l[e])!=null&&o.aircraft)&&(n=wn.getGroup(a.users[e].aircraft.toString())),n||(n="default"),!s.playerMarkers[e]){const d=wn.getMarker(n),u={coords:[0,0],icon:d?r.api.map.getIcon(n,d):r.api.map.getIcon("blue",r.map.icons.blue),label:i||"-"};s.playerMarkers[e]=new r.api.map.marker(u)}return r.api.map._map&&this.mapActive&&s.playerMarkers[e].addToMap(),s.playerMarkers[e]}static refreshAllPlayerMarkers(){var s,a,l;const e=unsafeWindow.geofs,n=unsafeWindow.ui,i=unsafeWindow.multiplayer;if(!(n!=null&&n.playerMarkers)||!(i!=null&&i.users))return;this.clearIconCache();const r=[];for(const o in n.playerMarkers)if(n.playerMarkers[o]&&i.users[o])try{const d=i.users[o];r.push({id:o,aircraft:((s=d.aircraft)==null?void 0:s.toString())||"default",label:n.playerMarkers[o]._label||d.callsign||"-"}),(l=(a=n.playerMarkers[o]).destroy)==null||l.call(a),delete n.playerMarkers[o]}catch{}for(const o of r){const d=this.getGroup(o.aircraft),u=this.getMarker(d);if(u){const g={coords:[0,0],icon:e.api.map.getIcon(d,u),label:o.label};n.playerMarkers[o.id]=new e.api.map.marker(g),e.api.map._map&&e.map.mapActive&&n.playerMarkers[o.id].addToMap()}}}static async enable(){var n;if(this.markersEnabled)return;await this.loadSettings();const e=unsafeWindow.geofs;!this.originalAddPlayerMarker&&((n=e==null?void 0:e.map)!=null&&n.addPlayerMarker)&&(this.originalAddPlayerMarker=e.map.addPlayerMarker.bind(e.map)),this.defineMarkers(),e!=null&&e.map&&(e.map.addPlayerMarker=this.customAddPlayerMarker.bind(e.map)),this.markersEnabled=!0,oi.info("MarkerEngine enabled"),this.refreshAllPlayerMarkers(),setTimeout(()=>this.refreshMarker(),500)}static disable(){var i,r,s;if(!this.markersEnabled)return;const e=unsafeWindow.geofs,n=unsafeWindow.ui;if(this.originalAddPlayerMarker&&(e!=null&&e.map)&&(e.map.addPlayerMarker=this.originalAddPlayerMarker),n!=null&&n.playerMarkers){for(const a in n.playerMarkers)if(n.playerMarkers[a])try{(r=(i=n.playerMarkers[a]).destroy)==null||r.call(i)}catch{}for(const a in n.playerMarkers)delete n.playerMarkers[a]}if((s=e==null?void 0:e.map)!=null&&s.planeMarker){try{e.map.planeMarker.destroy()}catch{}e.map.planeMarker=new e.api.map.marker({zIndex:1e3,icon:e.api.map.getIcon("yellow",e.map.icons.yellow)}),e.map.planeMarker.addToMap()}this.markersEnabled=!1,oi.info("MarkerEngine disabled")}};m(wn,"markersEnabled",!1),m(wn,"originalAddPlayerMarker",null),m(wn,"settings",{...rs});let jt=wn;const Nr=ve.create("MarkersModule");class ff{constructor(){m(this,"id","markers");m(this,"name","Aircraft Markers");m(this,"version","1.0.0");m(this,"description","Custom SVG 2D aircraft silhouettes on GeoFS map and multiplayer traffic");m(this,"defaultEnabled",!0);m(this,"_isEnabled",!1)}isEnabled(){return this._isEnabled}async init(e){Nr.info("MarkersModule initialized.")}async enable(){this._isEnabled||(this._isEnabled=!0,await jt.enable(),Nr.info("MarkersModule enabled"))}async disable(){this._isEnabled&&(this._isEnabled=!1,jt.disable(),Nr.info("MarkersModule disabled"))}getSettingsDefinition(){return{id:"markers",label:"Aircraft Markers",description:"Custom SVG markers representing aircraft types on the map"}}}const gf=new ff,Js=ve.create("AirportDatabase");function na(t,e,n,i){const s=g=>g*Math.PI/180,a=s(n-t),l=s(i-e),o=Math.sin(a/2)*Math.sin(a/2)+Math.cos(s(t))*Math.cos(s(n))*Math.sin(l/2)*Math.sin(l/2),d=Math.max(0,Math.min(1,o));return 3440.065*(2*Math.atan2(Math.sqrt(d),Math.sqrt(1-d)))}function ht(t,e,n,i){return Number(na(t,e,n,i).toFixed(1))}const as=ht;function zn(t,e,n,i){const r=o=>o*Math.PI/180,s=r(i-e),a=Math.sin(s)*Math.cos(r(n)),l=Math.cos(r(t))*Math.sin(r(n))-Math.sin(r(t))*Math.cos(r(n))*Math.cos(s);return Math.round((Math.atan2(a,l)*180/Math.PI+360)%360)}function $i(t){const e=["N","NE","E","SE","S","SW","W","NW","N"],n=Math.round(t/45)%8;return`${t.toString().padStart(3,"0")}° (${e[n]})`}function xn(t){const e=t.icao||"AIRPORT",n=t.name&&t.name!==e?t.name:"",r=[t.city,t.country].filter(Boolean).join(", "),s=n?`${e} - ${n}`:e;let a=r;return t.elevationFt!==void 0&&t.elevationFt!==0&&(a=a?`${a} • Elev: ${Math.round(t.elevationFt)} ft`:`Elev: ${Math.round(t.elevationFt)} ft`),t.runwayHeading&&(a=a?`${a} • ${t.runwayHeading}`:t.runwayHeading),t.lengthFeet&&(a=a?`${a} • Rwy: ${t.lengthFeet.toLocaleString()} ft`:`Rwy: ${t.lengthFeet.toLocaleString()} ft`),{mainTitle:s,subDetail:a||"Runway Airfield"}}function zi(){var r,s,a,l;const t=(r=typeof unsafeWindow<"u"?unsafeWindow:globalThis)==null?void 0:r.geofs;if(!t)return[];const e=[],n=new Set,i=o=>{if(!o)return;const d=o.threshold||o.location||o.lla||(Array.isArray(o)?o:null);if(!d||!Array.isArray(d)||d.length<2)return;const u=Number(d[0]),g=Number(d[1]);if(isNaN(u)||isNaN(g)||u===0&&g===0)return;const h=String(o.icao||o.id||o.name||"").toUpperCase().trim(),c=h||`${u.toFixed(3)},${g.toFixed(3)}`;if(n.has(c))return;n.add(c);const p=Number(o.elevation||(d.length>2?d[2]:0)||0)*3.28084,y=o.name&&o.name!==h?String(o.name).trim():o.title,x=o.city||o.locality||void 0,_=o.country||o.c||void 0,F=typeof o.heading=="number"?Math.round(o.heading):void 0,k=F!==void 0?`RWY ${F.toString().padStart(3,"0")}°`:void 0,b=o.lengthFeet!==void 0?Math.round(Number(o.lengthFeet)):o.length?Math.round(Number(o.length)*3.28084):void 0,M=o.widthFeet!==void 0?Math.round(Number(o.widthFeet)):o.width?Math.round(Number(o.width)*3.28084):void 0;e.push({icao:h||"RWY",name:y,lat:u,lon:g,elevationFt:Math.round(p),heading:F,runwayHeading:k,lengthFeet:b,widthFeet:M,country:_,city:x})};if((s=t.runways)!=null&&s.nearRunways){const o=t.runways.nearRunways;if(typeof o=="object")for(const d of Object.keys(o))i(o[d])}if((a=t.runways)!=null&&a.tempRunways){const o=t.runways.tempRunways;if(typeof o=="object")for(const d of Object.keys(o))i(o[d])}if((l=t.runways)!=null&&l.runways){const o=t.runways.runways;if(Array.isArray(o))for(const d of o)i(d);else if(typeof o=="object")for(const d of Object.keys(o))i(o[d])}if(Array.isArray(t.initialRunways))for(const o of t.initialRunways)Array.isArray(o)&&o.length>=2&&i({icao:`RWY-${Math.abs(Math.round(o[0]*10))%1e3}`,location:o,heading:o.length>3?o[3]:void 0,elevation:o.length>2?o[2]:0});if(t.majorRunwayGrid&&typeof t.majorRunwayGrid=="object")try{const o=t.majorRunwayGrid;for(const d of Object.keys(o)){const u=o[d];if(u&&typeof u=="object")for(const g of Object.keys(u)){const h=u[g];if(Array.isArray(h))for(let c=0;c<h.length;c++){const p=h[c];Array.isArray(p)&&p.length>=6&&i({icao:p[0],location:[p[4],p[5],0],heading:p[3],lengthFeet:p[1],widthFeet:p[2]})}}}}catch(o){Js.debug("Failed reading majorRunwayGrid:",o)}return e}function hf(t,e,n){var l,o;const i=(l=typeof unsafeWindow<"u"?unsafeWindow:globalThis)==null?void 0:l.geofs;if(!i)return[];const r=[],s=new Set,a=d=>{if(!d)return;const u=d.threshold||d.location||d.lla||(Array.isArray(d)?d:null);if(!u||!Array.isArray(u)||u.length<2)return;const g=Number(u[0]),h=Number(u[1]);if(isNaN(g)||isNaN(h)||g===0&&h===0)return;const c=String(d.icao||d.id||d.name||"").toUpperCase().trim(),p=c||`${g.toFixed(3)},${h.toFixed(3)}`;if(s.has(p))return;s.add(p);const y=Number(d.elevation||(u.length>2?u[2]:0)||0)*3.28084,x=d.name&&d.name!==c?String(d.name).trim():d.title,_=d.city||d.locality||void 0,F=d.country||d.c||void 0,k=typeof d.heading=="number"?Math.round(d.heading):void 0,b=k!==void 0?`RWY ${k.toString().padStart(3,"0")}°`:void 0,M=d.lengthFeet!==void 0?Math.round(Number(d.lengthFeet)):d.length?Math.round(Number(d.length)*3.28084):void 0,N=d.widthFeet!==void 0?Math.round(Number(d.widthFeet)):d.width?Math.round(Number(d.width)*3.28084):void 0;r.push({icao:c||"RWY",name:x,lat:g,lon:h,elevationFt:Math.round(y),heading:k,runwayHeading:b,lengthFeet:M,widthFeet:N,country:F,city:_})};if((o=i.runways)!=null&&o.nearRunways){const d=i.runways.nearRunways;if(typeof d=="object")for(const u of Object.keys(d))a(d[u])}if(i.majorRunwayGrid&&typeof i.majorRunwayGrid=="object"){const d=i.majorRunwayGrid,u=Math.ceil(n/60)+1,g=Math.floor(t),h=Math.floor(e);for(let c=-u;c<=u;c++){const p=h+c,y=d[p];if(!(!y||typeof y!="object"))for(let x=-u;x<=u;x++){const _=g+x,F=y[_];if(Array.isArray(F))for(let k=0;k<F.length;k++){const b=F[k];Array.isArray(b)&&b.length>=6&&a({icao:b[0],location:[b[4],b[5],0],heading:b[3],lengthFeet:b[1],widthFeet:b[2]})}}}}return r}function ss(t){if(!t)return!1;const e=String(t).trim().toUpperCase();return!(e.length<3||e.length>5||/^\d{1,2}[LRC]?$/.test(e)||e.startsWith("RWY")||e.startsWith("RUNWAY")||!/[A-Z]/.test(e))}function Un(t,e){var r,s;const n=(r=typeof unsafeWindow<"u"?unsafeWindow:globalThis)==null?void 0:r.geofs;if(typeof((s=n==null?void 0:n.runways)==null?void 0:s.getNearestRunway)=="function")try{const a=n.runways.getNearestRunway([t,e,0]);if(a){const l=a.threshold||a.location||a.lla||[t,e,0];let o=[a.icao,a.airport,a.airportIcao,a.id,a.name].map(g=>g?String(g).trim().toUpperCase():"").find(g=>ss(g));const d=typeof a.heading=="number"?Math.round(a.heading):void 0,u=d!==void 0?`RWY ${d.toString().padStart(3,"0")}°`:a.name||void 0;if(!o){const g=zi();let h=1/0,c="";for(const p of g)if(ss(p.icao)){const y=ht(l[0],l[1],p.lat,p.lon);y<h&&y<=5&&(h=y,c=p.icao)}o=c||"ORIG"}return{icao:o||"ORIG",name:a.name&&a.name!==o?a.name:void 0,lat:l[0],lon:l[1],elevationFt:Math.round((a.elevation||l[2]||0)*3.28084),heading:d,runwayHeading:u,lengthFeet:a.lengthFeet!==void 0?Math.round(Number(a.lengthFeet)):a.length?Math.round(Number(a.length)*3.28084):void 0,widthFeet:a.widthFeet!==void 0?Math.round(Number(a.widthFeet)):a.width?Math.round(Number(a.width)*3.28084):void 0,city:a.city||a.locality||void 0,country:a.country||a.c||void 0}}}catch(a){Js.debug("Native getNearestRunway lookup failed:",a)}const i=zi();if(i.length>0){let a=i[0],l=ht(t,e,a.lat,a.lon);for(let o=1;o<i.length;o++){const d=ht(t,e,i[o].lat,i[o].lon);d<l&&(l=d,a=i[o])}return a}return{icao:"ORIG",lat:t,lon:e,elevationFt:0,heading:270}}const li=ve.create("RadarEngine"),zt={range:"radar_range",showLabels:"radar_show_labels",sweepSpeed:"radar_sweep_speed",showDestination:"radar_show_destination",showAirports:"radar_show_airports",showTerrainMap:"radar_show_terrain_map",showTraffic:"radar_show_traffic",airborneTrafficOnly:"radar_airborne_only",blimpEffect:"radar_blimp_effect",blimpOpacity:"radar_blimp_opacity"},nt=zt,mf={range:50,showLabels:!0,sweepSpeed:4,showDestination:!0,showAirports:!0,showTerrainMap:!0,showTraffic:!0,airborneTrafficOnly:!1,blimpEffect:!0,blimpOpacity:.9},Rn=1852,Li="efiRadar",os=new Map,ls=new Map,gt=class gt{static getInstrumentDefinition(){return{name:Li,container:".geofs-instruments-container",stackX:!0,compositors:"css",visibility:!0,animations:[{value:"view",type:"show",notEq:"cockpit"}],overlay:{url:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3C/svg%3E",anchor:{x:100,y:100},position:{x:100,y:100},rescale:!0,rescalePosition:!0,size:{x:200,y:200},class:"efi-radar-background geofs-instrument-background",overlays:[{class:"efi-radar-screen",anchor:{x:100,y:100},size:{x:200,y:200},position:{x:0,y:0}}]},onInit:()=>gt.createRadarElements(),onDestroy:()=>gt.stopUpdating()}}static getStyles(){return`
       .efi-radar-screen {
         position: absolute;
+        box-sizing: border-box;
         width: 200px;
         height: 200px;
-        background: radial-gradient(circle, rgba(0, 20, 0, 0.95) 0%, rgba(0, 10, 0, 0.98) 100%);
+        background: #020904;
         border-radius: 50%;
-        border: 3px solid #1a3a1a;
-        box-shadow: 
-          inset 0 0 40px rgba(0, 255, 0, 0.08),
-          inset 0 0 10px rgba(0, 255, 0, 0.15),
-          0 0 15px rgba(0, 0, 0, 0.6);
+        box-shadow: inset 0 0 0 3px #132a18, inset 0 0 40px rgba(0, 255, 100, 0.08), inset 0 0 10px rgba(0, 255, 100, 0.15), 0 0 15px rgba(0, 0, 0, 0.7);
         overflow: hidden;
+      }
+
+      /* Pure Monochromatic Land/Sea Map Canvas Layer */
+      .efi-radar-map-canvas {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        top: 0;
+        left: 0;
+        pointer-events: none;
+        z-index: 1;
+        opacity: 0.92;
       }
 
       .efi-radar-grid {
@@ -6568,55 +614,49 @@ const _RadarSystem = class _RadarSystem {
         top: 0;
         left: 0;
         transform-origin: center center;
-        transition: transform 0.1s linear;
+        transition: transform 0.08s linear;
+        pointer-events: none;
+        z-index: 3;
       }
-
       .efi-radar-ring {
         position: absolute;
-        border: 1px solid rgba(0, 255, 0, 0.3);
+        border: 1px solid rgba(0, 255, 120, 0.22);
         border-radius: 50%;
         top: 50%;
         left: 50%;
         transform: translate(-50%, -50%);
       }
-
-      .efi-radar-ring-1 { width: 33%; height: 33%; }
-      .efi-radar-ring-2 { width: 66%; height: 66%; }
-      .efi-radar-ring-3 { width: 95%; height: 95%; }
-
-      .efi-radar-crosshair-h,
-      .efi-radar-crosshair-v {
+      .efi-radar-ring-1 { width: 28.33%; height: 28.33%; }
+      .efi-radar-ring-2 { width: 56.67%; height: 56.67%; }
+      .efi-radar-ring-3 { width: 85%; height: 85%; }
+      .efi-radar-crosshair-h, .efi-radar-crosshair-v {
         position: absolute;
-        background: rgba(0, 255, 0, 0.2);
+        background: rgba(0, 255, 120, 0.16);
       }
-
-      .efi-radar-crosshair-h {
-        width: 100%;
-        height: 1px;
-        top: 50%;
-        left: 0;
-      }
-
-      .efi-radar-crosshair-v {
-        width: 1px;
-        height: 100%;
-        top: 0;
-        left: 50%;
-      }
-
+      .efi-radar-crosshair-h { width: 100%; height: 1px; top: 50%; left: 0; }
+      .efi-radar-crosshair-v { width: 1px; height: 100%; top: 0; left: 50%; }
       .efi-radar-cardinal {
         position: absolute;
-        color: rgba(0, 255, 0, 0.9);
-        font-size: 10px;
+        color: rgba(0, 255, 120, 0.9);
+        font-size: 9px;
         font-weight: bold;
         font-family: Arial, sans-serif;
-        text-shadow: 0 0 4px rgba(0, 255, 0, 0.5);
       }
-
       .efi-radar-n { top: 3px; left: 50%; transform: translateX(-50%); }
       .efi-radar-s { bottom: 3px; left: 50%; transform: translateX(-50%) rotate(180deg); }
       .efi-radar-e { right: 3px; top: 50%; transform: translateY(-50%) rotate(90deg); }
       .efi-radar-w { left: 3px; top: 50%; transform: translateY(-50%) rotate(-90deg); }
+
+      /* SVG Vector Navigation Layer (Autopilot & Career lines) */
+      .efi-radar-svg-layer {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        top: 0;
+        left: 0;
+        pointer-events: none;
+        z-index: 4;
+      }
 
       .efi-radar-sweep-trail {
         position: absolute;
@@ -6630,17 +670,13 @@ const _RadarSystem = class _RadarSystem {
           from 90deg at 50% 50%,
           transparent 0deg,
           transparent 270deg,
-          rgba(0, 255, 0, 0.03) 290deg,
-          rgba(0, 255, 0, 0.08) 310deg,
-          rgba(0, 255, 0, 0.15) 330deg,
-          rgba(0, 255, 0, 0.25) 345deg,
-          rgba(0, 255, 0, 0.35) 355deg,
-          rgba(0, 255, 0, 0.45) 360deg
+          rgba(0, 255, 120, 0.02) 290deg,
+          rgba(0, 255, 120, 0.12) 330deg,
+          rgba(0, 255, 120, 0.38) 360deg
         );
-        mask-image: radial-gradient(circle, transparent 5%, black 8%, black 92%, transparent 95%);
-        -webkit-mask-image: radial-gradient(circle, transparent 5%, black 8%, black 92%, transparent 95%);
+        pointer-events: none;
+        z-index: 5;
       }
-
       .efi-radar-sweep-line {
         position: absolute;
         width: 50%;
@@ -6648,16 +684,11 @@ const _RadarSystem = class _RadarSystem {
         top: 50%;
         left: 50%;
         transform-origin: left center;
-        background: linear-gradient(90deg, 
-          rgba(0, 255, 0, 1) 0%, 
-          rgba(0, 255, 0, 0.7) 40%,
-          rgba(0, 255, 0, 0.3) 70%,
-          transparent 100%
-        );
-        box-shadow: 0 0 6px rgba(0, 255, 0, 0.9), 0 0 12px rgba(0, 255, 0, 0.5);
+        background: linear-gradient(90deg, rgba(0, 255, 120, 1) 0%, rgba(0, 255, 120, 0.3) 70%, transparent 100%);
         margin-top: -1px;
+        pointer-events: none;
+        z-index: 6;
       }
-
       .efi-radar-heading-indicator {
         position: absolute;
         top: 5px;
@@ -6667,22 +698,32 @@ const _RadarSystem = class _RadarSystem {
         height: 0;
         border-left: 5px solid transparent;
         border-right: 5px solid transparent;
-        border-bottom: 8px solid rgba(0, 255, 0, 0.9);
-        filter: drop-shadow(0 0 3px rgba(0, 255, 0, 0.8));
+        border-bottom: 8px solid rgba(0, 255, 120, 0.9);
+        z-index: 8;
+        pointer-events: none;
       }
-
       .efi-radar-center {
         position: absolute;
-        width: 10px;
-        height: 10px;
+        width: 8px;
+        height: 8px;
         top: 50%;
         left: 50%;
         transform: translate(-50%, -50%);
-        background: radial-gradient(circle, #00ff00 30%, rgba(0, 255, 0, 0.6) 100%);
+        background: radial-gradient(circle, #00ff88 30%, rgba(0, 255, 136, 0.6) 100%);
         border-radius: 50%;
-        box-shadow: 0 0 8px #00ff00, 0 0 16px rgba(0, 255, 0, 0.6);
+        z-index: 10;
+        pointer-events: none;
       }
 
+      .efi-radar-airports-layer {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        top: 0;
+        left: 0;
+        pointer-events: none;
+        z-index: 7;
+      }
       .efi-radar-blips {
         position: absolute;
         width: 100%;
@@ -6690,1737 +731,257 @@ const _RadarSystem = class _RadarSystem {
         top: 0;
         left: 0;
         pointer-events: none;
+        z-index: 8;
+      }
+      .efi-radar-overlay-labels {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        top: 0;
+        left: 0;
+        pointer-events: none;
+        z-index: 9;
       }
 
+      /* Altitude Difference Color Coding */
       .efi-radar-blip {
         position: absolute;
-        width: 8px;
-        height: 8px;
-        background: radial-gradient(circle, #00ff00 40%, rgba(0, 255, 0, 0.4) 100%);
+        width: 7px;
+        height: 7px;
         border-radius: 50%;
         transform: translate(-50%, -50%);
-        box-shadow: 0 0 4px #00ff00, 0 0 8px rgba(0, 255, 0, 0.6);
-        transition: opacity 0.3s ease-out;
+        transition: opacity 0.05s linear;
+        will-change: transform, opacity;
       }
-
-      .efi-radar-blip-above {
-        background: radial-gradient(circle, #00ffff 40%, rgba(0, 255, 255, 0.4) 100%);
-        box-shadow: 0 0 4px #00ffff, 0 0 8px rgba(0, 255, 255, 0.6);
+      .efi-blip-level {
+        background: #fbbf24;
+        box-shadow: 0 0 7px #fbbf24;
       }
-
-      .efi-radar-blip-below {
-        background: radial-gradient(circle, #ffff00 40%, rgba(255, 255, 0, 0.4) 100%);
-        box-shadow: 0 0 4px #ffff00, 0 0 8px rgba(255, 255, 0, 0.6);
+      .efi-blip-above {
+        background: #00e5ff;
+        box-shadow: 0 0 7px #00e5ff;
+      }
+      .efi-blip-below {
+        background: #10b981;
+        box-shadow: 0 0 6px #10b981;
       }
 
       .efi-radar-blip-label {
         position: absolute;
-        left: 12px;
-        top: -3px;
-        font-size: 9px;
-        color: inherit;
-        white-space: nowrap;
-        text-shadow: 0 0 4px #000, 1px 1px 2px #000;
+        top: 8px;
+        left: 50%;
+        font-size: 8px;
         font-family: monospace;
-        opacity: 0.9;
+        font-weight: bold;
+        white-space: nowrap;
+        text-shadow: 0 0 3px #000000, 0 0 6px #000000;
+        pointer-events: none;
       }
-    `;
-  }
-  // ============================================
-  // INSTRUMENT CALLBACKS
-  // ============================================
-  static onInstrumentReady() {
-    this.createRadarElements();
-    log$5.debug("Radar instrument ready");
-  }
-  static onInstrumentDestroyed() {
-    this.stopUpdating();
-    log$5.debug("Radar instrument destroyed");
-  }
-  // ============================================
-  // SETTINGS
-  // ============================================
-  static async loadSettings() {
-    try {
-      const range = await Storage.get(STORAGE_KEYS.range);
-      const showLabels = await Storage.get(STORAGE_KEYS.showLabels);
-      const sweepSpeed = await Storage.get(STORAGE_KEYS.sweepSpeed);
-      if (typeof range === "number") this.settings.range = range;
-      if (typeof showLabels === "boolean") this.settings.showLabels = showLabels;
-      if (typeof sweepSpeed === "number") this.settings.sweepSpeed = sweepSpeed;
-      log$5.debug("Loaded radar settings:", this.settings);
-    } catch (error) {
-      log$5.error("Failed to load radar settings:", error);
-    }
-  }
-  static saveSettings() {
-    try {
-      Storage.write(STORAGE_KEYS.range, this.settings.range);
-      Storage.write(STORAGE_KEYS.showLabels, this.settings.showLabels);
-      Storage.write(STORAGE_KEYS.sweepSpeed, this.settings.sweepSpeed);
-    } catch (error) {
-      log$5.error("Failed to save radar settings:", error);
-    }
-  }
-  static setRange(range) {
-    this.settings.range = Math.max(5, Math.min(100, range));
-    this.saveSettings();
-  }
-  static setShowLabels(show) {
-    this.settings.showLabels = show;
-    this.saveSettings();
-  }
-  static setSweepSpeed(speed) {
-    this.settings.sweepSpeed = Math.max(2, Math.min(10, speed));
-    this.saveSettings();
-  }
-  // ============================================
-  // ACTIVATION / DEACTIVATION
-  // ============================================
-  static async activate() {
-    if (this.isActive) return;
-    await this.loadSettings();
-    this.injectStyles();
-    InstrumentManager.init();
-    if (!InstrumentManager.isActive(RADAR_INSTRUMENT_NAME)) {
-      InstrumentManager.registerDefinition(this.getInstrumentDefinition());
-      InstrumentManager.activateInstrument(RADAR_INSTRUMENT_NAME);
-    } else {
-      InstrumentManager.show(RADAR_INSTRUMENT_NAME);
-    }
-    this.startUpdating();
-    this.isActive = true;
-    log$5.info("Radar system activated");
-  }
-  static deactivate() {
-    if (!this.isActive) return;
-    this.stopUpdating();
-    this.targets.clear();
-    InstrumentManager.hide(RADAR_INSTRUMENT_NAME);
-    this.isActive = false;
-    log$5.info("Radar system deactivated");
-  }
-  // ============================================
-  // UPDATE LOOP
-  // ============================================
-  static startUpdating() {
-    this.stopUpdating();
-    this.updateInterval = window.setInterval(() => {
-      const geofs2 = unsafeWindow.geofs;
-      if (!geofs2 || geofs2.pause) return;
-      this.updateTargets();
-    }, 500);
-    this.sweepInterval = window.setInterval(() => {
-      const geofs2 = unsafeWindow.geofs;
-      if (!geofs2 || geofs2.pause) return;
-      this.updateSweep();
-    }, 50);
-    this.lastSweepTime = Date.now();
-  }
-  static stopUpdating() {
-    if (this.updateInterval) {
-      clearInterval(this.updateInterval);
-      this.updateInterval = null;
-    }
-    if (this.sweepInterval) {
-      clearInterval(this.sweepInterval);
-      this.sweepInterval = null;
-    }
-  }
-  // ============================================
-  // SWEEP & RENDERING
-  // ============================================
-  static updateSweep() {
-    var _a, _b;
-    const now = Date.now();
-    const elapsed = Math.min((now - this.lastSweepTime) / 1e3, 0.1);
-    const degreesPerSecond = 360 / this.settings.sweepSpeed;
-    this.sweepAngle = (this.sweepAngle + elapsed * degreesPerSecond) % 360;
-    this.lastSweepTime = now;
-    const sweepLine = document.querySelector(".efi-radar-sweep-line");
-    const sweepTrail = document.querySelector(".efi-radar-sweep-trail");
-    if (sweepLine) sweepLine.style.transform = `rotate(${this.sweepAngle}deg)`;
-    if (sweepTrail) sweepTrail.style.transform = `rotate(${this.sweepAngle}deg)`;
-    const geofs2 = unsafeWindow.geofs;
-    const heading = ((_b = (_a = geofs2 == null ? void 0 : geofs2.animation) == null ? void 0 : _a.values) == null ? void 0 : _b.heading) || 0;
-    this.updateCardinalDirections(heading);
-    this.renderBlips();
-  }
-  static updateCardinalDirections(heading) {
-    const grid = document.querySelector(".efi-radar-grid");
-    if (grid) {
-      grid.style.transform = `rotate(${-heading}deg)`;
-    }
-  }
-  static createRadarElements() {
-    const screen = document.querySelector(".efi-radar-screen");
-    if (!screen) {
-      log$5.warn("Radar screen not found, retrying...");
-      setTimeout(() => this.createRadarElements(), 200);
-      return;
-    }
-    screen.innerHTML = "";
-    const grid = document.createElement("div");
-    grid.className = "efi-radar-grid";
-    grid.innerHTML = `
-      <div class="efi-radar-ring efi-radar-ring-1"></div>
-      <div class="efi-radar-ring efi-radar-ring-2"></div>
-      <div class="efi-radar-ring efi-radar-ring-3"></div>
-      <div class="efi-radar-crosshair-h"></div>
-      <div class="efi-radar-crosshair-v"></div>
-      <span class="efi-radar-cardinal efi-radar-n">N</span>
-      <span class="efi-radar-cardinal efi-radar-e">E</span>
-      <span class="efi-radar-cardinal efi-radar-s">S</span>
-      <span class="efi-radar-cardinal efi-radar-w">W</span>
-    `;
-    screen.appendChild(grid);
-    const sweepTrail = document.createElement("div");
-    sweepTrail.className = "efi-radar-sweep-trail";
-    screen.appendChild(sweepTrail);
-    const sweepLine = document.createElement("div");
-    sweepLine.className = "efi-radar-sweep-line";
-    screen.appendChild(sweepLine);
-    const center = document.createElement("div");
-    center.className = "efi-radar-center";
-    screen.appendChild(center);
-    const headingIndicator = document.createElement("div");
-    headingIndicator.className = "efi-radar-heading-indicator";
-    screen.appendChild(headingIndicator);
-    const blips = document.createElement("div");
-    blips.className = "efi-radar-blips";
-    screen.appendChild(blips);
-    log$5.debug("Radar elements created");
-  }
-  static renderBlips() {
-    var _a, _b;
-    const blipsContainer = document.querySelector(".efi-radar-blips");
-    if (!blipsContainer) return;
-    const geofs2 = unsafeWindow.geofs;
-    const heading = ((_b = (_a = geofs2 == null ? void 0 : geofs2.animation) == null ? void 0 : _a.values) == null ? void 0 : _b.heading) || 0;
-    blipsContainer.innerHTML = "";
-    const rangeMeters = this.settings.range * NM_TO_METERS;
-    const radius = 85;
-    for (const [, target] of this.targets) {
-      const normalizedDistance = target.distance / rangeMeters;
-      if (normalizedDistance > 1) continue;
-      const distancePixels = normalizedDistance * radius;
-      const relativeBearing = (target.bearing - heading + 360) % 360;
-      const angleRad = this.toRad(relativeBearing - 90);
-      const x = Math.cos(angleRad) * distancePixels;
-      const y = Math.sin(angleRad) * distancePixels;
-      const angleDiff = (relativeBearing - this.sweepAngle + 360) % 360;
-      const intensity = angleDiff < 90 ? 1 - angleDiff / 90 : 0.15;
-      const blip = document.createElement("div");
-      blip.className = "efi-radar-blip";
-      if (target.relativeAltitude > 300) {
-        blip.classList.add("efi-radar-blip-above");
-      } else if (target.relativeAltitude < -300) {
-        blip.classList.add("efi-radar-blip-below");
+      .efi-label-level { color: #fbbf24; }
+      .efi-label-above { color: #38bdf8; }
+      .efi-label-below { color: #34d399; }
+
+      .efi-radar-airport-blip {
+        position: absolute;
+        width: 6px;
+        height: 6px;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
       }
-      blip.style.left = `calc(50% + ${x}px)`;
-      blip.style.top = `calc(50% + ${y}px)`;
-      blip.style.opacity = String(0.15 + intensity * 0.85);
-      if (this.settings.showLabels && intensity > 0.3) {
-        const label = document.createElement("span");
-        label.className = "efi-radar-blip-label";
-        label.textContent = target.callsign.substring(0, 5);
-        blip.appendChild(label);
+      .efi-radar-airport-icon {
+        width: 6px;
+        height: 6px;
+        border: 1px solid #38bdf8;
+        background: rgba(56, 189, 248, 0.4);
+        border-radius: 1px;
+        box-shadow: 0 0 4px #38bdf8;
       }
-      blipsContainer.appendChild(blip);
-    }
-  }
-  // ============================================
-  // TARGET TRACKING
-  // ============================================
-  static updateTargets() {
-    var _a, _b, _c;
-    const geofs2 = unsafeWindow.geofs;
-    const multiplayer = unsafeWindow.multiplayer;
-    const ownAircraft = (_a = geofs2 == null ? void 0 : geofs2.aircraft) == null ? void 0 : _a.instance;
-    if (!ownAircraft || !(multiplayer == null ? void 0 : multiplayer.users)) return;
-    const ownLla = ownAircraft.llaLocation;
-    if (!ownLla) return;
-    const [ownLat, ownLon, ownAlt] = ownLla;
-    const rangeMeters = this.settings.range * NM_TO_METERS;
-    const now = Date.now();
-    const activeIds = /* @__PURE__ */ new Set();
-    for (const [userId, userData] of Object.entries(multiplayer.users)) {
-      const coords = ((_b = userData == null ? void 0 : userData.lastUpdate) == null ? void 0 : _b.co) || (userData == null ? void 0 : userData.referenceCoord);
-      if (!coords || !Array.isArray(coords) || coords.length < 2) continue;
-      const [targetLat, targetLon, targetAlt = 0] = coords;
-      const distance = this.calculateDistance(ownLat, ownLon, targetLat, targetLon);
-      if (distance > rangeMeters) continue;
-      const absoluteBearing = this.calculateBearing(ownLat, ownLon, targetLat, targetLon);
-      activeIds.add(userId);
-      this.targets.set(userId, {
-        id: userId,
-        callsign: userData.callsign || userId.substring(0, 6),
-        distance,
-        bearing: absoluteBearing,
-        altitude: targetAlt,
-        relativeAltitude: targetAlt - ownAlt,
-        aircraftType: ((_c = userData.aircraft) == null ? void 0 : _c.toString()) || "unknown",
-        lastUpdate: now
-      });
-    }
-    for (const [id] of this.targets) {
-      if (!activeIds.has(id)) {
-        this.targets.delete(id);
+      .efi-radar-airport-label {
+        position: absolute;
+        top: 7px;
+        left: 50%;
+        transform: translateX(-50%);
+        color: #38bdf8;
+        font-size: 7.5px;
+        font-family: monospace;
+        font-weight: bold;
+        white-space: nowrap;
+        text-shadow: 0 0 3px #000000, 0 0 5px #000000;
       }
-    }
-  }
-  // ============================================
-  // MATH UTILITIES
-  // ============================================
-  static calculateDistance(lat1, lon1, lat2, lon2) {
-    const R = 6371e3;
-    const dLat = this.toRad(lat2 - lat1);
-    const dLon = this.toRad(lon2 - lon1);
-    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(this.toRad(lat1)) * Math.cos(this.toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    return R * c;
-  }
-  static calculateBearing(lat1, lon1, lat2, lon2) {
-    const dLon = this.toRad(lon2 - lon1);
-    const y = Math.sin(dLon) * Math.cos(this.toRad(lat2));
-    const x = Math.cos(this.toRad(lat1)) * Math.sin(this.toRad(lat2)) - Math.sin(this.toRad(lat1)) * Math.cos(this.toRad(lat2)) * Math.cos(dLon);
-    return (this.toDeg(Math.atan2(y, x)) + 360) % 360;
-  }
-  static toRad(deg) {
-    return deg * (Math.PI / 180);
-  }
-  static toDeg(rad) {
-    return rad * (180 / Math.PI);
-  }
-  // ============================================
-  // STYLES
-  // ============================================
-  static injectStyles() {
-    const styleId = "efi-radar-styles";
-    if (document.getElementById(styleId)) return;
-    const style2 = document.createElement("style");
-    style2.id = styleId;
-    style2.textContent = this.getStyles();
-    document.head.appendChild(style2);
-  }
-};
-// State
-__publicField(_RadarSystem, "isActive", false);
-__publicField(_RadarSystem, "settings", {
-  ...DEFAULT_SETTINGS$1
-});
-__publicField(_RadarSystem, "targets", /* @__PURE__ */ new Map());
-// Animation
-__publicField(_RadarSystem, "sweepAngle", 0);
-__publicField(_RadarSystem, "lastSweepTime", 0);
-// Intervals
-__publicField(_RadarSystem, "updateInterval", null);
-__publicField(_RadarSystem, "sweepInterval", null);
-let RadarSystem = _RadarSystem;
-const log$4 = Logger.create("AircraftMarkers");
-let markersEnabled = false;
-let radarEnabled = false;
-let originalAddPlayerMarker = null;
-const MARKER_STORAGE_KEYS = {
-  selfColor: "marker_self_color",
-  otherColor: "marker_other_color",
-  strokeColor: "marker_stroke_color"
-};
-const DEFAULT_SETTINGS = {
-  selfColor: "#ffc107",
-  otherColor: "#3155B1",
-  strokeColor: "#ffffff"
-};
-let markerSettings = {
-  ...DEFAULT_SETTINGS
-};
-async function loadMarkerSettings() {
-  try {
-    const selfColor = await Storage.get(MARKER_STORAGE_KEYS.selfColor);
-    const otherColor = await Storage.get(MARKER_STORAGE_KEYS.otherColor);
-    const strokeColor = await Storage.get(MARKER_STORAGE_KEYS.strokeColor);
-    if (selfColor) markerSettings.selfColor = selfColor;
-    if (otherColor) markerSettings.otherColor = otherColor;
-    if (strokeColor) markerSettings.strokeColor = strokeColor;
-    log$4.debug("Loaded marker settings:", markerSettings);
-  } catch (error) {
-    log$4.error("Failed to load marker settings:", error);
-  }
-}
-function saveMarkerSettings() {
-  try {
-    Storage.write(MARKER_STORAGE_KEYS.selfColor, markerSettings.selfColor);
-    Storage.write(MARKER_STORAGE_KEYS.otherColor, markerSettings.otherColor);
-    Storage.write(MARKER_STORAGE_KEYS.strokeColor, markerSettings.strokeColor);
-    log$4.debug("Saved marker settings:", markerSettings);
-  } catch (error) {
-    log$4.error("Failed to save marker settings:", error);
-  }
-}
-function getMarkerSettings() {
-  return {
-    ...markerSettings
-  };
-}
-function setSelfColor(color) {
-  markerSettings.selfColor = color;
-  saveMarkerSettings();
-  if (markersEnabled) redefineMarkers();
-}
-function setOtherColor(color) {
-  markerSettings.otherColor = color;
-  saveMarkerSettings();
-  if (markersEnabled) redefineMarkers();
-}
-function setStrokeColor(color) {
-  markerSettings.strokeColor = color;
-  saveMarkerSettings();
-  if (markersEnabled) redefineMarkers();
-}
-function resetMarkerSettings() {
-  markerSettings = {
-    ...DEFAULT_SETTINGS
-  };
-  saveMarkerSettings();
-  if (markersEnabled) redefineMarkers();
-}
-function getCustomSvgOptions() {
-  return {
-    user: {
-      children: {
-        "path-0": {
-          fill: markerSettings.otherColor,
-          stroke: markerSettings.strokeColor,
-          strokeWidth: "0.25px"
-        }
+
+      .efi-radar-dest-tag {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        pointer-events: none;
       }
-    },
-    self: {
-      children: {
-        "path-0": {
-          fill: markerSettings.selfColor,
-          stroke: markerSettings.strokeColor,
-          strokeWidth: "0.5px"
-        }
+      .efi-radar-dest-circle {
+        width: 18px;
+        height: 18px;
+        border: 1.5px dashed #00e5ff;
+        background: rgba(0, 229, 255, 0.15);
+        border-radius: 50%;
+        box-shadow: 0 0 8px #00e5ff;
       }
-    }
-  };
-}
-function getAircraftTypeCount() {
-  return Object.keys(groups).length;
-}
-function getAircraftGroupNames() {
-  return Object.keys(groups);
-}
-function defineMarkers() {
-  const customOptions = getCustomSvgOptions();
-  for (let a in groups) {
-    if (icons[a]) {
-      flightAssistant.instance.icons[a] = {
-        url: icons[a].render(customOptions.user).toBase64(),
-        ...options.user
-      };
-      addSelfMarker(a, customOptions);
-    }
-  }
-  log$4.debug(`Defined ${Object.keys(groups).length} aircraft marker types`);
-}
-function redefineMarkers() {
-  clearIconCache();
-  flightAssistant.instance.icons = {};
-  defineMarkers();
-  refreshMarker();
-  refreshAllPlayerMarkers();
-  log$4.debug("Markers redefined with new settings");
-}
-function addSelfMarker(a, customOptions) {
-  const opts = customOptions || getCustomSvgOptions();
-  flightAssistant.instance.icons[a + "-self"] = {
-    url: icons[a].render(opts.self).toBase64(),
-    ...options.self
-  };
-}
-function getMarker(a, isSelf = false) {
-  return flightAssistant.instance.icons[isSelf ? a + "-self" : a];
-}
-function getGroup(aircraftId) {
-  const id = String(aircraftId);
-  for (let groupName in groups) {
-    if (groups[groupName].includes(id)) {
-      return groupName;
-    }
-  }
-  return "default";
-}
-function refreshMarker() {
-  var _a, _b, _c;
-  if (!markersEnabled) {
-    log$4.debug("Markers disabled, skipping refresh");
-    return;
-  }
-  const aircraft = (_b = (_a = unsafeWindow.geofs) == null ? void 0 : _a.aircraft) == null ? void 0 : _b.instance;
-  if (!(aircraft == null ? void 0 : aircraft.id)) {
-    log$4.warn("No aircraft instance found, scheduling retry...");
-    setTimeout(refreshMarker, 1e3);
-    return;
-  }
-  const group = getGroup(aircraft.id);
-  log$4.debug(`Refreshing marker for aircraft ${aircraft.id} (group: ${group})`);
-  const geofs2 = unsafeWindow.geofs;
-  clearIconCache();
-  if ((_c = geofs2 == null ? void 0 : geofs2.map) == null ? void 0 : _c.planeMarker) {
-    geofs2.map.planeMarker.destroy();
-  }
-  const selfMarker = getMarker(group, true);
-  geofs2.map.planeMarker = new geofs2.api.map.marker({
-    zIndex: 1e3,
-    icon: geofs2.api.map.getIcon(group + "-self", selfMarker)
-  });
-  geofs2.map.planeMarker.addToMap();
-}
-function clearIconCache() {
-  var _a, _b;
-  const geofs2 = unsafeWindow.geofs;
-  if ((_b = (_a = geofs2 == null ? void 0 : geofs2.api) == null ? void 0 : _a.map) == null ? void 0 : _b.icons) {
-    for (const key in geofs2.api.map.icons) {
-      if (key !== "blue" && key !== "yellow" && key !== "red" && key !== "green") {
-        delete geofs2.api.map.icons[key];
+      .efi-radar-dest-tag-text {
+        margin-top: 2px;
+        color: #00e5ff;
+        font-size: 8px;
+        font-weight: bold;
+        font-family: monospace;
+        text-shadow: 0 0 4px #000000;
+        white-space: nowrap;
       }
-    }
-    log$4.debug("Cleared GeoFS icon cache");
-  }
-}
-function customAddPlayerMarker(userId, group, label) {
-  var _a, _b;
-  const geofs2 = unsafeWindow.geofs;
-  const ui2 = unsafeWindow.ui;
-  const multiplayer = unsafeWindow.multiplayer;
-  if (!group && ((_b = (_a = multiplayer == null ? void 0 : multiplayer.users) == null ? void 0 : _a[userId]) == null ? void 0 : _b.aircraft)) {
-    group = getGroup(multiplayer.users[userId].aircraft.toString());
-  }
-  if (!group) {
-    group = "default";
-  }
-  if (!ui2.playerMarkers[userId]) {
-    const marker = getMarker(group);
-    const markerOptions = {
-      coords: [0, 0],
-      icon: marker ? geofs2.api.map.getIcon(group, marker) : geofs2.api.map.getIcon("blue", geofs2.map.icons.blue),
-      label: label || "-"
-    };
-    ui2.playerMarkers[userId] = new geofs2.api.map.marker(markerOptions);
-  }
-  if (geofs2.api.map._map && this.mapActive) {
-    ui2.playerMarkers[userId].addToMap();
-  }
-  return ui2.playerMarkers[userId];
-}
-function refreshAllPlayerMarkers() {
-  var _a, _b, _c;
-  const geofs2 = unsafeWindow.geofs;
-  const ui2 = unsafeWindow.ui;
-  const multiplayer = unsafeWindow.multiplayer;
-  if (!(ui2 == null ? void 0 : ui2.playerMarkers) || !(multiplayer == null ? void 0 : multiplayer.users)) {
-    log$4.debug("No player markers or multiplayer users to refresh");
-    return;
-  }
-  clearIconCache();
-  const usersToRefresh = [];
-  for (const markerId in ui2.playerMarkers) {
-    if (ui2.playerMarkers[markerId] && multiplayer.users[markerId]) {
-      try {
-        const user = multiplayer.users[markerId];
-        usersToRefresh.push({
-          id: markerId,
-          aircraft: ((_a = user.aircraft) == null ? void 0 : _a.toString()) || "default",
-          label: ui2.playerMarkers[markerId]._label || user.callsign || "-"
-        });
-        (_c = (_b = ui2.playerMarkers[markerId]).destroy) == null ? void 0 : _c.call(_b);
-        delete ui2.playerMarkers[markerId];
-      } catch (e) {
-        log$4.warn(`Failed to destroy marker for user ${markerId}:`, e);
+
+      .efi-radar-lnav-tag {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        pointer-events: none;
       }
-    }
-  }
-  for (const user of usersToRefresh) {
-    const group = getGroup(user.aircraft);
-    const marker = getMarker(group);
-    if (marker) {
-      const markerOptions = {
-        coords: [0, 0],
-        icon: geofs2.api.map.getIcon(group, marker),
-        label: user.label
-      };
-      ui2.playerMarkers[user.id] = new geofs2.api.map.marker(markerOptions);
-      if (geofs2.api.map._map && geofs2.map.mapActive) {
-        ui2.playerMarkers[user.id].addToMap();
+      .efi-radar-lnav-box {
+        width: 8px;
+        height: 8px;
+        border: 1.5px solid #ec4899;
+        background: rgba(236, 72, 153, 0.45);
+        border-radius: 2px;
+        box-shadow: 0 0 6px #ec4899;
       }
-    }
-  }
-  log$4.debug(`Refreshed ${usersToRefresh.length} player markers with new icons`);
-}
-async function enableMarkers() {
-  var _a;
-  if (markersEnabled) return;
-  await loadMarkerSettings();
-  const geofs2 = unsafeWindow.geofs;
-  if (!originalAddPlayerMarker && ((_a = geofs2 == null ? void 0 : geofs2.map) == null ? void 0 : _a.addPlayerMarker)) {
-    originalAddPlayerMarker = geofs2.map.addPlayerMarker.bind(geofs2.map);
-  }
-  if (!flightAssistant.instance.icons) {
-    flightAssistant.instance.icons = {};
-  }
-  defineMarkers();
-  geofs2.map.addPlayerMarker = customAddPlayerMarker.bind(geofs2.map);
-  markersEnabled = true;
-  log$4.info("Aircraft markers enabled");
-  refreshAllPlayerMarkers();
-  setTimeout(refreshMarker, 500);
-}
-function disableMarkers() {
-  var _a, _b, _c;
-  if (!markersEnabled) return;
-  const geofs2 = unsafeWindow.geofs;
-  const ui2 = unsafeWindow.ui;
-  if (originalAddPlayerMarker && (geofs2 == null ? void 0 : geofs2.map)) {
-    geofs2.map.addPlayerMarker = originalAddPlayerMarker;
-    log$4.debug("Restored original addPlayerMarker function");
-  }
-  if (ui2 == null ? void 0 : ui2.playerMarkers) {
-    for (const markerId in ui2.playerMarkers) {
-      if (ui2.playerMarkers[markerId]) {
-        try {
-          (_b = (_a = ui2.playerMarkers[markerId]).destroy) == null ? void 0 : _b.call(_a);
-        } catch (e) {
-        }
+      .efi-radar-lnav-tag-text {
+        margin-top: 2px;
+        color: #f472b6;
+        font-size: 8px;
+        font-weight: bold;
+        font-family: monospace;
+        text-shadow: 0 0 4px #000000;
+        white-space: nowrap;
       }
-    }
-    for (const key in ui2.playerMarkers) {
-      delete ui2.playerMarkers[key];
-    }
-    log$4.debug("Cleared player markers for refresh");
-  }
-  if ((_c = geofs2 == null ? void 0 : geofs2.map) == null ? void 0 : _c.planeMarker) {
-    try {
-      geofs2.map.planeMarker.destroy();
-    } catch (e) {
-    }
-    geofs2.map.planeMarker = new geofs2.api.map.marker({
-      zIndex: 1e3,
-      icon: geofs2.api.map.getIcon("yellow", geofs2.map.icons.yellow)
-    });
-    geofs2.map.planeMarker.addToMap();
-    log$4.debug("Restored default plane marker with yellow icon");
-  }
-  markersEnabled = false;
-  log$4.info("Aircraft markers disabled, reverted to GeoFS defaults");
-}
-async function enableRadar() {
-  if (radarEnabled && RadarSystem.isActive) {
-    log$4.debug("Radar already enabled, skipping");
-    return;
-  }
-  if (RadarSystem.isActive) {
-    RadarSystem.deactivate();
-  }
-  await RadarSystem.activate();
-  radarEnabled = true;
-  log$4.info("Radar enabled");
-}
-function disableRadar() {
-  if (!radarEnabled && !RadarSystem.isActive) {
-    log$4.debug("Radar already disabled, skipping");
-    return;
-  }
-  RadarSystem.deactivate();
-  radarEnabled = false;
-  log$4.info("Radar disabled");
-}
-function getRadarSettings() {
-  return RadarSystem.settings;
-}
-function setRadarRange(range) {
-  RadarSystem.setRange(range);
-}
-function setRadarShowLabels(show) {
-  RadarSystem.setShowLabels(show);
-}
-function setRadarSweepSpeed(speed) {
-  RadarSystem.setSweepSpeed(speed);
-}
-var _tmpl$$3 = /* @__PURE__ */ template(`<div class="space-y-2 mb-4"><h3 class="font-semibold text-gray-900 dark:text-white text-sm">Aircraft Configuration</h3><div class="flex flex-wrap gap-2"><button class="flex-1 min-w-[80px] border-0 rounded-md px-3 py-2 bg-emerald-600 text-white shadow-md hover:bg-emerald-700 hover:cursor-pointer transition-colors text-sm"title="Save current aircraft configuration (definition + engines)">Save</button><button class="flex-1 min-w-[80px] border-0 rounded-md px-3 py-2 bg-amber-600 text-white shadow-md hover:bg-amber-700 hover:cursor-pointer transition-colors text-sm"title="Load saved aircraft configuration">Load</button><button class="flex-1 min-w-[80px] border-0 rounded-md px-3 py-2 bg-red-600 text-white shadow-md hover:bg-red-700 hover:cursor-pointer transition-colors text-sm"title="Delete saved aircraft configuration">Delete`), _tmpl$2$3 = /* @__PURE__ */ template(`<h3 class="font-semibold text-gray-900 dark:text-white text-sm mt-4">Features`), _tmpl$3$2 = /* @__PURE__ */ template(`<div class="flex items-center justify-between p-3 rounded-md bg-gray-400/50 dark:bg-gray-800/60 border border-gray-500/30"><div><h3 class="font-semibold text-gray-900 dark:text-white"></h3><p class="text-xs text-gray-600 dark:text-gray-400"></p></div><div class="relative inline-block w-12 align-middle select-none transition duration-200 ease-in"><button type=button role=switch><span>`), _tmpl$4$2 = /* @__PURE__ */ template(`<div class="ml-4 space-y-2"><h4 class="font-semibold text-gray-900 dark:text-white text-sm">Special Aircraft Markers</h4><div class="p-3 rounded-md bg-blue-100/50 dark:bg-blue-900/30 border border-blue-300/50 dark:border-blue-700/50"><p class="text-xs text-blue-700 dark:text-blue-300 mb-2"><span class=font-medium></span> different aircraft types available</p><div class="flex flex-wrap gap-1">`), _tmpl$5$2 = /* @__PURE__ */ template(`<span class="px-2 py-0.5 text-xs bg-blue-200/50 dark:bg-blue-800/50 text-blue-800 dark:text-blue-200 rounded">`), _tmpl$6$2 = /* @__PURE__ */ template(`<div class="mt-4 space-y-3"><h3 class="font-semibold text-gray-900 dark:text-white text-sm">Fuel Management System</h3><div class="p-3 rounded-md bg-amber-100/50 dark:bg-amber-900/30 border border-amber-300/50 dark:border-amber-700/50 space-y-4"><button class="w-full px-3 py-2 text-sm bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-md transition-colors">Reset to Defaults`), _tmpl$7$2 = /* @__PURE__ */ template(`<div class="mt-4 space-y-3"><h3 class="font-semibold text-gray-900 dark:text-white text-sm">Aircraft Markers Settings</h3><div class="p-3 rounded-md bg-blue-100/50 dark:bg-blue-900/30 border border-blue-300/50 dark:border-blue-700/50 space-y-4"><button class="w-full px-3 py-2 text-sm bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-md transition-colors">Reset to Defaults`), _tmpl$8$1 = /* @__PURE__ */ template(`<div class="mt-4 space-y-3"><h3 class="font-semibold text-gray-900 dark:text-white text-sm">Aircraft Radar Settings</h3><div class="p-3 rounded-md bg-green-100/50 dark:bg-green-900/30 border border-green-300/50 dark:border-green-700/50 space-y-4"><div class="text-xs text-green-700 dark:text-green-300 space-y-1"><p>🟢 Green: Same altitude (±300m)</p><p>🔵 Cyan: Above you (+300m)</p><p>🟡 Yellow: Below you (-300m)`), _tmpl$9$1 = /* @__PURE__ */ template(`<h3 class="font-semibold text-gray-900 dark:text-white text-sm mt-4">Developer`), _tmpl$10$1 = /* @__PURE__ */ template(`<div class="flex items-center justify-between p-3 rounded-md bg-gray-400/50 dark:bg-gray-800/60 border border-gray-500/30"><div><h3 class="font-semibold text-gray-900 dark:text-white">Debug Mode</h3><p class="text-xs text-gray-600 dark:text-gray-400">Enable detailed console logging</p></div><div class="relative inline-block w-12 align-middle select-none transition duration-200 ease-in"><button type=button role=switch><span>`);
-const log$3 = Logger.create("ExperimentalFeatures");
-const FEATURE_KEYS = {
-  fuelSystem: "experimental_fuel_system",
-  aircraftMarkers: "experimental_aircraft_markers",
-  aircraftRadar: "experimental_aircraft_radar",
-  debugMode: "experimental_debug_mode"
-};
-if (typeof window !== "undefined") {
-  window.addEventListener("experimentalFeatureChanged", (event) => {
-    const {
-      feature,
-      enabled
-    } = event.detail;
-    log$3.debug(`Global event: ${feature} changed to ${enabled}`);
-    if (feature === "fuelSystem") {
-      log$3.debug(`Fuel gauge ${enabled ? "shown" : "hidden"}`);
-    }
-  });
-}
-const [fuelSystemEnabled, setFuelSystemEnabled] = createSignal(false);
-const [aircraftMarkersEnabled, setAircraftMarkersEnabled] = createSignal(false);
-const [aircraftRadarEnabled, setAircraftRadarEnabled] = createSignal(false);
-const [debugModeEnabled, setDebugModeEnabled] = createSignal(false);
-let statesLoaded = false;
-let autoApplied = false;
-const getFeatureState = async (feature) => {
-  const value = await Storage.get(FEATURE_KEYS[feature]);
-  if (typeof value === "boolean") {
-    return value;
-  }
-  return value === "true" || value === true;
-};
-const setFeatureState = (feature, value) => {
-  Storage.write(FEATURE_KEYS[feature], value);
-  Storage.clearCache();
-  log$3.debug(`Wrote ${feature} = ${value}, cache cleared`);
-};
-const loadFeatureStates = async () => {
-  if (statesLoaded) return;
-  const fuelState = await getFeatureState("fuelSystem");
-  const markersState = await getFeatureState("aircraftMarkers");
-  const radarState = await getFeatureState("aircraftRadar");
-  const debugState = await getFeatureState("debugMode");
-  setFuelSystemEnabled(fuelState);
-  setAircraftMarkersEnabled(markersState);
-  setAircraftRadarEnabled(radarState);
-  setDebugModeEnabled(debugState);
-  Logger.setDevMode(debugState);
-  statesLoaded = true;
-  log$3.info("Loaded states from storage:", {
-    fuelSystem: fuelState,
-    aircraftMarkers: markersState,
-    aircraftRadar: radarState,
-    debugMode: debugState
-  });
-};
-const dispatchFeatureStateChange = (feature, enabled) => {
-  const event = new CustomEvent("experimentalFeatureChanged", {
-    detail: {
-      feature,
-      enabled,
-      timestamp: Date.now()
-    }
-  });
-  window.dispatchEvent(event);
-  log$3.debug(`Dispatched state change event for ${feature}`);
-};
-const toggleFeature = async (featureName, label) => {
-  let currentState;
-  switch (featureName) {
-    case "fuelSystem":
-      currentState = fuelSystemEnabled();
-      break;
-    case "aircraftMarkers":
-      currentState = aircraftMarkersEnabled();
-      break;
-    case "aircraftRadar":
-      currentState = aircraftRadarEnabled();
-      break;
-    case "debugMode":
-      currentState = debugModeEnabled();
-      break;
-  }
-  const newState = !currentState;
-  log$3.debug(`Toggling ${featureName}: ${currentState} → ${newState}`);
-  switch (featureName) {
-    case "fuelSystem":
-      setFuelSystemEnabled(newState);
-      break;
-    case "aircraftMarkers":
-      setAircraftMarkersEnabled(newState);
-      break;
-    case "aircraftRadar":
-      setAircraftRadarEnabled(newState);
-      break;
-    case "debugMode":
-      setDebugModeEnabled(newState);
-      Logger.setDevMode(newState);
-      break;
-  }
-  setFeatureState(featureName, newState);
-  log$3.debug(`Saved ${featureName} = ${newState} to storage`);
-  Notify.successNow(`${label} ${newState ? "enabled" : "disabled"}`);
-  if (featureName === "aircraftMarkers") {
-    applyAircraftMarkersFeature(newState);
-  } else if (featureName === "fuelSystem") {
-    await applyFuelSystemFeature(newState);
-  } else if (featureName === "aircraftRadar") {
-    await applyRadarFeature(newState);
-  }
-  dispatchFeatureStateChange(featureName, newState);
-  if (featureName !== "debugMode") {
-    setTimeout(() => {
-      log$3.debug("Reloading UI to update system status");
-      reloadUI();
-    }, 100);
-  }
-};
-const applyAircraftMarkersFeature = (enabled) => {
-  if (enabled) {
-    log$3.debug("Activating Aircraft Markers...");
-    enableMarkers();
-    Notify.successNow("Aircraft Markers activated");
-  } else {
-    log$3.debug("Deactivating Aircraft Markers...");
-    disableMarkers();
-    Notify.infoNow("Aircraft markers reverted to default");
-  }
-};
-const applyFuelSystemFeature = async (enabled) => {
-  if (enabled) {
-    log$3.debug("Activating Fuel System...");
-    try {
-      await FuelSystem.activate();
-      log$3.info("Fuel System activated");
-      Notify.successNow("Fuel Management System activated");
-    } catch (error) {
-      log$3.error("Fuel System activation failed:", error);
-      Notify.errorNow("Failed to activate Fuel System");
-      setFuelSystemEnabled(false);
-      setFeatureState("fuelSystem", false);
-    }
-  } else {
-    log$3.debug("Deactivating Fuel System...");
-    FuelSystem.deactivate();
-    log$3.info("Fuel System deactivated");
-    Notify.infoNow("Fuel Management System deactivated");
-  }
-};
-const applyRadarFeature = async (enabled) => {
-  if (enabled) {
-    log$3.debug("Activating Radar...");
-    try {
-      await enableRadar();
-      log$3.info("Radar activated");
-      Notify.successNow("Aircraft Radar activated");
-    } catch (error) {
-      log$3.error("Radar activation failed:", error);
-      Notify.errorNow("Failed to activate Radar");
-      setAircraftRadarEnabled(false);
-      setFeatureState("aircraftRadar", false);
-    }
-  } else {
-    log$3.debug("Deactivating Radar...");
-    disableRadar();
-    log$3.info("Radar deactivated");
-    Notify.infoNow("Aircraft Radar deactivated");
-  }
-};
-const getExperimentalFeatures = async () => {
-  return await new Promise(async (resolve, reject) => {
-    try {
-      const {
-        allowed
-      } = Props.ExperimentalFeatures || {
-        allowed: []
-      };
-      await loadFeatureStates();
-      if (!autoApplied) {
-        autoApplied = true;
-        log$3.debug("Auto-applying saved states...");
-        if (fuelSystemEnabled()) {
-          log$3.debug("Fuel System is enabled in storage, activating...");
-          try {
-            await FuelSystem.activate();
-            log$3.debug("Fuel System activated (auto-load)");
-          } catch (error) {
-            log$3.error("Fuel System auto-activation failed:", error);
-          }
-        } else {
-          log$3.debug("Fuel System is disabled in storage, skipping activation");
-        }
-        if (aircraftMarkersEnabled()) {
-          log$3.debug("Auto-enabling Aircraft Markers from storage");
-          applyAircraftMarkersFeature(true);
-        } else {
-          log$3.debug("Aircraft Markers are disabled in storage");
-        }
-        if (aircraftRadarEnabled()) {
-          log$3.debug("Auto-enabling Radar from storage");
-          await applyRadarFeature(true);
-        } else {
-          log$3.debug("Radar is disabled in storage");
-        }
-        log$3.info("Auto-apply completed");
-        setTimeout(() => {
-          log$3.debug("Reloading UI after auto-apply to update status");
-          reloadUI();
-        }, 200);
-      }
-      const response = [];
-      response.push((() => {
-        var _el$ = _tmpl$$3(), _el$2 = _el$.firstChild, _el$3 = _el$2.nextSibling, _el$4 = _el$3.firstChild, _el$5 = _el$4.nextSibling, _el$6 = _el$5.nextSibling;
-        _el$4.$$click = () => SaveManager.save();
-        _el$5.$$click = () => SaveManager.load();
-        _el$6.$$click = () => SaveManager.delete();
-        return _el$;
-      })());
-      response.push(_tmpl$2$3());
-      for (const feature of allowed) {
-        const {
-          name,
-          label
-        } = feature;
-        const getIsEnabled = () => {
-          switch (name) {
-            case "fuelSystem":
-              return fuelSystemEnabled();
-            case "aircraftMarkers":
-              return aircraftMarkersEnabled();
-            case "aircraftRadar":
-              return aircraftRadarEnabled();
-            default:
-              return false;
-          }
-        };
-        response.push((() => {
-          var _el$8 = _tmpl$3$2(), _el$9 = _el$8.firstChild, _el$10 = _el$9.firstChild, _el$11 = _el$10.nextSibling, _el$12 = _el$9.nextSibling, _el$13 = _el$12.firstChild, _el$14 = _el$13.firstChild;
-          insert(_el$10, label);
-          insert(_el$11, name === "fuelSystem" && "Advanced fuel consumption", null);
-          insert(_el$11, name === "aircraftMarkers" && "Special markers on map", null);
-          insert(_el$11, name === "aircraftRadar" && "Radar instrument display", null);
-          _el$13.$$click = () => toggleFeature(name, label);
-          createRenderEffect((_p$) => {
-            var _v$ = `relative inline-flex h-6 w-12 flex-shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out ${getIsEnabled() ? "bg-blue-500" : "bg-gray-300 dark:bg-gray-600"}`, _v$2 = getIsEnabled(), _v$3 = `absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer transition-all duration-200 ${getIsEnabled() ? "right-0 border-blue-500" : "left-0 border-gray-300 dark:border-gray-600"}`;
-            _v$ !== _p$.e && className(_el$13, _p$.e = _v$);
-            _v$2 !== _p$.t && setAttribute(_el$13, "aria-checked", _p$.t = _v$2);
-            _v$3 !== _p$.a && className(_el$14, _p$.a = _v$3);
-            return _p$;
-          }, {
-            e: void 0,
-            t: void 0,
-            a: void 0
-          });
-          return _el$8;
-        })());
-        if (name === "aircraftMarkers" && aircraftMarkersEnabled()) {
-          const typeCount = getAircraftTypeCount();
-          const groupNames = getAircraftGroupNames();
-          response.push((() => {
-            var _el$15 = _tmpl$4$2(), _el$16 = _el$15.firstChild, _el$17 = _el$16.nextSibling, _el$18 = _el$17.firstChild, _el$19 = _el$18.firstChild, _el$20 = _el$18.nextSibling;
-            insert(_el$19, typeCount);
-            insert(_el$20, () => groupNames.map((groupName) => (() => {
-              var _el$21 = _tmpl$5$2();
-              insert(_el$21, groupName);
-              return _el$21;
-            })()));
-            return _el$15;
-          })());
-        }
-      }
-      if (fuelSystemEnabled()) {
-        const [capacityMult, setCapacityMult] = createSignal(FuelSystem.capacityMultiplier);
-        const [consumptionMult, setConsumptionMult] = createSignal(FuelSystem.consumptionMultiplier);
-        response.push((() => {
-          var _el$22 = _tmpl$6$2(), _el$23 = _el$22.firstChild, _el$24 = _el$23.nextSibling, _el$25 = _el$24.firstChild;
-          insert(_el$24, createComponent(Input, {
-            type: "range",
-            name: "capacity_multiplier",
-            min: 0.1,
-            max: 2,
-            step: 0.01,
-            get value() {
-              return capacityMult();
-            },
-            onChange: (v) => {
-              setCapacityMult(v);
-              FuelSystem.setCapacityMultiplier(v);
-            },
-            notifyMode: "none",
-            minLabel: "Less fuel",
-            maxLabel: "More fuel",
-            showLimits: true,
-            comment: "Fuel capacity = Aircraft Mass × Multiplier × 0.33 (kg→gal)",
-            valueFormatter: (v) => Number(v).toFixed(4)
-          }), _el$25);
-          insert(_el$24, createComponent(Input, {
-            type: "range",
-            name: "consumption_multiplier",
-            min: 1e-3,
-            max: 0.2,
-            step: 1e-3,
-            get value() {
-              return consumptionMult();
-            },
-            onChange: (v) => {
-              setConsumptionMult(v);
-              FuelSystem.setConsumptionMultiplier(v);
-            },
-            notifyMode: "none",
-            minLabel: "Slow burn",
-            maxLabel: "Fast burn",
-            showLimits: true,
-            comment: "Fuel burn rate = (Thrust/RPM) × Multiplier",
-            valueFormatter: (v) => Number(v).toFixed(4)
-          }), _el$25);
-          _el$25.$$click = () => {
-            setCapacityMult(0.6349575);
-            setConsumptionMult(0.05);
-            FuelSystem.setCapacityMultiplier(0.6349575);
-            FuelSystem.setConsumptionMultiplier(0.05);
-            Notify.successNow("Fuel settings reset to defaults");
-          };
-          return _el$22;
-        })());
-      }
-      if (aircraftMarkersEnabled()) {
-        const settings = getMarkerSettings();
-        const [selfColor, setSelfColorState] = createSignal(settings.selfColor);
-        const [otherColor, setOtherColorState] = createSignal(settings.otherColor);
-        const [strokeColor, setStrokeColorState] = createSignal(settings.strokeColor);
-        response.push((() => {
-          var _el$26 = _tmpl$7$2(), _el$27 = _el$26.firstChild, _el$28 = _el$27.nextSibling, _el$29 = _el$28.firstChild;
-          insert(_el$28, createComponent(Input, {
-            type: "color",
-            name: "marker_self_color",
-            get value() {
-              return selfColor();
-            },
-            onChange: (v) => {
-              setSelfColorState(v);
-              setSelfColor(v);
-            },
-            notifyMode: "none"
-          }), _el$29);
-          insert(_el$28, createComponent(Input, {
-            type: "color",
-            name: "marker_other_color",
-            get value() {
-              return otherColor();
-            },
-            onChange: (v) => {
-              setOtherColorState(v);
-              setOtherColor(v);
-            },
-            notifyMode: "none"
-          }), _el$29);
-          insert(_el$28, createComponent(Input, {
-            type: "color",
-            name: "marker_stroke_color",
-            get value() {
-              return strokeColor();
-            },
-            onChange: (v) => {
-              setStrokeColorState(v);
-              setStrokeColor(v);
-            },
-            notifyMode: "none"
-          }), _el$29);
-          _el$29.$$click = () => {
-            setSelfColorState("#ffc107");
-            setOtherColorState("#3155B1");
-            setStrokeColorState("#ffffff");
-            resetMarkerSettings();
-            Notify.successNow("Marker settings reset to defaults");
-          };
-          return _el$26;
-        })());
-      }
-      if (aircraftRadarEnabled()) {
-        const radarSettings = getRadarSettings();
-        const [radarRange, setRadarRangeState] = createSignal(radarSettings.range);
-        const [showLabels, setShowLabelsState] = createSignal(radarSettings.showLabels);
-        const [sweepSpeed, setSweepSpeedState] = createSignal(radarSettings.sweepSpeed);
-        response.push((() => {
-          var _el$30 = _tmpl$8$1(), _el$31 = _el$30.firstChild, _el$32 = _el$31.nextSibling, _el$33 = _el$32.firstChild;
-          insert(_el$32, createComponent(Input, {
-            type: "range",
-            name: "radar_range",
-            min: 5,
-            max: 100,
-            step: 1,
-            get value() {
-              return radarRange();
-            },
-            onChange: (v) => {
-              setRadarRangeState(v);
-              setRadarRange(v);
-            },
-            notifyMode: "none",
-            unit: "NM"
-          }), _el$33);
-          insert(_el$32, createComponent(Input, {
-            type: "range",
-            name: "radar_sweep_speed",
-            min: 2,
-            max: 10,
-            step: 1,
-            get value() {
-              return sweepSpeed();
-            },
-            onChange: (v) => {
-              setSweepSpeedState(v);
-              setRadarSweepSpeed(v);
-            },
-            notifyMode: "none",
-            unit: "s"
-          }), _el$33);
-          insert(_el$32, createComponent(Input, {
-            type: "boolean",
-            name: "radar_show_labels",
-            get value() {
-              return showLabels();
-            },
-            onChange: (v) => {
-              setShowLabelsState(v);
-              setRadarShowLabels(v);
-            },
-            notifyMode: "none"
-          }), _el$33);
-          return _el$30;
-        })());
-      }
-      response.push(_tmpl$9$1());
-      response.push((() => {
-        var _el$35 = _tmpl$10$1(), _el$36 = _el$35.firstChild, _el$37 = _el$36.nextSibling, _el$38 = _el$37.firstChild, _el$39 = _el$38.firstChild;
-        _el$38.$$click = () => toggleFeature("debugMode", "Debug Mode");
-        createRenderEffect((_p$) => {
-          var _v$4 = `relative inline-flex h-6 w-12 flex-shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out ${debugModeEnabled() ? "bg-blue-500" : "bg-gray-300 dark:bg-gray-600"}`, _v$5 = debugModeEnabled(), _v$6 = `absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer transition-all duration-200 ${debugModeEnabled() ? "right-0 border-blue-500" : "left-0 border-gray-300 dark:border-gray-600"}`;
-          _v$4 !== _p$.e && className(_el$38, _p$.e = _v$4);
-          _v$5 !== _p$.t && setAttribute(_el$38, "aria-checked", _p$.t = _v$5);
-          _v$6 !== _p$.a && className(_el$39, _p$.a = _v$6);
-          return _p$;
-        }, {
-          e: void 0,
-          t: void 0,
-          a: void 0
-        });
-        return _el$35;
-      })());
-      resolve(response);
-    } catch (e) {
-      log$3.error("Failed to load experimental features:", e);
-      reject(e);
-    }
-  });
-};
-delegateEvents(["click"]);
-var _tmpl$$2 = /* @__PURE__ */ template(`<div class="p-4 text-center text-gray-500 dark:text-neutral-400"><p class="text-lg font-semibold mb-2">⛽ Fuel Management System</p><p>System is not active.</p><p class="text-sm mt-2">Enable it in <strong>Experimental Features</strong> tab.</p><button class="mt-4 px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-medium transition-colors">Refresh Page`), _tmpl$2$2 = /* @__PURE__ */ template(`<div class=p-4>`), _tmpl$3$1 = /* @__PURE__ */ template(`<div class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4 mb-4"><p class="text-sm text-yellow-700 dark:text-yellow-300 font-medium">⚠️ System Initializing...</p><p class="text-xs text-yellow-600 dark:text-yellow-400 mt-1">Please wait or enable Fuel System in Experimental Features.`), _tmpl$4$1 = /* @__PURE__ */ template(`<div class="bg-red-50 dark:bg-red-900/30 border-2 border-red-300 dark:border-red-700 rounded-lg p-6 text-center"><div class="flex flex-col items-center gap-3"><div class=text-5xl>⚠️</div><h3 class="text-xl font-bold text-red-800 dark:text-red-200">Engine Not Detected</h3><p class="text-base text-red-700 dark:text-red-300 max-w-md">No engines found on this aircraft. The fuel consumption system cannot operate without engines.</p><p class="text-sm text-red-600 dark:text-red-400 mt-2">This aircraft may be a glider or non-powered vehicle.`), _tmpl$5$1 = /* @__PURE__ */ template(`<div class="bg-gray-800 dark:bg-black/70 p-4 rounded-lg space-y-6"><div><h3 class="text-base font-semibold text-white mb-4">Current Fuel Status</h3><div class=space-y-3><div class="flex justify-between items-center text-sm text-gray-300"><span>Fuel Level</span><span>%</span></div><div class="w-full bg-gray-700 rounded-full h-2.5"><div></div></div></div><div class="grid grid-cols-2 gap-3 mt-4"><div class="bg-gray-900/70 p-3 rounded-md"><p class="text-xs text-gray-400">Current Fuel</p><p class="font-display text-xl text-white"> <span class="text-base text-gray-400">gal</span></p></div><div class="bg-gray-900/70 p-3 rounded-md"><p class="text-xs text-gray-400">Capacity</p><p class="font-display text-xl text-white"> <span class="text-base text-gray-400">gal</span></p></div><div class="bg-gray-900/70 p-3 rounded-md"><p class="text-xs text-gray-400">Consumption</p><p class="font-display text-xl text-white"> <span class="text-base text-gray-400">gal/s</span></p></div><div class="bg-gray-900/70 p-3 rounded-md"><p class="text-xs text-gray-400">Est. Time</p><p class="font-display text-xl text-white">`), _tmpl$6$1 = /* @__PURE__ */ template(`<div class="bg-gray-800 dark:bg-black/70 p-4 rounded-lg"><h3 class="text-base font-semibold text-white mb-3">Refuel Aircraft`), _tmpl$7$1 = /* @__PURE__ */ template(`<span class="text-base text-gray-400">min`), _tmpl$8 = /* @__PURE__ */ template(`<div class="space-y-3 mb-4"><div class="bg-yellow-900/30 border border-yellow-500/50 rounded-lg p-3"><div class="flex items-center text-yellow-400 font-semibold text-sm">Refueling Safety Requirements</div><div class="text-yellow-200/80 mt-2 ml-1 text-sm space-y-1"><p class=text-yellow-200>`), _tmpl$9 = /* @__PURE__ */ template(`<p class="text-xs text-yellow-400/60">Find a runway or suitable landing area.`), _tmpl$10 = /* @__PURE__ */ template(`<div class="mt-3 space-y-2 ml-1"><div><span></span><span>Engage parking brakes</span></div><div><span></span><span>Stop completely</span></div><div><span></span><span>Turn off engines`), _tmpl$11 = /* @__PURE__ */ template(`<span class="text-xs text-yellow-400/60 ml-1">(Press <kbd class="px-1 py-0.5 bg-gray-700 rounded text-xs">.</kbd>)`), _tmpl$12 = /* @__PURE__ */ template(`<span class="text-xs text-yellow-400/60 ml-1">(Below 0.5 kt)`), _tmpl$13 = /* @__PURE__ */ template(`<span class="text-xs text-yellow-400/60 ml-1">(Press <kbd class="px-1 py-0.5 bg-gray-700 rounded text-xs">E</kbd>)`), _tmpl$14 = /* @__PURE__ */ template(`<div class="space-y-3 mb-4"><div class="bg-green-900/30 border border-green-500/50 rounded-lg p-3"><div class="flex items-center text-green-400 font-semibold text-sm">All safety checks passed</div><div class="mt-2 space-y-1 ml-1 text-sm text-green-400/80"><div class="flex items-center gap-2"><span>✓</span><span>Aircraft landed</span></div><div class="flex items-center gap-2"><span>✓</span><span>Parking brakes engaged</span></div><div class="flex items-center gap-2"><span>✓</span><span>Aircraft stopped</span></div><div class="flex items-center gap-2"><span>✓</span><span>Engines off`), _tmpl$15 = /* @__PURE__ */ template(`<div class="grid grid-cols-4 gap-2 mb-4"><button class="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-colors text-sm">25%</button><button class="px-3 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-medium transition-colors text-sm">50%</button><button class="px-3 py-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg font-medium transition-colors text-sm">75%</button><button class="px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-colors text-sm">100%`), _tmpl$16 = /* @__PURE__ */ template(`<div class=space-y-2><label class="block text-sm font-medium text-gray-300">Custom Amount`), _tmpl$17 = /* @__PURE__ */ template(`<button class="w-full mt-4 px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg font-medium transition-colors">Empty Tank (0%)`), _tmpl$18 = /* @__PURE__ */ template(`<div class="bg-red-900/30 border border-red-500/50 rounded-lg p-4 mt-4"><div class="flex items-center text-red-400 font-semibold text-sm">LOW FUEL WARNING</div><p class="text-sm text-red-300/80 mt-1 ml-1">Fuel level is critically low. Consider refueling soon.`);
-const getFuelManagement = async () => {
-  return await new Promise((resolve, reject) => {
-    try {
-      const [isSystemActive, setIsSystemActive] = createSignal(FuelSystem.isActive);
-      const checkInterval = setInterval(() => {
-        setIsSystemActive(FuelSystem.isActive);
-      }, 1e3);
-      setTimeout(() => {
-        clearInterval(checkInterval);
-      }, 1e4);
-      if (!isSystemActive()) {
-        resolve([(() => {
-          var _el$ = _tmpl$$2(), _el$2 = _el$.firstChild, _el$3 = _el$2.nextSibling, _el$4 = _el$3.nextSibling, _el$5 = _el$4.nextSibling;
-          _el$5.$$click = () => {
-            window.location.reload();
-          };
-          return _el$;
-        })()]);
-        return;
-      }
-      const [currentFuel, setCurrentFuel] = createSignal(FuelSystem.fuelPercentage);
-      const [fuelGal, setFuelGal] = createSignal(FuelSystem.currentFuelGal);
-      const [capacityGal, setCapacityGal] = createSignal(FuelSystem.fuelCapacityGal);
-      const [consumptionRateGal, setConsumptionRateGal] = createSignal(FuelSystem.consumptionRateGalPerSec);
-      const [hasEngines, setHasEngines] = createSignal(true);
-      const [canRefuel, setCanRefuel] = createSignal(false);
-      const [refuelConditions, setRefuelConditions] = createSignal({
-        onGround: false,
-        brakesOn: false,
-        lowSpeed: false,
-        enginesOff: false
-      });
-      const checkRefuelConditions = () => {
-        var _a, _b, _c;
-        const aircraft = (_b = (_a = unsafeWindow.geofs) == null ? void 0 : _a.aircraft) == null ? void 0 : _b.instance;
-        if (!aircraft) return;
-        const conditions = {
-          onGround: aircraft.groundContact === true,
-          brakesOn: aircraft.brakesOn === true,
-          lowSpeed: (aircraft.groundSpeed || 0) < 0.5,
-          enginesOff: !((_c = aircraft.engine) == null ? void 0 : _c.on)
-        };
-        setRefuelConditions(conditions);
-        const allConditionsMet = Object.values(conditions).every((c) => c === true);
-        setCanRefuel(allConditionsMet);
-      };
-      const updateInterval = setInterval(() => {
-        var _a, _b;
-        if (FuelSystem.isActive) {
-          setCurrentFuel(FuelSystem.fuelPercentage);
-          setFuelGal(FuelSystem.currentFuelGal);
-          setCapacityGal(FuelSystem.fuelCapacityGal);
-          setConsumptionRateGal(FuelSystem.consumptionRateGalPerSec);
-          setIsSystemActive(true);
-          checkRefuelConditions();
-          const aircraft = (_b = (_a = unsafeWindow.geofs) == null ? void 0 : _a.aircraft) == null ? void 0 : _b.instance;
-          setHasEngines(!!((aircraft == null ? void 0 : aircraft.engines) && aircraft.engines.length > 0));
-        } else {
-          setIsSystemActive(false);
-        }
-      }, 500);
-      setTimeout(() => {
-        return () => clearInterval(updateInterval);
-      }, 0);
-      let refuelTimeout = null;
-      const doRefuel = (percent) => {
-        const p = Math.max(0, Math.min(100, Math.round(percent)));
-        FuelSystem.refuel(p);
-        setCurrentFuel(FuelSystem.fuelPercentage);
-        setFuelGal(FuelSystem.currentFuelGal);
-      };
-      const refuelToPercentage = (percent, immediate = false) => {
-        setCurrentFuel(percent);
-        if (refuelTimeout) {
-          clearTimeout(refuelTimeout);
-          refuelTimeout = null;
-        }
-        if (immediate) {
-          doRefuel(percent);
-          return;
-        }
-        refuelTimeout = window.setTimeout(() => {
-          doRefuel(percent);
-          refuelTimeout = null;
-        }, 250);
-      };
-      const response = [(() => {
-        var _el$6 = _tmpl$2$2();
-        insert(_el$6, (() => {
-          var _c$ = memo(() => !!!isSystemActive());
-          return () => _c$() ? _tmpl$3$1() : (() => {
-            var _c$2 = memo(() => !!!hasEngines());
-            return () => _c$2() ? _tmpl$4$1() : [(() => {
-              var _el$9 = _tmpl$5$1(), _el$10 = _el$9.firstChild, _el$11 = _el$10.firstChild, _el$12 = _el$11.nextSibling, _el$13 = _el$12.firstChild, _el$14 = _el$13.firstChild, _el$15 = _el$14.nextSibling, _el$16 = _el$15.firstChild, _el$17 = _el$13.nextSibling, _el$18 = _el$17.firstChild, _el$19 = _el$12.nextSibling, _el$20 = _el$19.firstChild, _el$21 = _el$20.firstChild, _el$22 = _el$21.nextSibling, _el$23 = _el$22.firstChild, _el$24 = _el$20.nextSibling, _el$25 = _el$24.firstChild, _el$26 = _el$25.nextSibling, _el$27 = _el$26.firstChild, _el$28 = _el$24.nextSibling, _el$29 = _el$28.firstChild, _el$30 = _el$29.nextSibling, _el$31 = _el$30.firstChild, _el$32 = _el$28.nextSibling, _el$33 = _el$32.firstChild, _el$34 = _el$33.nextSibling;
-              insert(_el$15, () => currentFuel().toFixed(1), _el$16);
-              insert(_el$22, () => fuelGal().toFixed(1), _el$23);
-              insert(_el$26, () => capacityGal().toFixed(1), _el$27);
-              insert(_el$30, () => consumptionRateGal().toFixed(3), _el$31);
-              insert(_el$34, (() => {
-                var _c$3 = memo(() => consumptionRateGal() >= 1e-4);
-                return () => _c$3() ? [memo(() => Math.floor(fuelGal() / consumptionRateGal() / 60)), " ", _tmpl$7$1()] : "∞";
-              })());
-              createRenderEffect((_p$) => {
-                var _v$ = `font-display ${currentFuel() > 75 ? "text-green-400" : currentFuel() > 40 ? "text-yellow-400" : currentFuel() > 10 ? "text-orange-400" : "text-red-400"}`, _v$2 = `h-2.5 rounded-full transition-all duration-300 ${currentFuel() > 75 ? "bg-green-500" : currentFuel() > 40 ? "bg-yellow-500" : currentFuel() > 10 ? "bg-orange-500" : "bg-red-500"}`, _v$3 = `width: ${currentFuel()}%`;
-                _v$ !== _p$.e && className(_el$15, _p$.e = _v$);
-                _v$2 !== _p$.t && className(_el$18, _p$.t = _v$2);
-                _p$.a = style(_el$18, _v$3, _p$.a);
-                return _p$;
-              }, {
-                e: void 0,
-                t: void 0,
-                a: void 0
-              });
-              return _el$9;
-            })(), (() => {
-              var _el$35 = _tmpl$6$1(), _el$36 = _el$35.firstChild;
-              insert(_el$35, (() => {
-                var _c$4 = memo(() => !!!canRefuel());
-                return () => _c$4() ? (() => {
-                  var _el$38 = _tmpl$8(), _el$39 = _el$38.firstChild, _el$40 = _el$39.firstChild, _el$41 = _el$40.firstChild, _el$42 = _el$40.nextSibling, _el$43 = _el$42.firstChild;
-                  insert(_el$40, createComponent(WarningAmber, {
-                    "class": "w-5 h-5 mr-2",
-                    fill: "currentColor"
-                  }), _el$41);
-                  insert(_el$43, () => !refuelConditions().onGround ? "Land the aircraft first." : "Complete the following steps:");
-                  insert(_el$42, (() => {
-                    var _c$5 = memo(() => !!!refuelConditions().onGround);
-                    return () => _c$5() && _tmpl$9();
-                  })(), null);
-                  insert(_el$39, (() => {
-                    var _c$6 = memo(() => !!refuelConditions().onGround);
-                    return () => _c$6() && (() => {
-                      var _el$45 = _tmpl$10(), _el$46 = _el$45.firstChild, _el$47 = _el$46.firstChild, _el$48 = _el$47.nextSibling, _el$49 = _el$46.nextSibling, _el$50 = _el$49.firstChild, _el$51 = _el$50.nextSibling, _el$52 = _el$49.nextSibling, _el$53 = _el$52.firstChild, _el$54 = _el$53.nextSibling;
-                      insert(_el$47, () => refuelConditions().brakesOn ? "✓" : "→");
-                      insert(_el$46, (() => {
-                        var _c$7 = memo(() => !!!refuelConditions().brakesOn);
-                        return () => _c$7() && _tmpl$11();
-                      })(), null);
-                      insert(_el$50, () => refuelConditions().lowSpeed ? "✓" : "→");
-                      insert(_el$49, (() => {
-                        var _c$8 = memo(() => !!!refuelConditions().lowSpeed);
-                        return () => _c$8() && _tmpl$12();
-                      })(), null);
-                      insert(_el$53, () => refuelConditions().enginesOff ? "✓" : "→");
-                      insert(_el$52, (() => {
-                        var _c$9 = memo(() => !!!refuelConditions().enginesOff);
-                        return () => _c$9() && _tmpl$13();
-                      })(), null);
-                      createRenderEffect((_p$) => {
-                        var _v$4 = `flex items-center gap-2 text-sm ${refuelConditions().brakesOn ? "text-green-400" : "text-yellow-300"}`, _v$5 = `flex items-center gap-2 text-sm ${refuelConditions().lowSpeed ? "text-green-400" : "text-yellow-300"}`, _v$6 = `flex items-center gap-2 text-sm ${refuelConditions().enginesOff ? "text-green-400" : "text-yellow-300"}`;
-                        _v$4 !== _p$.e && className(_el$46, _p$.e = _v$4);
-                        _v$5 !== _p$.t && className(_el$49, _p$.t = _v$5);
-                        _v$6 !== _p$.a && className(_el$52, _p$.a = _v$6);
-                        return _p$;
-                      }, {
-                        e: void 0,
-                        t: void 0,
-                        a: void 0
-                      });
-                      return _el$45;
-                    })();
-                  })(), null);
-                  return _el$38;
-                })() : [(() => {
-                  var _el$58 = _tmpl$14(), _el$59 = _el$58.firstChild, _el$60 = _el$59.firstChild, _el$61 = _el$60.firstChild;
-                  insert(_el$60, createComponent(CheckCircle, {
-                    "class": "w-5 h-5 mr-2",
-                    fill: "currentColor"
-                  }), _el$61);
-                  return _el$58;
-                })(), (() => {
-                  var _el$62 = _tmpl$15(), _el$63 = _el$62.firstChild, _el$64 = _el$63.nextSibling, _el$65 = _el$64.nextSibling, _el$66 = _el$65.nextSibling;
-                  _el$63.$$click = () => refuelToPercentage(25, true);
-                  _el$64.$$click = () => refuelToPercentage(50, true);
-                  _el$65.$$click = () => {
-                    doRefuel(75);
-                  };
-                  _el$66.$$click = () => {
-                    doRefuel(100);
-                  };
-                  return _el$62;
-                })(), (() => {
-                  var _el$67 = _tmpl$16(), _el$68 = _el$67.firstChild;
-                  insert(_el$67, createComponent(Input, {
-                    type: "range",
-                    name: "fuel_custom",
-                    min: 0,
-                    max: 100,
-                    step: 0.1,
-                    get value() {
-                      return currentFuel();
-                    },
-                    onChange: (v) => setCurrentFuel(v),
-                    onApply: (v) => doRefuel(v),
-                    debounceApply: 250,
-                    notifyMode: "input",
-                    notifyCategory: "fuel",
-                    unit: "%"
-                  }), null);
-                  return _el$67;
-                })(), (() => {
-                  var _el$69 = _tmpl$17();
-                  _el$69.$$click = () => refuelToPercentage(0);
-                  return _el$69;
-                })()];
-              })(), null);
-              return _el$35;
-            })(), memo(() => memo(() => !!(hasEngines() && currentFuel() < 20))() && (() => {
-              var _el$70 = _tmpl$18(), _el$71 = _el$70.firstChild, _el$72 = _el$71.firstChild;
-              insert(_el$71, createComponent(Warning, {
-                "class": "w-5 h-5 mr-2",
-                fill: "currentColor"
-              }), _el$72);
-              return _el$70;
-            })())];
-          })();
-        })());
-        return _el$6;
-      })()];
-      resolve(response);
-    } catch (e) {
-      reject(e);
-    }
-  });
-};
-delegateEvents(["click"]);
-const Groups = () => [{
-  name: "definitions",
-  title: "Definitions",
-  icon: Description,
-  className: "bg-gray-300/50 dark:bg-gray-900/70",
-  resource: createResource(getDefinitions),
-  reference: null,
-  onReset: resetDefinitions
-}, {
-  name: "engines",
-  title: "Engines",
-  icon: Engine,
-  className: "bg-gray-300/50 dark:bg-gray-900/70",
-  resource: createResource(getEngines),
-  reference: null,
-  onReset: resetEngines
-}, {
-  name: "experimental",
-  title: "Settings",
-  icon: Tune,
-  className: "bg-gray-300/50 dark:bg-gray-900/70",
-  resource: createResource(getExperimentalFeatures),
-  reference: null
-}, {
-  name: "fuelManagement",
-  title: "Fuel Management",
-  icon: LocalGasStation,
-  className: "bg-gray-800 dark:bg-black/70",
-  resource: createResource(getFuelManagement),
-  reference: null
-}];
-var _tmpl$$1 = /* @__PURE__ */ template(`<button type=button class="p-1 rounded-full hover:bg-gray-400/50 dark:hover:bg-gray-700/50 transition-colors text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"title=Reset>`), _tmpl$2$1 = /* @__PURE__ */ template(`<summary class="flex items-center justify-between text-lg font-bold text-gray-900 dark:text-white cursor-pointer list-none outline-none select-none [&amp;::-webkit-details-marker]:hidden"><div class="flex items-center"></div><div class="flex items-center gap-2">`), _tmpl$3 = /* @__PURE__ */ template(`<span>Loading...`), _tmpl$4 = /* @__PURE__ */ template(`<span>Error: `), _tmpl$5 = /* @__PURE__ */ template(`<div><ul class="flex flex-col gap-4">`), _tmpl$6 = /* @__PURE__ */ template(`<div> Loading...`), _tmpl$7 = /* @__PURE__ */ template(`<details class="group space-y-2"open>`);
-const log$2 = Logger.create("Group");
-const Summary = (props) => {
-  const handleReset = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (props.onReset && typeof props.onReset === "function") {
-      props.onReset();
-    }
-  };
-  return (() => {
-    var _el$ = _tmpl$2$1(), _el$2 = _el$.firstChild, _el$3 = _el$2.nextSibling;
-    insert(_el$2, (() => {
-      var _c$ = memo(() => !!props.icon);
-      return () => _c$() && createComponent(Dynamic, {
-        get component() {
-          return props.icon;
-        }
-      });
-    })(), null);
-    insert(_el$2, () => props.title, null);
-    insert(_el$3, createComponent(Show, {
-      get when() {
-        return props.onReset;
-      },
-      get children() {
-        var _el$4 = _tmpl$$1();
-        _el$4.$$click = handleReset;
-        insert(_el$4, createComponent(Refresh, {
-          "class": "w-5 h-5"
-        }));
-        return _el$4;
-      }
-    }), null);
-    insert(_el$3, createComponent(GroupRotation, {}), null);
-    return _el$;
-  })();
-};
-const Article = (props) => {
-  return (() => {
-    var _el$5 = _tmpl$5(), _el$6 = _el$5.firstChild;
-    var _ref$ = props.reference;
-    typeof _ref$ === "function" ? use(_ref$, _el$6) : props.reference = _el$6;
-    insert(_el$6, createComponent(Suspense, {
-      get fallback() {
-        return (() => {
-          var _el$10 = _tmpl$6(), _el$11 = _el$10.firstChild;
-          insert(_el$10, () => props.title, _el$11);
-          return _el$10;
-        })();
-      },
-      get children() {
-        return createComponent(Switch, {
-          get children() {
-            return [createComponent(Match, {
-              get when() {
-                var _a;
-                return (_a = props.resource) == null ? void 0 : _a.loading;
-              },
-              get children() {
-                return _tmpl$3();
-              }
-            }), createComponent(Match, {
-              get when() {
-                var _a;
-                return (_a = props.resource) == null ? void 0 : _a.error;
-              },
-              get children() {
-                var _el$8 = _tmpl$4();
-                _el$8.firstChild;
-                insert(_el$8, () => props.resource.error, null);
-                return _el$8;
-              }
-            }), createComponent(Match, {
-              get when() {
-                return props.resource();
-              },
-              get children() {
-                return createComponent(For, {
-                  get each() {
-                    return props.resource();
-                  },
-                  children: (i) => {
-                    return i;
-                  }
-                });
-              }
-            })];
-          }
-        });
-      }
-    }));
-    createRenderEffect(() => className(_el$5, `p-4 rounded-lg space-y-4 ${props.className || "bg-gray-300/50 dark:bg-gray-900/70"}`));
-    return _el$5;
-  })();
-};
-const Details = (props) => {
-  return (() => {
-    var _el$12 = _tmpl$7();
-    insert(_el$12, createComponent(Summary, props), null);
-    insert(_el$12, createComponent(Article, props), null);
-    return _el$12;
-  })();
-};
-const Group = (props) => {
-  try {
-    if (!props.name || !props.resource) {
-      throw new Error("Group component requires a name and resource prop.");
-    }
-    if (typeof props.resource !== "function") {
-      throw new Error("Group component resource prop must be an function.");
-    }
-    let {
-      name,
-      resource
-    } = props;
-    let icon = props.icon || true;
-    let title = props.title || name;
-    let reference = props.reference || null;
-    let className2 = props.className;
-    let onReset = props.onReset || null;
-    return createComponent(Details, {
-      name,
-      title,
-      resource,
-      icon,
-      reference,
-      className: className2,
-      onReset
-    });
-  } catch (e) {
-    log$2.error("Group validation failed:", e);
-    return null;
-  }
-};
-delegateEvents(["click"]);
-const ui = {
-  left: document.querySelector(".geofs-ui-left"),
-  bottom: document.querySelector(".geofs-ui-bottom")
-};
-var _tmpl$ = /* @__PURE__ */ template(`<ul class="geofs-list geofs-toggle-panel geofs-efi-list w-[380px] bg-gray-200/80 dark:bg-black/70 backdrop-blur-md shadow-2xl overflow-y-auto font-sans text-gray-800 dark:text-gray-300 p-4 space-y-6"data-noblur=true data-onshow={geofs.initializePreferencesPanel()} data-onhide={geofs.savePreferencesPanel()}>`), _tmpl$2 = /* @__PURE__ */ template(`<button class="mdl-button mdl-js-button geofs-f-standard-ui"id=geofs-efi-button tabindex=0 data-upgraded=,MaterialButton data-toggle-panel=.geofs-efi-list data-tooltip-classname=mdl-tooltip--top title="Experimental Flight Interface">CONFIG`);
-const log$1 = Logger.create("Assistant");
-let reloadUICallback = null;
-const reloadUI = () => {
-  log$1.debug("External reload UI called");
-  if (reloadUICallback) {
-    reloadUICallback();
-  }
-};
-const MenuComponent = () => {
-  return createComponent(GroupsList, {});
-};
-const GroupsList = () => {
-  const groups2 = Groups();
-  onMount(() => {
-    log$1.debug("GroupsList mounted with groups:", groups2.length);
-    for (let i = 0; i < groups2.length; i++) {
-      let {
-        name,
-        reference
-      } = groups2[i];
-      flightAssistant.refs[name] = reference;
-    }
-  });
-  onCleanup(() => {
-    log$1.debug("GroupsList cleanup");
-  });
-  return createComponent(For, {
-    each: groups2,
-    children: (group) => {
-      return createComponent(Group, {
-        get name() {
-          return group.name;
-        },
-        get title() {
-          return group.title;
-        },
-        get icon() {
-          return group.icon;
-        },
-        get className() {
-          return group.className;
-        },
-        get resource() {
-          return group.resource[0];
-        },
-        get reference() {
-          return group.reference;
-        },
-        get onReset() {
-          return group.onReset;
-        }
-      });
-    }
-  });
-};
-const ContainerComponent = () => {
-  let ref;
-  const [renderKey, setRenderKey] = createSignal(0);
-  const forceReload = () => {
-    log$1.debug("Force reloading UI...");
-    if (ref) {
-      ref.innerHTML = "";
-      setRenderKey((prev) => prev + 1);
-      render(() => createComponent(MenuComponent, {}), ref);
-      log$1.debug("UI reloaded with key:", renderKey());
-    }
-  };
-  onMount(() => {
-    flightAssistant.refs.container = ref;
-    reloadUICallback = forceReload;
-    log$1.debug("Reload callback registered");
-  });
-  onCleanup(() => {
-    flightAssistant.refs.container = null;
-    reloadUICallback = null;
-  });
-  return (() => {
-    var _el$ = _tmpl$();
-    var _ref$ = ref;
-    typeof _ref$ === "function" ? use(_ref$, _el$) : ref = _el$;
-    insert(_el$, createComponent(MenuComponent, {}));
-    return _el$;
-  })();
-};
-const ButtonComponent = () => {
-  let ref;
-  onMount(() => {
-    flightAssistant.refs.button = ref;
-  });
-  onCleanup(() => {
-    flightAssistant.refs.button = null;
-  });
-  return (() => {
-    var _el$2 = _tmpl$2();
-    var _ref$2 = ref;
-    typeof _ref$2 === "function" ? use(_ref$2, _el$2) : ref = _el$2;
-    return _el$2;
-  })();
-};
-const Container = () => render(() => createComponent(ContainerComponent, {}), ui.left);
-const Button = () => render(() => createComponent(ButtonComponent, {}), ui.bottom);
-const Toaster = () => createComponent(Portal, {
-  get mount() {
-    return document.body;
-  },
-  get children() {
-    return createComponent(Toaster$1, {
-      position: "top-right",
-      gap: 8,
-      expand: false,
-      richColors: true
-    });
-  }
-});
-const log = Logger.create("App");
-const App = () => {
-  const [status, setStatus] = createStore({
-    loading: true,
-    ready: false,
-    initDelay: 5e3,
-    error: void 0
-  });
-  const initializeApplication = () => {
-    Storage.config(GM.info.script.version, {
-      prefix: "geofs_efi_"
-    });
-    log.info(`Storage initialized v${GM.info.script.version} with prefix: "geofs_efi_"`);
-    flightAssistant = {
-      version: GM.info.script.version,
-      refs: {},
-      instance: {},
-      status,
-      Storage
-    };
-  };
-  const initializeComponents = () => {
-    Props.load(propsData);
-    Container();
-    Button();
-    if (!flightAssistant.instance.icons) {
-      flightAssistant.instance.icons = {};
-    }
-    Aircraft.refresh();
-    setStatus({
-      ...status,
-      ready: true,
-      loading: false
-    });
-  };
-  const handleInitializationError = (error) => {
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    setStatus({
-      ...status,
-      loading: false,
-      error: errorMessage
-    });
-  };
-  const startApplication = async () => {
-    const starter = new Promise((resolve, reject) => {
-      createTimer(() => {
-        try {
-          initializeComponents();
-          resolve("Flight Assistant started successfully!");
-        } catch (error) {
-          handleInitializationError(error);
-          reject(error);
-        }
-      }, () => status.initDelay, setTimeout);
-    });
-    const starterWithTimeout = raceTimeout(starter, status.initDelay * 2, true, "Initialization timeout");
-    await Notify.promise(starterWithTimeout, {
-      loading: "Flight Assistant is starting...",
-      success: (data) => data,
-      error: (err) => `Error: ${err.message}`
-    });
-  };
-  const setupAircraftMonitoring = () => {
-    let lastAircraftId = null;
-    const checkAircraftChange = () => {
-      var _a, _b, _c;
-      const currentAircraftId = (_c = (_b = (_a = unsafeWindow.geofs) == null ? void 0 : _a.aircraft) == null ? void 0 : _b.instance) == null ? void 0 : _c.id;
-      if (currentAircraftId && currentAircraftId !== lastAircraftId) {
-        if (lastAircraftId !== null) {
-          log.info("Aircraft changed, cleaning up and reloading reactive properties");
-          Props.cleanup();
-          Reactive.cleanup();
-          flightAssistant.instance.icons = {};
-          setTimeout(async () => {
-            try {
-              await Props.load(propsData);
-              log.info("Reactive properties reloaded");
-              setTimeout(() => {
-                log.debug("Triggering UI reload...");
-                reloadUI();
-                refreshMarker();
-                Notify.successNow("Aircraft changed, configuration reloaded!");
-              }, 500);
-            } catch (error) {
-              log.error("Error reloading reactive properties:", error);
-              Notify.errorNow("Error reloading configuration");
-            }
-          }, 1e3);
-        }
-        lastAircraftId = currentAircraftId;
-      }
-    };
-    raceTimeout(createTimer(checkAircraftChange, () => status.ready ? 1e3 : false, setInterval), 1e3);
-  };
-  initializeApplication();
-  unsafeWindow.executeOnEventDone("geofsStarted", async () => {
-    await startApplication();
-  });
-  unsafeWindow.flightAssistant = flightAssistant;
-  setupAircraftMonitoring();
-  return createComponent(Toaster, {});
-};
-const root = document.body;
-render(() => createComponent(App, {}), root);
+    `}static async loadSettings(){try{const e=await z.get(nt.range),n=await z.get(nt.showLabels),i=await z.get(nt.sweepSpeed),r=await z.get(nt.showDestination),s=await z.get(nt.showAirports),a=await z.get(nt.showTerrainMap),l=await z.get(nt.showTraffic),o=await z.get(nt.airborneTrafficOnly),d=await z.get(nt.blimpEffect),u=await z.get(nt.blimpOpacity);typeof e=="number"&&(this.settings.range=e),typeof n=="boolean"&&(this.settings.showLabels=n),typeof i=="number"&&(this.settings.sweepSpeed=i),typeof r=="boolean"&&(this.settings.showDestination=r),typeof s=="boolean"&&(this.settings.showAirports=s),typeof a=="boolean"&&(this.settings.showTerrainMap=a),typeof l=="boolean"&&(this.settings.showTraffic=l),typeof o=="boolean"&&(this.settings.airborneTrafficOnly=o),typeof d=="boolean"&&(this.settings.blimpEffect=d),typeof u=="number"&&(this.settings.blimpOpacity=u)}catch(e){li.error("Failed to load radar settings:",e)}}static saveSettings(){try{z.write(nt.range,this.settings.range),z.write(nt.showLabels,this.settings.showLabels),z.write(nt.sweepSpeed,this.settings.sweepSpeed),z.write(nt.showDestination,this.settings.showDestination),z.write(nt.showAirports,this.settings.showAirports),z.write(nt.showTerrainMap,this.settings.showTerrainMap),z.write(nt.showTraffic,this.settings.showTraffic),z.write(nt.airborneTrafficOnly,this.settings.airborneTrafficOnly),z.write(nt.blimpEffect,this.settings.blimpEffect),z.write(nt.blimpOpacity,this.settings.blimpOpacity)}catch(e){li.error("Failed to save radar settings:",e)}}static setRange(e){this.settings.range=Math.max(5,Math.min(200,e)),this.saveSettings()}static setSweepSpeed(e){this.settings.sweepSpeed=Math.max(1,Math.min(20,e)),this.saveSettings()}static setShowLabels(e){if(this.settings.showLabels=e,this.saveSettings(),!e)for(const[,n]of this.blipDOMMap)n.labelEl.style.display="none"}static setShowDestination(e){if(this.settings.showDestination=e,this.saveSettings(),!e){const n=document.querySelector(".efi-radar-svg-layer");n&&(n.innerHTML="");const i=document.querySelector(".efi-radar-overlay-labels");i&&(i.innerHTML="")}}static setShowAirports(e){if(this.settings.showAirports=e,this.saveSettings(),!e){for(const[,n]of this.airportDOMMap)n.remove();this.airportDOMMap.clear()}}static setShowTerrainMap(e){if(this.settings.showTerrainMap=e,this.saveSettings(),!e){const n=document.querySelector(".efi-radar-map-canvas");if(n){const i=n.getContext("2d");i&&i.clearRect(0,0,n.width,n.height)}}}static setShowTraffic(e){if(this.settings.showTraffic=e,this.saveSettings(),!e){for(const[,n]of this.blipDOMMap)n.rootEl.remove();this.blipDOMMap.clear(),this.targets.clear()}}static setAirborneTrafficOnly(e){this.settings.airborneTrafficOnly=e,this.saveSettings()}static setBlimpEffect(e){this.settings.blimpEffect=e,this.saveSettings()}static setBlimpOpacity(e){this.settings.blimpOpacity=Math.max(.1,Math.min(1,e)),this.saveSettings()}static async activate(){this.isActive||(this.isActive=!0,await this.loadSettings(),this.injectStyles(),Jt.init(),Jt.isActive(Li)||(Jt.registerDefinition(this.getInstrumentDefinition()),Jt.activateInstrument(Li)),this.startUpdating(),li.info("RadarEngine activated"))}static deactivate(){this.isActive&&(this.isActive=!1,this.stopUpdating(),this.clearAllRadarDOM(),Jt.deactivateInstrument(Li),li.info("RadarEngine deactivated"))}static clearAllRadarDOM(){for(const[,r]of this.blipDOMMap)r.rootEl.remove();this.blipDOMMap.clear();for(const[,r]of this.airportDOMMap)r.remove();this.airportDOMMap.clear(),this.nearbyAirportsCache=[],this.lastAirportScanLla=null,this.lastAirportScanTime=0;const e=document.querySelector(".efi-radar-svg-layer");e&&(e.innerHTML="");const n=document.querySelector(".efi-radar-overlay-labels");n&&(n.innerHTML="");const i=document.querySelector(".efi-radar-map-canvas");if(i){const r=i.getContext("2d");r&&r.clearRect(0,0,i.width,i.height)}}static startUpdating(){this.updateInterval||(this.lastSweepTime=Date.now(),this.updateTargetsDirect(),this.updateInterval=window.setInterval(()=>{this.updateAirports(),this.renderNavigationVectors(),this.renderPureLandSeaMap()},250),this.sweepInterval=window.setInterval(()=>{this.updateTargetsDirect(),this.renderFrame()},30))}static stopUpdating(){this.updateInterval&&(clearInterval(this.updateInterval),this.updateInterval=null),this.sweepInterval&&(clearInterval(this.sweepInterval),this.sweepInterval=null)}static createRadarElements(){const e=document.querySelector(".efi-radar-screen");if(!e){setTimeout(()=>this.createRadarElements(),200);return}e.innerHTML=`
+      <canvas class="efi-radar-map-canvas" width="200" height="200"></canvas>
+      <div class="efi-radar-grid">
+        <div class="efi-radar-ring efi-radar-ring-1"></div>
+        <div class="efi-radar-ring efi-radar-ring-2"></div>
+        <div class="efi-radar-ring efi-radar-ring-3"></div>
+        <div class="efi-radar-crosshair-h"></div>
+        <div class="efi-radar-crosshair-v"></div>
+        <span class="efi-radar-cardinal efi-radar-n">N</span>
+        <span class="efi-radar-cardinal efi-radar-e">E</span>
+        <span class="efi-radar-cardinal efi-radar-s">S</span>
+        <span class="efi-radar-cardinal efi-radar-w">W</span>
+      </div>
+      <svg class="efi-radar-svg-layer" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="efi-radar-sweep-trail"></div>
+      <div class="efi-radar-sweep-line"></div>
+      <div class="efi-radar-airports-layer"></div>
+      <div class="efi-radar-blips"></div>
+      <div class="efi-radar-overlay-labels"></div>
+      <div class="efi-radar-center"></div>
+      <div class="efi-radar-heading-indicator"></div>
+    `,li.info("Radar indicator successfully attached to GeoFS cockpit!")}static processTileToPureLandSea(e,n){let i=ls.get(n);if(i)return i;const r=document.createElement("canvas");r.width=e.naturalWidth||256,r.height=e.naturalHeight||256;const s=r.getContext("2d");if(!s)return r;s.drawImage(e,0,0);try{const a=s.getImageData(0,0,r.width,r.height),l=a.data;for(let o=0;o<l.length;o+=4){const d=l[o],u=l[o+1],g=l[o+2];g>d+12&&g>=u-8&&g>140||g>180&&d<190&&u>180?(l[o]=1,l[o+1]=7,l[o+2]=4,l[o+3]=240):(l[o]=10,l[o+1]=42,l[o+2]=22,l[o+3]=240)}s.putImageData(a,0,0),ls.set(n,r)}catch{return r}return r}static renderPureLandSeaMap(){var M,N,W,$;if(!this.settings.showTerrainMap)return;const e=document.querySelector(".efi-radar-map-canvas");if(!e)return;const n=e.getContext("2d");if(!n)return;const i=unsafeWindow.geofs,r=(N=(M=i==null?void 0:i.aircraft)==null?void 0:M.instance)==null?void 0:N.llaLocation;if(!r)return;const[s,a]=r,l=(($=(W=i==null?void 0:i.animation)==null?void 0:W.values)==null?void 0:$.heading)||0,o=this.settings.range;let d=8;o<=15?d=10:o<=35?d=9:o<=75?d=8:o<=130?d=7:d=6;const u=Math.pow(2,d),g=s*Math.PI/180,h=(a+180)/360*u,c=(1-Math.log(Math.tan(g)+1/Math.cos(g))/Math.PI)/2*u,p=Math.floor(h),y=Math.floor(c);n.clearRect(0,0,200,200),n.save(),n.beginPath(),n.arc(100,100,85,0,Math.PI*2),n.clip(),n.fillStyle="#010704",n.fillRect(0,0,200,200),n.translate(100,100),n.rotate(-l*Math.PI/180);const _=1/(156543.03392*Math.cos(g)/Math.pow(2,d)),k=85/(o*Rn)*(1/_),b=256*k;for(let R=-1;R<=1;R++)for(let I=-1;I<=1;I++){const B=(p+R+u)%u,O=y+I;if(O<0||O>=u)continue;const C=`pure_osm_${d}_${B}_${O}`,K=`https://tile.openstreetmap.org/${d}/${B}/${O}.png`;let v=os.get(C);if(v||(v=new Image,v.crossOrigin="anonymous",v.src=K,v.onload=()=>{gt.renderPureLandSeaMap()},os.set(C,v)),v.complete&&v.naturalWidth>0){const L=this.processTileToPureLandSea(v,C),G=(B-h)*256*k,te=(O-c)*256*k;n.drawImage(L,G,te,b,b)}}n.restore()}static renderFrame(){var c,p;const e=Date.now(),n=Math.min((e-this.lastSweepTime)/1e3,.1),i=360/this.settings.sweepSpeed;this.sweepAngle=(this.sweepAngle+n*i)%360,this.lastSweepTime=e;const r=document.querySelector(".efi-radar-sweep-line"),s=document.querySelector(".efi-radar-sweep-trail");r&&(r.style.transform=`rotate(${this.sweepAngle}deg)`),s&&(s.style.transform=`rotate(${this.sweepAngle}deg)`);const a=unsafeWindow.geofs,l=((p=(c=a==null?void 0:a.animation)==null?void 0:c.values)==null?void 0:p.heading)||0,o=document.querySelector(".efi-radar-grid");o&&(o.style.transform=`rotate(${-l}deg)`);const d=document.querySelector(".efi-radar-blips");if(!d)return;const u=this.settings.range*Rn,g=85,h=new Set;for(const[y,x]of this.targets){h.add(y);const _=x.distance/u;if(_>1){const B=this.blipDOMMap.get(y);B&&(B.rootEl.remove(),this.blipDOMMap.delete(y));continue}const F=_*g,k=(x.bearing-l+360)%360,b=(k-90)*(Math.PI/180),M=Math.cos(b)*F,N=Math.sin(b)*F;let W="efi-blip-level",$="efi-label-level";x.relativeAltitude>300?(W="efi-blip-above",$="efi-label-above"):x.relativeAltitude<-300&&(W="efi-blip-below",$="efi-label-below");let R=this.blipDOMMap.get(y);if(!R){const B=document.createElement("div");B.id=`efi-blip-${y}`,B.className=`efi-radar-blip ${W}`;const O=document.createElement("span");O.className=`efi-radar-blip-label ${$}`,O.textContent=x.callsign,B.appendChild(O),d.appendChild(B),R={rootEl:B,labelEl:O,lastSweptTime:e},this.blipDOMMap.set(y,R)}R.rootEl.className=`efi-radar-blip ${W}`,R.labelEl.className=`efi-radar-blip-label ${$}`,R.labelEl.textContent=x.callsign,R.rootEl.style.left=`calc(50% + ${(M*.5).toFixed(2)}%)`,R.rootEl.style.top=`calc(50% + ${(N*.5).toFixed(2)}%)`;const I=this.settings.blimpOpacity!==void 0?this.settings.blimpOpacity:.9;if(!this.settings.blimpEffect)R.rootEl.style.opacity=I.toFixed(2),this.settings.showLabels?(R.labelEl.style.display="block",R.labelEl.style.opacity=Math.min(1,I*1.1).toFixed(2)):R.labelEl.style.display="none";else{(this.sweepAngle-k+360)%360<12&&(R.lastSweptTime=e);const O=(e-R.lastSweptTime)/1e3,C=this.settings.sweepSpeed*.95,K=Math.min(1,O/C),v=I,L=v*.15,G=Math.max(L,v-K*(v-L));R.rootEl.style.opacity=G.toFixed(2),this.settings.showLabels?(R.labelEl.style.display=G>L*1.8?"block":"none",R.labelEl.style.opacity=Math.min(1,G*1.2).toFixed(2)):R.labelEl.style.display="none"}}for(const[y,x]of this.blipDOMMap)h.has(y)||(x.rootEl.remove(),this.blipDOMMap.delete(y))}static updateAirports(){var u,g,h,c;const e=document.querySelector(".efi-radar-airports-layer");if(!e||!this.settings.showAirports){e&&!this.settings.showAirports&&this.airportDOMMap.size>0&&(e.innerHTML="",this.airportDOMMap.clear(),this.nearbyAirportsCache=[],this.lastAirportScanLla=null);return}const n=unsafeWindow.geofs,i=(g=(u=n==null?void 0:n.aircraft)==null?void 0:u.instance)==null?void 0:g.llaLocation;if(!i)return;const r=Date.now();let s=!1;(!this.lastAirportScanLla||r-this.lastAirportScanTime>3e3||ht(i[0],i[1],this.lastAirportScanLla[0],this.lastAirportScanLla[1])>.5)&&(s=!0),s&&(this.nearbyAirportsCache=hf(i[0],i[1],this.settings.range),this.lastAirportScanLla=[i[0],i[1]],this.lastAirportScanTime=r);const a=((c=(h=n==null?void 0:n.animation)==null?void 0:h.values)==null?void 0:c.heading)||0,l=this.settings.range*Rn,o=85,d=new Set;for(const p of this.nearbyAirportsCache){const y=this.calculateDistance(i[0],i[1],p.lat,p.lon);if(y>l||y<80)continue;const x=p.icao;d.add(x);const F=y/l*o,M=((this.calculateBearing(i[0],i[1],p.lat,p.lon)-a+360)%360-90)*(Math.PI/180),N=Math.cos(M)*F,W=Math.sin(M)*F;let $=this.airportDOMMap.get(x);$||($=document.createElement("div"),$.className="efi-radar-airport-blip",$.innerHTML=`
+          <div class="efi-radar-airport-icon"></div>
+          <span class="efi-radar-airport-label">${p.icao}</span>
+        `,e.appendChild($),this.airportDOMMap.set(x,$)),$.style.left=`calc(50% + ${(N*.5).toFixed(2)}%)`,$.style.top=`calc(50% + ${(W*.5).toFixed(2)}%)`}for(const[p,y]of this.airportDOMMap)d.has(p)||(y.remove(),this.airportDOMMap.delete(p))}static renderNavigationVectors(){var $,R,I,B;const e=document.querySelector(".efi-radar-svg-layer"),n=document.querySelector(".efi-radar-overlay-labels");if(!e||!n)return;if(!this.settings.showDestination){e.innerHTML="",n.innerHTML="";return}const i=unsafeWindow.geofs,r=(R=($=i==null?void 0:i.aircraft)==null?void 0:$.instance)==null?void 0:R.llaLocation;if(!r){e.innerHTML="",n.innerHTML="";return}const s=unsafeWindow.__efiCareerModule,a=s==null?void 0:s.currentMission;if(!a){e.innerHTML="",n.innerHTML="";return}const l=((B=(I=i==null?void 0:i.animation)==null?void 0:I.values)==null?void 0:B.heading)||0,o=this.settings.range*Rn,d=85,u=100,g=100,h=a.destinationAirport,c=this.calculateDistance(r[0],r[1],h.lat,h.lon),p=(c/Rn).toFixed(1),x=(this.calculateBearing(r[0],r[1],h.lat,h.lon)-l+360)%360,_=(x-90)*Math.PI/180,F=c/o,k=Math.min(F,1)*d,b=u+Math.cos(_)*k,M=g+Math.sin(_)*k,N=9.5;let W="";if(F<=1){if(k>N+3){const C=u+Math.cos(_)*4,K=g+Math.sin(_)*4,v=b-Math.cos(_)*N,L=M-Math.sin(_)*N;W+=`
+          <line x1="${C.toFixed(1)}" y1="${K.toFixed(1)}" x2="${v.toFixed(1)}" y2="${L.toFixed(1)}" stroke="#00e5ff" stroke-width="2.2" stroke-dasharray="4 3" opacity="0.95" />
+        `}W+=`
+        <circle cx="${b.toFixed(1)}" cy="${M.toFixed(1)}" r="${N}" fill="rgba(0, 229, 255, 0.18)" stroke="#00e5ff" stroke-width="1.8" stroke-dasharray="3 2" />
+        <circle cx="${b.toFixed(1)}" cy="${M.toFixed(1)}" r="4.5" fill="none" stroke="#00e5ff" stroke-width="1.2" opacity="0.8" />
+        <circle cx="${b.toFixed(1)}" cy="${M.toFixed(1)}" r="2" fill="#00e5ff" />
+      `;const O=M>165?M-N-4:M+N+10;W+=`
+        <text x="${b.toFixed(1)}" y="${O.toFixed(1)}" text-anchor="middle" fill="#00e5ff" font-family="monospace" font-size="8" font-weight="bold" filter="drop-shadow(0 0 3px black)">${a.destinationIcao} (${p}NM)</text>
+      `}else{const O=d,C=u+Math.cos(_)*O,K=g+Math.sin(_)*O,v=u+Math.cos(_)*4,L=g+Math.sin(_)*4,G=C-Math.cos(_)*6,te=K-Math.sin(_)*6;W+=`
+        <line x1="${v.toFixed(1)}" y1="${L.toFixed(1)}" x2="${G.toFixed(1)}" y2="${te.toFixed(1)}" stroke="#00e5ff" stroke-width="2" stroke-dasharray="4 3" opacity="0.8" />
+        <g transform="translate(${C.toFixed(1)}, ${K.toFixed(1)}) rotate(${x.toFixed(1)})">
+          <polygon points="0,-7 -5,4 5,4" fill="#00e5ff" stroke="#000" stroke-width="0.8" />
+        </g>
+      `;const E=d-14,ee=u+Math.cos(_)*E,P=g+Math.sin(_)*E+3;W+=`
+        <text x="${ee.toFixed(1)}" y="${P.toFixed(1)}" text-anchor="middle" fill="#00e5ff" font-family="monospace" font-size="7.5" font-weight="bold" filter="drop-shadow(0 0 3px black)">${a.destinationIcao} ${p}NM</text>
+      `}e.innerHTML=W,n.innerHTML=""}static updateTargetsDirect(){var h,c,p,y,x,_,F;if(!this.settings.showTraffic){if(this.targets.size>0){this.targets.clear();for(const[,k]of this.blipDOMMap)k.rootEl.remove();this.blipDOMMap.clear()}return}const e=unsafeWindow.geofs,n=unsafeWindow.multiplayer,i=(h=e==null?void 0:e.aircraft)==null?void 0:h.instance;if(!i)return;const r=i.llaLocation;if(!r)return;const[s,a,l]=r,o=this.settings.range*Rn,d=Date.now(),u=new Set,g={};n!=null&&n.users&&typeof n.users=="object"&&Object.assign(g,n.users),n!=null&&n.visibleUsers&&typeof n.visibleUsers=="object"&&Object.assign(g,n.visibleUsers);for(const[k,b]of Object.entries(g)){if(!b)continue;const M=b.referenceCoord||b.llaLocation||b.coord||((c=b.lastUpdate)==null?void 0:c.co)||((p=b.instance)==null?void 0:p.llaLocation);if(!M||!Array.isArray(M)||M.length<2)continue;const N=Number(M[0]),W=Number(M[1]),$=Number(M[2]||0);if(isNaN(N)||isNaN(W)||N===0&&W===0)continue;if(this.settings.airborneTrafficOnly){const C=Number(((y=b.lastUpdate)==null?void 0:y.sp)||((x=b.lastUpdate)==null?void 0:x.gs)||b.groundSpeed||((_=b.lastUpdate)==null?void 0:_.ki)||0),K=C>100?C:C*1.94384,v=b.onGround===!0||((F=b.lastUpdate)==null?void 0:F.og)===!0;if(!($>45||K>35)&&(v||K<20&&$<25))continue}const R=this.calculateDistance(s,a,N,W);if(R>o||R<10)continue;const I=ht(s,a,N,W),B=this.calculateBearing(s,a,N,W);u.add(k);const O=String(b.callsign||b.cs||b.name||b.id||k).substring(0,6);this.targets.set(k,{id:k,callsign:O,distance:R,distanceNm:I,bearing:B,altitude:$,relativeAltitude:$-l,aircraftType:String(b.aircraft||b.ac||"traffic"),lastUpdate:d})}for(const[k]of this.targets)u.has(k)||this.targets.delete(k)}static calculateDistance(e,n,i,r){const a=u=>u*Math.PI/180,l=a(i-e),o=a(r-n),d=Math.sin(l/2)*Math.sin(l/2)+Math.cos(a(e))*Math.cos(a(i))*Math.sin(o/2)*Math.sin(o/2);return 6371e3*2*Math.atan2(Math.sqrt(d),Math.sqrt(1-d))}static calculateBearing(e,n,i,r){return zn(e,n,i,r)}static injectStyles(){const e="efi-radar-styles";if(document.getElementById(e))return;const n=document.createElement("style");n.id=e,n.textContent=this.getStyles(),document.head.appendChild(n)}};m(gt,"isActive",!1),m(gt,"settings",{...mf}),m(gt,"targets",new Map),m(gt,"blipDOMMap",new Map),m(gt,"airportDOMMap",new Map),m(gt,"nearbyAirportsCache",[]),m(gt,"lastAirportScanLla",null),m(gt,"lastAirportScanTime",0),m(gt,"sweepAngle",0),m(gt,"lastSweepTime",0),m(gt,"updateInterval",null),m(gt,"sweepInterval",null);let Ze=gt;const Rr=ve.create("RadarModule");class pf{constructor(){m(this,"id","radar");m(this,"name","Multiplayer Radar");m(this,"version","1.0.0");m(this,"description","Cockpit radar display tracking nearby multiplayer aircraft in real-time");m(this,"defaultEnabled",!1);m(this,"_isEnabled",!1)}isEnabled(){return this._isEnabled}async init(e){await Ze.loadSettings(),Rr.info("RadarModule initialized.")}async enable(){this._isEnabled||(this._isEnabled=!0,await Ze.activate(),Rr.info("RadarModule enabled"))}async disable(){this._isEnabled&&(this._isEnabled=!1,Ze.deactivate(),Rr.info("RadarModule disabled"))}getSettingsDefinition(){return{id:"radar",label:"Aircraft Radar",description:"Cockpit instrument radar tracking nearby aircraft"}}}const bf=new pf;class Ys{static calculateFixedContractRevenue(e,n,i){const r=Number.isFinite(i.baseContractFee)?Math.max(0,i.baseContractFee):0,s=Number.isFinite(e)?Math.max(0,e):0,a=Number.isFinite(n.amount)?Math.max(0,n.amount):0;let l=0;n.type==="passenger"?l=Number.isFinite(i.passengerRatePerNm)?Math.max(0,i.passengerRatePerNm):0:l=Number.isFinite(i.cargoRatePerNm)?Math.max(0,i.cargoRatePerNm):0;const o=a*s*l;return{grossRevenue:Math.round(r+o),ratePerUnitNm:l,baseHandlingFee:r}}static calculateSettlement(e,n,i,r,s,a,l,o,d,u,g){const h=(G,te=0)=>Number.isFinite(G)?Math.max(0,G):te,c=h(e),p=h(n),y=h(i),x=h(r),_=h(s),F=h(a),k=Number.isFinite(l)?l:1,b=Number.isFinite(o)?o:0,M=h(d),N=h(u);let W=0,$=0,R=0;if(b>-250?W+=Math.round(c*.1):b<-750?$+=Math.round(c*.35):b<-450&&($+=Math.round(c*.15)),k>3?$+=Math.round(c*.2):k>2.2?$+=Math.round(c*.08):k<=1.5&&(W+=Math.round(c*.05)),F>0&&_>0){const te=(F-_)/F;R=Math.round(c*Math.max(-.1,Math.min(.1,te)))}const I=W+R-$,B=Math.round(M*N),O=h((g==null?void 0:g.landingFee)??0),C=h((g==null?void 0:g.maintenanceFee)??0),K=B+O+C,v=Math.max(0,c+I-K);let L="C";if(c>0){const G=(c+I)/c;$===0&&G>=1.1?L="S":$===0&&G>=1?L="A":$<=c*.15?L="B":$<=c*.3?L="C":L="D"}return{fixedDistanceNm:p,baseHandlingFee:x,ratePerUnitNm:y,grossContractRevenue:c,smoothnessBonus:W,timingBonus:R,landingPenalty:$,totalBonusPenalty:I,burnedFuelGal:Number(M.toFixed(2)),fuelPricePerGal:N,fuelCost:B,landingFee:O,maintenanceFee:C,totalExpenses:K,netIncome:v,rating:L}}}const ln=ve.create("FlightStateMachine"),yt=class yt{constructor(e){m(this,"eventBus");m(this,"state","PARKED");m(this,"airborneTimeMs",0);m(this,"groundContactTimeMs",0);m(this,"tracking",null);m(this,"initialLiftoffCoords",null);m(this,"lastTrackedLla",null);this.eventBus=e}getState(){return this.state}isAirborne(){return this.state==="AIRBORNE_CONFIRMED"||this.state==="IN_FLIGHT"||this.state==="TOUCHDOWN_PENDING"}getTrackingData(){return this.tracking}update(e){const{deltaTime:n,kias:i,altitudeFt:r,verticalSpeedFpm:s,gForce:a,groundContact:l,lla:o}=e,d=n*1e3;if(this.tracking)if(!l&&i>35&&Number.isFinite(o[0])&&Number.isFinite(o[1])){if(this.lastTrackedLla){const u=na(this.lastTrackedLla[0],this.lastTrackedLla[1],o[0],o[1]);Number.isFinite(u)&&u>0&&u<5&&(this.tracking.flownDistanceNm+=u)}this.lastTrackedLla=[o[0],o[1]]}else l&&(this.lastTrackedLla=null);switch(this.tracking&&this.isAirborne()&&(a>this.tracking.maxGForce&&(this.tracking.maxGForce=Number(a.toFixed(2))),this.tracking.lastVerticalSpeedFpm=s),this.state){case"PARKED":!l&&r>80&&i>35?(ln.info("Airborne spawn/reconnect detected in PARKED state. Initializing in-flight tracking."),this.handleConfirmedTakeoff(o),this.transitionTo("IN_FLIGHT")):i>5&&this.transitionTo("TAXI");break;case"TAXI":!l&&r>80&&i>35?(ln.info("Airborne state detected in TAXI state. Initializing in-flight tracking."),this.handleConfirmedTakeoff(o),this.transitionTo("IN_FLIGHT")):i>35&&l?this.transitionTo("TAKEOFF_ROLL"):i<=1&&this.transitionTo("PARKED");break;case"TAKEOFF_ROLL":!l&&i>35?(this.airborneTimeMs=0,this.initialLiftoffCoords=[o[0],o[1],o[2]],this.transitionTo("LIFTOFF_PENDING")):i<20&&this.transitionTo("TAXI");break;case"LIFTOFF_PENDING":if(l){ln.info("Bounce/Aborted takeoff detected. Reverting to TAKEOFF_ROLL (Mission preserved)."),this.airborneTimeMs=0,this.transitionTo("TAKEOFF_ROLL");return}this.airborneTimeMs+=d;const u=this.initialLiftoffCoords?as(this.initialLiftoffCoords[0],this.initialLiftoffCoords[1],o[0],o[1]):0;this.airborneTimeMs>=yt.MIN_TAKEOFF_TIME_MS&&(u>=yt.MIN_TAKEOFF_DISTANCE_NM||r>=yt.MIN_TAKEOFF_ALT_FT)&&(this.handleConfirmedTakeoff(o),this.transitionTo("AIRBORNE_CONFIRMED"));break;case"AIRBORNE_CONFIRMED":this.transitionTo("IN_FLIGHT");break;case"IN_FLIGHT":l&&(this.groundContactTimeMs=0,this.tracking&&(this.tracking.touchdownVsfpm=s),ln.info(`Touchdown detected! Vertical speed: ${s.toFixed(0)} fpm`),this.eventBus.emit("flight:touchdown",{isHardLanding:s<-500,verticalSpeedFpm:s,gForce:a}),this.transitionTo("TOUCHDOWN_PENDING"));break;case"TOUCHDOWN_PENDING":if(!l&&i>35){ln.info("Touch-and-Go detected! Aircraft airborne again. Continuing flight."),this.groundContactTimeMs=0,this.transitionTo("IN_FLIGHT");return}l&&(this.groundContactTimeMs+=d,this.groundContactTimeMs>=yt.MIN_LANDING_GROUND_TIME_MS&&i<=yt.MAX_LANDING_TAXI_SPEED&&(this.handleConfirmedLanding(o),this.transitionTo("LANDING_CONFIRMED")));break;case"LANDING_CONFIRMED":this.tracking=null,this.lastTrackedLla=null,this.transitionTo(i>5?"TAXI":"PARKED");break}}handleConfirmedTakeoff(e){var l,o;const n=Un(e[0],e[1]),i=Date.now(),r=(l=typeof unsafeWindow<"u"?unsafeWindow:globalThis)==null?void 0:l.__efiCareerModule,s=(o=r==null?void 0:r.currentMission)==null?void 0:o.originIcao,a=s&&s!=="ORIG"?s:n.icao;this.tracking={departureIcao:a,departureCoords:[e[0],e[1],e[2]],takeoffTimestamp:i,maxGForce:1,lastVerticalSpeedFpm:0,touchdownVsfpm:0,flownDistanceNm:0},this.lastTrackedLla=Number.isFinite(e[0])&&Number.isFinite(e[1])?[e[0],e[1]]:null,ln.info(`Official Takeoff Confirmed from ${a} (${n.name||a})`),this.eventBus.emit("flight:takeoff",{airportIcao:a,coordinates:[e[0],e[1],e[2]],timestamp:i})}handleConfirmedLanding(e){if(!this.tracking)return;const n=Un(e[0],e[1]),i=Date.now(),r=i-this.tracking.takeoffTimestamp,s=as(this.tracking.departureCoords[0],this.tracking.departureCoords[1],e[0],e[1]),a=Math.max(s,this.tracking.flownDistanceNm);if(r<yt.MIN_TOTAL_FLIGHT_TIME_MS&&a<yt.MIN_TOTAL_FLIGHT_DIST_NM){ln.warn(`Flight too short to record (${(r/1e3).toFixed(0)}s, ${a} NM). Skipping.`);return}ln.info(`Official Landing Confirmed at ${n.icao} (${n.name}). Duration: ${(r/6e4).toFixed(1)}m, Distance: ${a} NM`),this.eventBus.emit("flight:landed",{airportIcao:n.icao,coordinates:[e[0],e[1],e[2]],departureIcao:this.tracking.departureIcao,departureCoords:this.tracking.departureCoords,timestamp:i,flightDurationMs:r,flownDistanceNm:a,maxGForce:this.tracking.maxGForce,touchdownVsfpm:this.tracking.touchdownVsfpm})}transitionTo(e){this.state!==e&&(ln.debug(`FlightState: ${this.state} → ${e}`),this.state=e)}reset(){this.state="PARKED",this.airborneTimeMs=0,this.groundContactTimeMs=0,this.tracking=null,this.initialLiftoffCoords=null,this.lastTrackedLla=null}};m(yt,"MIN_TAKEOFF_TIME_MS",15e3),m(yt,"MIN_TAKEOFF_DISTANCE_NM",.5),m(yt,"MIN_TAKEOFF_ALT_FT",100),m(yt,"MIN_LANDING_GROUND_TIME_MS",5e3),m(yt,"MAX_LANDING_TAXI_SPEED",25),m(yt,"MIN_TOTAL_FLIGHT_TIME_MS",45e3),m(yt,"MIN_TOTAL_FLIGHT_DIST_NM",1);let Zr=yt;const xf=ve.create("MarketEngine");class Nt{static init(e="GeoFSCareerSeed"){let n=0;for(let i=0;i<e.length;i++){const r=e.charCodeAt(i);n=(n<<5)-n+r,n=n&n}this.seed=Math.abs(n)||42,xf.info(`MarketEngine initialized with seed: ${this.seed}`)}static intHash(e){let n=(e^this.seed*2654435761)>>>0;return n=Math.imul(n^n>>>16,73244475),n=Math.imul(n^n>>>13,73244475),n=(n^n>>>16)>>>0,n/4294967296}static getAnchor(e,n,i){const s=e*1e3+n*10+i;return(this.intHash(s)*2-1)*.15}static getDayKey(e){const n=e.getUTCFullYear(),i=e.getUTCMonth(),r=e.getUTCDate();return n*400+i*32+r}static getRatesForTime(e){const n=this.getDayKey(e),i=e.getUTCHours(),r=e.getUTCMinutes(),s=e.getUTCSeconds(),a=(r*60+s)/3600,l=this.getAnchor(n,i,4),o=this.getAnchor(n,(i+1)%25,5),d=l+(o-l)*a,u=this.getAnchor(n,i,0),g=this.getAnchor(n,(i+1)%25,1),h=u+(g-u)*a,c=d*.7+h*.3,p=this.getAnchor(n,i,2),y=this.getAnchor(n,(i+1)%25,3),x=p+(y-p)*a,_=d*.7+x*.3;return{passengerRatePerNm:Number((this.BASE_PAX_RATE*(1+c)).toFixed(4)),cargoRatePerNm:Number((this.BASE_CARGO_RATE*(1+_)).toFixed(6)),fuelRatePerGal:Number((this.BASE_FUEL_RATE*(1+d)).toFixed(2)),baseContractFee:this.BASE_CONTRACT_FEE}}static getCurrentRates(){return this.getRatesForTime(new Date)}static getTodaysTrend(){const e=[],n=new Date,i=new Date(n);i.setUTCHours(0,0,0,0);for(let r=0;r<=24;r++){const s=new Date(i.getTime()+r*36e5);e.push({hour:r,rates:this.getRatesForTime(s)})}return e}}m(Nt,"seed",42),m(Nt,"BASE_PAX_RATE",.45),m(Nt,"BASE_CARGO_RATE",.005),m(Nt,"BASE_FUEL_RATE",5.8),m(Nt,"BASE_CONTRACT_FEE",250);const xi={1:{name:"Piper J-3 Cub",category:"Bush / GA",silhouette:"ga",maxPassengers:1,maxCargoKg:45,cruiseSpeedKts:65,maxRangeNm:190,serviceCeilingFt:11500,requiredRankTier:0},2:{name:"Cessna 172 Skyhawk",category:"Bush / GA",silhouette:"ga",maxPassengers:3,maxCargoKg:120,cruiseSpeedKts:122,maxRangeNm:640,serviceCeilingFt:14e3,requiredRankTier:0},3:{name:"Dassault Mirage 2000",category:"VIP",silhouette:"business",maxPassengers:1,maxCargoKg:100,cruiseSpeedKts:550,maxRangeNm:1800,serviceCeilingFt:5e4,requiredRankTier:3},7:{name:"Supermarine Spitfire Mk IX",category:"Bush / GA",silhouette:"ga",maxPassengers:1,maxCargoKg:60,cruiseSpeedKts:280,maxRangeNm:650,serviceCeilingFt:35e3,requiredRankTier:1},8:{name:"Alphajet",category:"VIP",silhouette:"business",maxPassengers:1,maxCargoKg:80,cruiseSpeedKts:450,maxRangeNm:1500,serviceCeilingFt:48e3,requiredRankTier:1},9:{name:"Major Tom (Hot Air Balloon)",category:"Bush / GA",silhouette:"ga",maxPassengers:2,maxCargoKg:60,cruiseSpeedKts:20,maxRangeNm:35,serviceCeilingFt:1e4,requiredRankTier:0},11:{name:"SZD-48-3 Jantar (Glider)",category:"Bush / GA",silhouette:"ga",maxPassengers:1,maxCargoKg:20,cruiseSpeedKts:70,maxRangeNm:150,serviceCeilingFt:15e3,requiredRankTier:0},15:{name:"North American P-51D Mustang",category:"Bush / GA",silhouette:"ga",maxPassengers:1,maxCargoKg:90,cruiseSpeedKts:315,maxRangeNm:1400,serviceCeilingFt:41900,requiredRankTier:1},18:{name:"General Dynamics F-16 Fighting Falcon",category:"VIP",silhouette:"business",maxPassengers:1,maxCargoKg:150,cruiseSpeedKts:575,maxRangeNm:2280,serviceCeilingFt:5e4,requiredRankTier:3},20:{name:"Aérospatiale/BAC Concorde",category:"Airliner",silhouette:"airliner",maxPassengers:100,maxCargoKg:8500,cruiseSpeedKts:1150,maxRangeNm:3900,serviceCeilingFt:6e4,requiredRankTier:3},27:{name:"Sukhoi Su-35 Flanker-E",category:"VIP",silhouette:"business",maxPassengers:1,maxCargoKg:180,cruiseSpeedKts:600,maxRangeNm:2500,serviceCeilingFt:55e3,requiredRankTier:3},29:{name:"Boeing F/A-18F Super Hornet",category:"VIP",silhouette:"business",maxPassengers:1,maxCargoKg:150,cruiseSpeedKts:560,maxRangeNm:1800,serviceCeilingFt:5e4,requiredRankTier:3},12:{name:"Pitts Special S-1",category:"Bush / GA",silhouette:"ga",maxPassengers:0,maxCargoKg:30,cruiseSpeedKts:150,maxRangeNm:300,serviceCeilingFt:15e3,requiredRankTier:0},13:{name:"Extra 300S",category:"Bush / GA",silhouette:"ga",maxPassengers:1,maxCargoKg:40,cruiseSpeedKts:175,maxRangeNm:420,serviceCeilingFt:16e3,requiredRankTier:0},14:{name:"Douglas DC-3",category:"Regional",silhouette:"turboprop",maxPassengers:28,maxCargoKg:2700,cruiseSpeedKts:180,maxRangeNm:1300,serviceCeilingFt:23200,requiredRankTier:1},16:{name:"Beechcraft Baron 58",category:"Bush / GA",silhouette:"ga",maxPassengers:5,maxCargoKg:450,cruiseSpeedKts:202,maxRangeNm:1050,serviceCeilingFt:20688,requiredRankTier:1},21:{name:"de Havilland Canada DHC-2 Beaver",category:"Bush / GA",silhouette:"ga",maxPassengers:6,maxCargoKg:950,cruiseSpeedKts:125,maxRangeNm:455,serviceCeilingFt:18e3,requiredRankTier:0},26:{name:"de Havilland Canada DHC-6 Twin Otter",category:"Regional",silhouette:"turboprop",maxPassengers:19,maxCargoKg:1850,cruiseSpeedKts:160,maxRangeNm:775,serviceCeilingFt:25e3,requiredRankTier:1},28:{name:"Lockheed L-1049 Super Constellation",category:"Airliner",silhouette:"airliner",maxPassengers:85,maxCargoKg:6500,cruiseSpeedKts:280,maxRangeNm:2800,serviceCeilingFt:24e3,requiredRankTier:2},40:{name:"Robin DR400",category:"Bush / GA",silhouette:"ga",maxPassengers:3,maxCargoKg:110,cruiseSpeedKts:135,maxRangeNm:580,serviceCeilingFt:14e3,requiredRankTier:0},51:{name:"Hughes 500D",category:"Bush / GA",silhouette:"ga",maxPassengers:4,maxCargoKg:450,cruiseSpeedKts:135,maxRangeNm:335,serviceCeilingFt:16e3,requiredRankTier:1},52:{name:"Bell 206 JetRanger",category:"Bush / GA",silhouette:"ga",maxPassengers:4,maxCargoKg:500,cruiseSpeedKts:115,maxRangeNm:374,serviceCeilingFt:13500,requiredRankTier:1},102:{name:"Robinson R22",category:"Bush / GA",silhouette:"ga",maxPassengers:1,maxCargoKg:50,cruiseSpeedKts:96,maxRangeNm:200,serviceCeilingFt:14e3,requiredRankTier:0},6:{name:"Embraer EMB 120 Brasilia",category:"Regional",silhouette:"turboprop",maxPassengers:30,maxCargoKg:3300,cruiseSpeedKts:298,maxRangeNm:945,serviceCeilingFt:3e4,requiredRankTier:1},2003:{name:"Embraer E-Jet E190",category:"Regional",silhouette:"regional",maxPassengers:106,maxCargoKg:13e3,cruiseSpeedKts:440,maxRangeNm:2400,serviceCeilingFt:41e3,requiredRankTier:2},2769:{name:"Bombardier CRJ-700",category:"Regional",silhouette:"regional",maxPassengers:70,maxCargoKg:8500,cruiseSpeedKts:445,maxRangeNm:1500,serviceCeilingFt:41e3,requiredRankTier:2},2864:{name:"Beechcraft Super King Air B200",category:"VIP",silhouette:"turboprop",maxPassengers:9,maxCargoKg:1100,cruiseSpeedKts:280,maxRangeNm:1580,serviceCeilingFt:35e3,requiredRankTier:1},3054:{name:"Embraer Phenom 100",category:"VIP",silhouette:"business",maxPassengers:5,maxCargoKg:600,cruiseSpeedKts:390,maxRangeNm:1178,serviceCeilingFt:41e3,requiredRankTier:1},3140:{name:"Cessna Citation X",category:"VIP",silhouette:"business",maxPassengers:8,maxCargoKg:850,cruiseSpeedKts:525,maxRangeNm:3460,serviceCeilingFt:51e3,requiredRankTier:2},3460:{name:"ATR 72-600",category:"Regional",silhouette:"turboprop",maxPassengers:72,maxCargoKg:7500,cruiseSpeedKts:275,maxRangeNm:825,serviceCeilingFt:25e3,requiredRankTier:1},4:{name:"Boeing 737-800",category:"Airliner",silhouette:"airliner",maxPassengers:189,maxCargoKg:18200,cruiseSpeedKts:450,maxRangeNm:3115,serviceCeilingFt:41e3,requiredRankTier:2},5:{name:"Embraer Phenom 100",category:"VIP",silhouette:"business",maxPassengers:5,maxCargoKg:600,cruiseSpeedKts:390,maxRangeNm:1178,serviceCeilingFt:41e3,requiredRankTier:1},24:{name:"Boeing 777-200ER",category:"Airliner",silhouette:"airliner",maxPassengers:396,maxCargoKg:44e3,cruiseSpeedKts:490,maxRangeNm:7370,serviceCeilingFt:43100,requiredRankTier:3},252:{name:"Airbus A380-800",category:"Airliner",silhouette:"heavy",maxPassengers:555,maxCargoKg:65e3,cruiseSpeedKts:490,maxRangeNm:8e3,serviceCeilingFt:43e3,requiredRankTier:3},238:{name:"Airbus A320neo",category:"Airliner",silhouette:"airliner",maxPassengers:180,maxCargoKg:16600,cruiseSpeedKts:450,maxRangeNm:3500,serviceCeilingFt:39800,requiredRankTier:2},242:{name:"Boeing 787-9 Dreamliner",category:"Airliner",silhouette:"airliner",maxPassengers:290,maxCargoKg:35e3,cruiseSpeedKts:488,maxRangeNm:7635,serviceCeilingFt:43e3,requiredRankTier:3},1001:{name:"Boeing 777-200LR",category:"Airliner",silhouette:"airliner",maxPassengers:317,maxCargoKg:38e3,cruiseSpeedKts:490,maxRangeNm:8555,serviceCeilingFt:43100,requiredRankTier:3},1003:{name:"Boeing 747-400",category:"Airliner",silhouette:"heavy",maxPassengers:416,maxCargoKg:58e3,cruiseSpeedKts:493,maxRangeNm:7260,serviceCeilingFt:45100,requiredRankTier:3},1007:{name:"Antonov An-225 Mriya",category:"Cargo",silhouette:"heavy",maxPassengers:0,maxCargoKg:25e4,cruiseSpeedKts:430,maxRangeNm:8300,serviceCeilingFt:36e3,requiredRankTier:3},1025:{name:"Concorde",category:"VIP",silhouette:"airliner",maxPassengers:100,maxCargoKg:9500,cruiseSpeedKts:1150,maxRangeNm:3900,serviceCeilingFt:6e4,requiredRankTier:3},2843:{name:"Airbus A350-900",category:"Airliner",silhouette:"airliner",maxPassengers:325,maxCargoKg:42e3,cruiseSpeedKts:488,maxRangeNm:8100,serviceCeilingFt:43100,requiredRankTier:3},4140:{name:"Boeing 747-8F Freighter",category:"Cargo",silhouette:"heavy",maxPassengers:0,maxCargoKg:137700,cruiseSpeedKts:490,maxRangeNm:4390,serviceCeilingFt:43e3,requiredRankTier:3},4949:{name:"Boeing C-17 Globemaster III",category:"Cargo",silhouette:"heavy",maxPassengers:102,maxCargoKg:77500,cruiseSpeedKts:450,maxRangeNm:2420,serviceCeilingFt:45e3,requiredRankTier:3},1024:{name:"McDonnell Douglas F-15 Eagle",category:"VIP",silhouette:"business",maxPassengers:1,maxCargoKg:180,cruiseSpeedKts:570,maxRangeNm:2600,serviceCeilingFt:6e4,requiredRankTier:3},2310:{name:"Grumman F-14 Tomcat",category:"VIP",silhouette:"business",maxPassengers:1,maxCargoKg:150,cruiseSpeedKts:550,maxRangeNm:1600,serviceCeilingFt:5e4,requiredRankTier:3},2364:{name:"Eurofighter Typhoon",category:"VIP",silhouette:"business",maxPassengers:1,maxCargoKg:120,cruiseSpeedKts:580,maxRangeNm:2e3,serviceCeilingFt:55e3,requiredRankTier:3},2556:{name:"Fairchild Republic A-10 Thunderbolt II",category:"VIP",silhouette:"business",maxPassengers:1,maxCargoKg:200,cruiseSpeedKts:300,maxRangeNm:2200,serviceCeilingFt:45e3,requiredRankTier:2},2581:{name:"Lockheed Martin F-22 Raptor",category:"VIP",silhouette:"business",maxPassengers:1,maxCargoKg:150,cruiseSpeedKts:620,maxRangeNm:1800,serviceCeilingFt:65e3,requiredRankTier:3},2788:{name:"Antonov An-225 Mriya",category:"Cargo",silhouette:"heavy",maxPassengers:0,maxCargoKg:25e4,cruiseSpeedKts:430,maxRangeNm:8300,serviceCeilingFt:36e3,requiredRankTier:3},2808:{name:"Mitsubishi A6M Zero",category:"Bush / GA",silhouette:"ga",maxPassengers:1,maxCargoKg:50,cruiseSpeedKts:200,maxRangeNm:1600,serviceCeilingFt:33e3,requiredRankTier:1},2857:{name:"Mikoyan MiG-29 Fulcrum",category:"VIP",silhouette:"business",maxPassengers:1,maxCargoKg:120,cruiseSpeedKts:550,maxRangeNm:1150,serviceCeilingFt:55e3,requiredRankTier:3},2948:{name:"Lockheed Martin F-35 Lightning II",category:"VIP",silhouette:"business",maxPassengers:1,maxCargoKg:140,cruiseSpeedKts:550,maxRangeNm:1500,serviceCeilingFt:5e4,requiredRankTier:3},2988:{name:"Sukhoi Su-27 Flanker",category:"VIP",silhouette:"business",maxPassengers:1,maxCargoKg:160,cruiseSpeedKts:580,maxRangeNm:2150,serviceCeilingFt:62e3,requiredRankTier:3},3591:{name:"Lockheed SR-71 Blackbird",category:"VIP",silhouette:"business",maxPassengers:1,maxCargoKg:100,cruiseSpeedKts:1800,maxRangeNm:2900,serviceCeilingFt:85e3,requiredRankTier:3},3617:{name:"Saab JAS 39 Gripen",category:"VIP",silhouette:"business",maxPassengers:1,maxCargoKg:120,cruiseSpeedKts:560,maxRangeNm:1700,serviceCeilingFt:5e4,requiredRankTier:3},4251:{name:"Messerschmitt Bf 109",category:"Bush / GA",silhouette:"ga",maxPassengers:1,maxCargoKg:50,cruiseSpeedKts:280,maxRangeNm:450,serviceCeilingFt:39e3,requiredRankTier:1},5229:{name:"McDonnell Douglas F-4 Phantom II",category:"VIP",silhouette:"business",maxPassengers:1,maxCargoKg:180,cruiseSpeedKts:540,maxRangeNm:1450,serviceCeilingFt:6e4,requiredRankTier:3},5347:{name:"Northrop T-38 Talon",category:"VIP",silhouette:"business",maxPassengers:1,maxCargoKg:80,cruiseSpeedKts:480,maxRangeNm:950,serviceCeilingFt:5e4,requiredRankTier:2},5405:{name:"Dassault Rafale",category:"VIP",silhouette:"business",maxPassengers:1,maxCargoKg:140,cruiseSpeedKts:575,maxRangeNm:2e3,serviceCeilingFt:52e3,requiredRankTier:3},5431:{name:"Sukhoi Su-57 Felon",category:"VIP",silhouette:"business",maxPassengers:1,maxCargoKg:160,cruiseSpeedKts:600,maxRangeNm:2100,serviceCeilingFt:65e3,requiredRankTier:3}},Er={singleEngine:{name:"Single Engine Piston",category:"Bush / GA",silhouette:"ga",maxPassengers:3,maxCargoKg:120,cruiseSpeedKts:120,maxRangeNm:600,serviceCeilingFt:14e3,requiredRankTier:0},twinPistonEngine:{name:"Twin Piston Aircraft",category:"Bush / GA",silhouette:"ga",maxPassengers:5,maxCargoKg:450,cruiseSpeedKts:190,maxRangeNm:1e3,serviceCeilingFt:2e4,requiredRankTier:1},twinTurboprop:{name:"Twin Turboprop Regional",category:"Regional",silhouette:"turboprop",maxPassengers:19,maxCargoKg:2e3,cruiseSpeedKts:260,maxRangeNm:1200,serviceCeilingFt:25e3,requiredRankTier:1},twinjetNarrowBody:{name:"Narrow-body Jet Airliner",category:"Airliner",silhouette:"airliner",maxPassengers:160,maxCargoKg:16e3,cruiseSpeedKts:450,maxRangeNm:3e3,serviceCeilingFt:39e3,requiredRankTier:2},twinjetWideBody:{name:"Wide-body Jet Airliner",category:"Airliner",silhouette:"airliner",maxPassengers:350,maxCargoKg:4e4,cruiseSpeedKts:490,maxRangeNm:7e3,serviceCeilingFt:43e3,requiredRankTier:3},quadjet:{name:"Heavy Quadjet Airliner",category:"Airliner",silhouette:"heavy",maxPassengers:450,maxCargoKg:55e3,cruiseSpeedKts:490,maxRangeNm:7500,serviceCeilingFt:43e3,requiredRankTier:3},privateJet:{name:"Business Jet",category:"VIP",silhouette:"business",maxPassengers:8,maxCargoKg:800,cruiseSpeedKts:440,maxRangeNm:2200,serviceCeilingFt:43e3,requiredRankTier:2},fighterJet:{name:"Fighter Jet",category:"VIP",silhouette:"business",maxPassengers:1,maxCargoKg:100,cruiseSpeedKts:550,maxRangeNm:1200,serviceCeilingFt:5e4,requiredRankTier:2},fighter:{name:"Historical Warbird",category:"Bush / GA",silhouette:"ga",maxPassengers:1,maxCargoKg:60,cruiseSpeedKts:260,maxRangeNm:650,serviceCeilingFt:25e3,requiredRankTier:1},glider:{name:"Glider / Sailplane",category:"Bush / GA",silhouette:"ga",maxPassengers:1,maxCargoKg:20,cruiseSpeedKts:65,maxRangeNm:120,serviceCeilingFt:15e3,requiredRankTier:0},heavy:{name:"Heavy Transport / Cargo",category:"Cargo",silhouette:"heavy",maxPassengers:0,maxCargoKg:1e5,cruiseSpeedKts:450,maxRangeNm:4500,serviceCeilingFt:4e4,requiredRankTier:3},heavyCargo:{name:"Heavy Cargo Transport",category:"Cargo",silhouette:"heavy",maxPassengers:0,maxCargoKg:12e4,cruiseSpeedKts:460,maxRangeNm:5e3,serviceCeilingFt:43e3,requiredRankTier:3},helicopter:{name:"Helicopter",category:"Bush / GA",silhouette:"ga",maxPassengers:4,maxCargoKg:450,cruiseSpeedKts:120,maxRangeNm:350,serviceCeilingFt:15e3,requiredRankTier:1},turbopropCommuter:{name:"Turboprop Commuter",category:"Regional",silhouette:"turboprop",maxPassengers:48,maxCargoKg:4500,cruiseSpeedKts:280,maxRangeNm:1e3,serviceCeilingFt:25e3,requiredRankTier:1},regionalJet:{name:"Regional Jet",category:"Regional",silhouette:"regional",maxPassengers:85,maxCargoKg:9500,cruiseSpeedKts:440,maxRangeNm:1800,serviceCeilingFt:41e3,requiredRankTier:2},businessJet:{name:"Business Jet",category:"VIP",silhouette:"business",maxPassengers:8,maxCargoKg:850,cruiseSpeedKts:460,maxRangeNm:2500,serviceCeilingFt:45e3,requiredRankTier:2},wideBody4Engine:{name:"Wide-body 4-Engine Heavy",category:"Airliner",silhouette:"heavy",maxPassengers:450,maxCargoKg:6e4,cruiseSpeedKts:490,maxRangeNm:7500,serviceCeilingFt:43e3,requiredRankTier:3},narrowBody4Engine:{name:"Narrow-body 4-Engine",category:"Airliner",silhouette:"airliner",maxPassengers:140,maxCargoKg:14e3,cruiseSpeedKts:420,maxRangeNm:3500,serviceCeilingFt:38e3,requiredRankTier:2},trijet:{name:"Trijet Airliner",category:"Airliner",silhouette:"airliner",maxPassengers:280,maxCargoKg:35e3,cruiseSpeedKts:480,maxRangeNm:5500,serviceCeilingFt:42e3,requiredRankTier:3},twinjetNarrowBody2:{name:"Narrow-body Jet Airliner",category:"Airliner",silhouette:"airliner",maxPassengers:160,maxCargoKg:16e3,cruiseSpeedKts:450,maxRangeNm:3e3,serviceCeilingFt:39e3,requiredRankTier:2},rearMountedTwinJet:{name:"Rear-mounted Twinjet",category:"Regional",silhouette:"regional",maxPassengers:100,maxCargoKg:11e3,cruiseSpeedKts:440,maxRangeNm:2200,serviceCeilingFt:41e3,requiredRankTier:2},default:{name:"Standard Aircraft",category:"Bush / GA",silhouette:"ga",maxPassengers:3,maxCargoKg:150,cruiseSpeedKts:130,maxRangeNm:600,serviceCeilingFt:14e3,requiredRankTier:0}};function yf(t,e){var s,a,l,o,d,u,g,h;const n=String(t);for(const[c,p]of Object.entries(On))if(Array.isArray(p)&&p.includes(n))return c;const i=(s=typeof unsafeWindow<"u"?unsafeWindow:globalThis)==null?void 0:s.geofs,r=e||((l=(a=i==null?void 0:i.aircraftList)==null?void 0:a[n])==null?void 0:l.name)||(String((d=(o=i==null?void 0:i.aircraft)==null?void 0:o.instance)==null?void 0:d.id)===n?(h=(g=(u=i==null?void 0:i.aircraft)==null?void 0:u.instance)==null?void 0:g.definition)==null?void 0:h.name:"");if(r){const c=r.toLowerCase();if(c.includes("fighter")||c.includes("f-1")||c.includes("f-2")||c.includes("f-3")||c.includes("f/a-18")||c.includes("f-14")||c.includes("f-15")||c.includes("f-16")||c.includes("f-22")||c.includes("f-35")||c.includes("f-4")||c.includes("f-5")||c.includes("mirage")||c.includes("rafale")||c.includes("typhoon")||c.includes("eurofighter")||c.includes("gripen")||c.includes("mig-")||c.includes("su-")||c.includes("sukhoi")||c.includes("harrier")||c.includes("tornado")||c.includes("a-10"))return"fighterJet";if(c.includes("phenom")||c.includes("citation")||c.includes("learjet")||c.includes("gulfstream")||c.includes("challenger")||c.includes("global express")||c.includes("falcon")||c.includes("hawker")||c.includes("hondajet")||c.includes("pc-24")||c.includes("business")||c.includes("bizjet"))return"businessJet";if(c.includes("an-124")||c.includes("an-225")||c.includes("mriya")||c.includes("beluga")||c.includes("c-5")||c.includes("c-17")||c.includes("cargo")&&(c.includes("747")||c.includes("777")))return"heavyCargo";if(c.includes("747")||c.includes("380"))return"wideBody4Engine";if(c.includes("777")||c.includes("787")||c.includes("350")||c.includes("330")||c.includes("340")||c.includes("dc-10")||c.includes("md-11"))return"twinjetWideBody";if(c.includes("737")||c.includes("320")||c.includes("321")||c.includes("319")||c.includes("757")||c.includes("727")||c.includes("717")||c.includes("md-8")||c.includes("c919")||c.includes("airliner"))return"twinjetNarrowBody";if(c.includes("crj")||c.includes("erj")||c.includes("e-jet")||c.includes("e170")||c.includes("e175")||c.includes("e190")||c.includes("e195")||c.includes("a220")||c.includes("superjet")||c.includes("regional"))return"regionalJet";if(c.includes("atr")||c.includes("dash 8")||c.includes("q400")||c.includes("king air")||c.includes("saab")||c.includes("twin otter")||c.includes("commuter")||c.includes("turboprop"))return"turbopropCommuter";if(c.includes("bell")||c.includes("robinson")||c.includes("r22")||c.includes("r44")||c.includes("helicopter")||c.includes("copter"))return"helicopter";if(c.includes("cessna")||c.includes("cub")||c.includes("piper")||c.includes("bonanza")||c.includes("baron")||c.includes("cirrus")||c.includes("extra")||c.includes("prop"))return"singleEngine"}return null}function $n(t,e,n=2e3){var a,l,o,d,u,g,h,c,p;const i=(a=typeof unsafeWindow<"u"?unsafeWindow:globalThis)==null?void 0:a.geofs,r=(o=(l=i==null?void 0:i.aircraft)==null?void 0:l.instance)==null?void 0:o.definition,s=(u=(d=i==null?void 0:i.aircraft)==null?void 0:d.instance)==null?void 0:u.id;if(t!=null){const y=String(t),x=(h=(g=i==null?void 0:i.aircraftList)==null?void 0:g[y])==null?void 0:h.name;if(xi[y])return{...xi[y],id:y,name:x||xi[y].name};const _=yf(y,x);if(_&&Er[_])return{...Er[_],id:y,name:x||Er[_].name}}if(r&&(t===void 0||String(t)===String(s))){const y=Number(r.mass)||n,x=Number((c=r.Vspeeds)==null?void 0:c.VNO)||Math.round(Number(((p=r.Vspeeds)==null?void 0:p.VNE)||0)*.8)||0,_=Array.isArray(r.engines)&&r.engines.some(b=>b.afterBurnerThrust||b.thrust&&b.thrust>25e3),F=String(r.name||"").toLowerCase();if(F.includes("fighter")||F.includes("f-")||F.includes("su-")||F.includes("mig-")||_&&y<35e3&&x>350){const b=Math.max(480,Math.round(x||560));return{id:String(s||"custom"),name:r.name||"Fighter Jet",category:"VIP",silhouette:"business",maxPassengers:1,maxCargoKg:150,cruiseSpeedKts:b,maxRangeNm:2200,serviceCeilingFt:5e4,requiredRankTier:3}}return y>15e4?{id:String(s||"custom"),name:r.name||"Heavy Transport",category:"Cargo",silhouette:"heavy",maxPassengers:0,maxCargoKg:Math.round(y*.45),cruiseSpeedKts:Math.max(420,x||480),maxRangeNm:6500,serviceCeilingFt:43e3,requiredRankTier:3}:y>6e4?{id:String(s||"custom"),name:r.name||"Wide-body Airliner",category:"Airliner",silhouette:"airliner",maxPassengers:Math.min(450,Math.round(y/250)),maxCargoKg:Math.round(y*.25),cruiseSpeedKts:Math.max(430,x||470),maxRangeNm:5500,serviceCeilingFt:41e3,requiredRankTier:2}:y>2e4?{id:String(s||"custom"),name:r.name||"Narrow-body Airliner",category:"Airliner",silhouette:"airliner",maxPassengers:Math.min(189,Math.round(y/220)),maxCargoKg:Math.round(y*.2),cruiseSpeedKts:Math.max(400,x||440),maxRangeNm:3200,serviceCeilingFt:39e3,requiredRankTier:2}:y>5e3?{id:String(s||"custom"),name:r.name||"Regional Aircraft",category:"Regional",silhouette:"regional",maxPassengers:Math.min(70,Math.round(y/200)),maxCargoKg:Math.round(y*.18),cruiseSpeedKts:Math.max(250,x||320),maxRangeNm:1600,serviceCeilingFt:32e3,requiredRankTier:1}:{id:String(s||"custom"),name:r.name||"General Aviation",category:"Bush / GA",silhouette:"ga",maxPassengers:Math.max(1,Math.min(5,Math.round(y/400))),maxCargoKg:Math.round(y*.12),cruiseSpeedKts:Math.max(90,x||125),maxRangeNm:650,serviceCeilingFt:15e3,requiredRankTier:0}}return n>15e4?{name:"Super Heavy Transport",category:"Cargo",silhouette:"heavy",maxPassengers:0,maxCargoKg:Math.round(n*.45),cruiseSpeedKts:480,maxRangeNm:6500,serviceCeilingFt:41e3,requiredRankTier:3}:n>6e4?{name:"Wide-body Transport",category:"Airliner",silhouette:"airliner",maxPassengers:Math.min(450,Math.round(n/250)),maxCargoKg:Math.round(n*.25),cruiseSpeedKts:470,maxRangeNm:5500,serviceCeilingFt:41e3,requiredRankTier:2}:n>2e4?{name:"Narrow-body Transport",category:"Airliner",silhouette:"airliner",maxPassengers:Math.min(189,Math.round(n/220)),maxCargoKg:Math.round(n*.2),cruiseSpeedKts:440,maxRangeNm:3e3,serviceCeilingFt:39e3,requiredRankTier:2}:n>5e3?{name:"Regional Transport",category:"Regional",silhouette:"regional",maxPassengers:Math.min(50,Math.round(n/200)),maxCargoKg:Math.round(n*.18),cruiseSpeedKts:320,maxRangeNm:1500,serviceCeilingFt:3e4,requiredRankTier:1}:{name:"General Aviation Transport",category:"Bush / GA",silhouette:"ga",maxPassengers:3,maxCargoKg:120,cruiseSpeedKts:120,maxRangeNm:600,serviceCeilingFt:14e3,requiredRankTier:0}}const vf=ve.create("TransportEngine");function wf(t){return function(){let e=t+=1831565813;return e=Math.imul(e^e>>>15,e|1),e^=e+Math.imul(e^e>>>7,e|61),((e^e>>>14)>>>0)/4294967296}}class Sn{static getCurrentTimeSlot(){const e=Date.now();return Math.floor(e/18e5)}static getDynamicAircraftForCategory(e,n){const i=Object.entries(xi).filter(([,o])=>o.category===e).map(([o,d])=>({aircraftId:o,model:d.name,silhouette:d.silhouette})),r=Object.entries(xi).filter(([,o])=>o.category==="Regional").map(([o,d])=>({aircraftId:o,model:d.name,silhouette:d.silhouette})),s=i.length>0?i:r,a=Number(n()),l=Number.isFinite(a)?Math.max(0,Math.min(.999999999,a)):0;return s[Math.floor(l*s.length)]}static generate30MinDeterministicOperations(e,n,i=2500,r,s){var k,b;const a=this.getCurrentTimeSlot(),l=unsafeWindow.geofs,o=e!==void 0&&n!==void 0?[e,n]:((b=(k=l==null?void 0:l.aircraft)==null?void 0:k.instance)==null?void 0:b.llaLocation)||[41.2753,28.7519],d=Un(o[0],o[1]),u=s!==void 0?s:a*1000003,g=Math.abs((u^Math.round(d.lat*1e3)*73856093^Math.round(d.lon*1e3)*19349663^Math.round(i)*83492791)>>>0),h=wf(g),c=zi(),p=Nt.getCurrentRates(),y=["Airliner","Regional","Bush / GA","Cargo","VIP","Airliner","Cargo","Regional","Bush / GA","VIP","Airliner","Regional"],x=[],_=new Map,F=c.filter(M=>M.icao!==d.icao&&ht(d.lat,d.lon,M.lat,M.lon)>2);for(let M=0;M<y.length;M++){const N=y[M],W=this.getDynamicAircraftForCategory(N,h),$=$n(W.aircraftId,void 0,i),R=$.cruiseSpeedKts,I=$.maxRangeNm,B=Number.isFinite($.maxPassengers)?Math.max(0,Math.floor($.maxPassengers)):0,O=Number.isFinite($.maxCargoKg)?Math.max(0,Math.floor($.maxCargoKg)):0;if(B===0&&O===0)continue;const C=Math.max(15,Math.round(I*.05)),K=Math.max(C+20,Math.min(Math.round(I*.75),4500)),v=F.filter(Ce=>ht(d.lat,d.lon,Ce.lat,Ce.lon)<=K),L=v.filter(Ce=>{const ce=ht(d.lat,d.lon,Ce.lat,Ce.lon),Re=_.get(Ce.icao)||0;return ce>=C&&Re<2}),G=L.filter(Ce=>(_.get(Ce.icao)||0)===0),te=G.length>0&&h()>.2?G:L.length>0?L:v;if(te.length===0)continue;const E=Math.min(te.length-1,Math.floor(h()*te.length)),ee=te[E];_.set(ee.icao,(_.get(ee.icao)||0)+1);const P=ht(d.lat,d.lon,ee.lat,ee.lon),j=zn(d.lat,d.lon,ee.lat,ee.lon),J=$i(j),ne=O===0?!0:B===0?!1:N==="Airliner"||N==="VIP"||N==="Regional"&&M%2===0||N==="Bush / GA"&&M%2===0;let se;if(ne){const Ce=B;se={type:"passenger",amount:Math.max(1,Math.min(Ce,Math.round(Ce*(.35+h()*.65)))),maxCapacity:Ce}}else{const Ce=O;se={type:"cargo",amount:Math.max(1,Math.min(Ce,Math.round(Ce*(.35+h()*.65)))),maxCapacity:Ce}}const Te=Ys.calculateFixedContractRevenue(P,se,p),U=Math.round(P/R*36e5),xe=Math.round(U*2.2+3e5),je=Math.min(100,Math.max(20,Math.round(P/Math.max(50,I)*100*1.25)));x.push({id:`dyn_${a}_${d.icao}_${ee.icao}_${M}`,category:N,aircraftId:W.aircraftId,aircraftModel:W.model,silhouette:$.silhouette||W.silhouette,originIcao:d.icao,originAirport:d,destinationIcao:ee.icao,destinationAirport:ee,fixedDistanceNm:P,initialBearingDeg:j,initialBearingFormatted:J,payload:se,grossRevenue:Te.grossRevenue,ratePerUnitNm:Te.ratePerUnitNm,baseHandlingFee:Te.baseHandlingFee,expectedDurationMs:U,timeLimitMs:xe,fuelRequiredPercent:je,recommendedAircraft:W.model,isAccepted:!1,timeSlotIndex:a,cumulativeFlownNm:0,elapsedFlightMs:0})}return vf.info(`Generated ${x.length} dynamic missions originating from real GeoFS runway ${d.icao}`),x}static getPayloadDescription(e){return e.type==="passenger"?`${e.amount} Passengers (${e.amount*80} kg)`:`${e.amount.toLocaleString()} kg Air Cargo (${(e.amount*2.20462).toFixed(0)} lbs)`}static getAircraftPreset(e,n){return $n(e,void 0,n)}}const En=ve.create("SafeFlightLauncher");class ia{static async launchFlight(e){var i,r,s,a,l,o,d,u,g,h;const n=unsafeWindow.geofs;if(!n){const c=new Error("GeoFS engine is not available");return(i=e.onError)==null||i.call(e,c),X.errorNow(c.message),!1}if(this.launchInProgress){const c=new Error("Another flight is already being prepared. Please wait for it to finish.");return Mt(n,!1),X.errorNow(c.message),!1}this.launchInProgress=!0;try{const c=Number(e.aircraftId);if(!Number.isFinite(c)||c<=0)throw new Error(`Invalid aircraft ID "${e.aircraftId}".`);const p=(r=n.aircraft)==null?void 0:r.instance,y=Number(p==null?void 0:p.id);En.info(`Launching flight: targetAcId=${c}, currentId=${y}, airport=${e.originAirport.icao}`),Mt(n,!1);let x;if(y!==c){if(X.infoNow("Loading aircraft model..."),typeof n.setAircraft=="function")x=n.setAircraft(c);else if(typeof((s=n.aircraft)==null?void 0:s.loadAircraft)=="function")x=n.aircraft.loadAircraft(c);else if(typeof(p==null?void 0:p.change)=="function")x=p.change(c);else throw new Error("This GeoFS build does not expose a supported aircraft loader.");if(x===!1)throw new Error(`GeoFS rejected aircraft ${c}.`)}if(!await this.waitForAircraftReady(c,15e3,x))throw new Error(`Aircraft ${c} did not finish loading in time.`);ke.refuel(e.fuelPercent);const F=e.originAirport;let k=F.heading!==void 0?F.heading:270,b=Number(F.elevationFt||0)/3.28084,M=[F.lat,F.lon,b+1.2];if(typeof((a=n.runways)==null?void 0:a.getNearestRunway)=="function")try{const R=n.runways.getNearestRunway([F.lat,F.lon,0]);if(R){const I=R.threshold||R.location;if(I&&Array.isArray(I)&&I.length>=2){const B=Number(R.elevation||(I.length>2?I[2]:0)||0);M=[Number(I[0]),Number(I[1]),B+1.2]}typeof R.heading=="number"&&(k=R.heading)}}catch{}await new Promise(R=>setTimeout(R,200));const N=(l=n.aircraft)==null?void 0:l.instance;if(!N)throw new Error("GeoFS has no active aircraft after the load step.");if(Number(N.id)!==c)throw new Error(`GeoFS loaded aircraft ${N.id}, expected ${c}.`);const W=[k,0,0];if(typeof N.place=="function")await Promise.resolve(N.place(M,W));else if(typeof n.flyTo=="function")await Promise.resolve(n.flyTo([M[0],M[1],M[2],k]));else throw new Error("This GeoFS build does not expose a supported aircraft positioning method.");if(n.camera)try{typeof n.camera.setTarget=="function"&&n.camera.setTarget(N),typeof n.camera.setCurrentView=="function"&&n.camera.setCurrentView(0),typeof n.camera.reset=="function"&&n.camera.reset(),typeof n.camera.update=="function"&&n.camera.update(0)}catch(R){En.warn("Camera reset warning:",R)}if((u=(d=(o=n.api)==null?void 0:o.viewer)==null?void 0:d.scene)!=null&&u.requestRender)try{n.api.viewer.scene.requestRender()}catch{}const $=unsafeWindow.controls||N.controls;if($&&($.throttle=0,$.brakes=1,$.parkingBrakes=1,$.airbrakes=0,$.pitch=0,$.roll=0,$.yaw=0),N.rigidBody&&typeof N.rigidBody.setLinearVelocity=="function"){const R=unsafeWindow.Cesium;R!=null&&R.Cartesian3&&N.rigidBody.setLinearVelocity(new R.Cartesian3(0,0,0))}return Mt(n,!1),En.info("Flight successfully launched on runway threshold"),await((g=e.onSuccess)==null?void 0:g.call(e)),!0}catch(c){return En.error("Failed to safely launch flight:",c),(h=e.onError)==null||h.call(e,c),X.errorNow("Failed to start flight: "+String(c)),!1}finally{this.launchInProgress=!1}}static waitForAircraftReady(e,n,i){return new Promise((r,s)=>{const a=Date.now();let l=!1,o=null,d=null;const u=(h,c)=>{l||(l=!0,o!==null&&window.clearInterval(o),d!==null&&window.clearTimeout(d),c!==void 0?s(c):r(h))},g=()=>{var x,_,F,k;const h=unsafeWindow.geofs,c=(x=h==null?void 0:h.aircraft)==null?void 0:x.instance;if(typeof((k=(F=(_=h==null?void 0:h.api)==null?void 0:_.viewer)==null?void 0:F.scene)==null?void 0:k.requestRender)=="function")try{h.api.viewer.scene.requestRender()}catch{}const p=Array.isArray(c==null?void 0:c.llaLocation)&&c.llaLocation.length>=3,y=!!(c!=null&&c.rigidBody&&(c.object3d||c.models));if(c&&Number(c.id)===e&&p&&y){u(!0);return}Date.now()-a>=n&&(En.warn(`Aircraft loading timed out after ${n}ms; aborting runway dispatch.`),u(!1))};i&&typeof i.then=="function"&&Promise.resolve(i).catch(h=>{En.warn("GeoFS rejected the aircraft load request.",h),u(!1,h)}),o=window.setInterval(g,100),d=window.setTimeout(()=>g(),n),g()})}}m(ia,"launchInProgress",!1);var $f=w('<div class="fixed inset-0 z-[999999] flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-fadeIn font-sans select-none"><div class="relative w-full max-w-6xl h-[90vh] bg-gray-900 border border-gray-700/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-gray-100"><div class="flex items-center justify-between px-6 py-4 bg-gray-800/90 border-b border-gray-700/80"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center text-xl shadow-lg shadow-emerald-900/40">✈️</div><div><div class="flex items-center gap-2"><h2 class="text-lg font-black tracking-wide text-white">Commercial Flight Dispatch Board</h2><span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-emerald-900/60 text-emerald-400 border border-emerald-700/50">Live Operations</span></div><p class="text-xs text-gray-400">Procedural transport contracts originating from real GeoFS airfields</p></div></div><div class="flex items-center gap-4"><div class="w-48 bg-gray-900/60 px-3 py-1.5 rounded-lg border border-gray-700/60"></div><button class="flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white shadow-md transition-all active:scale-95 disabled:opacity-50"title="Request new commercial flight contracts"><span>🔄</span><span>Refresh</span></button><button class="w-9 h-9 flex items-center justify-center rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white border border-gray-700 transition-colors"title="Close Board">✕</button></div></div><div class="flex flex-wrap items-center justify-between gap-3 px-6 py-3 bg-gray-800/40 border-b border-gray-700/50"><div class="flex items-center gap-1.5 overflow-x-auto py-1"></div><div class="flex items-center gap-3"><div class="relative w-64"><input type=text placeholder="Search ICAO, airport, aircraft..."class="w-full pl-8 pr-3 py-1.5 text-xs bg-gray-900/90 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500"><span class="absolute left-2.5 top-2 text-gray-500 text-xs">🔍</span></div><select class="px-3 py-1.5 text-xs bg-gray-900/90 border border-gray-700 rounded-lg text-gray-200 focus:outline-none focus:border-emerald-500 font-medium"><option value=revenue_desc>Highest Payout ($)</option><option value=dist_asc>Shortest Flight (NM)</option><option value=dist_desc>Longest Flight (NM)</option></select></div></div><div class="flex-1 overflow-y-auto p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 custom-scrollbar items-start">'),Sf=w('<div class="flex flex-wrap items-center justify-between gap-3 px-6 py-2.5 bg-emerald-950/40 border-b border-emerald-800/40 text-xs"><div class="flex items-center gap-2"><span class="text-emerald-400 font-bold">Active Aircraft:</span><span class="font-black text-white"></span><span class="px-2 py-0.5 text-[10px] font-bold bg-emerald-900/60 text-emerald-300 rounded border border-emerald-700/50"></span></div><div class="flex flex-wrap items-center gap-4 text-gray-300 text-[11px] font-mono"><span>📏 Range: <b class=text-emerald-400> NM</b></span><span>⚡ Cruise: <b class=text-emerald-400> kts</b></span><span>👥 Max Pax: <b class=text-emerald-400></b></span><span>📦 Max Cargo: <b class=text-emerald-400> kg</b></span><span>☁️ Ceiling: <b class=text-emerald-400> ft'),Cf=w("<button>"),_f=w(`<div class="col-span-full flex flex-col items-center justify-center gap-2 rounded-2xl border border-gray-700 bg-gray-900/70 p-10 text-center text-gray-400"><span class=text-3xl>🛬</span><p class="max-w-xl text-sm font-semibold text-gray-200">No reachable runway contracts match these filters.</p><p class="max-w-xl text-xs">Increase the distance limit or move near a runway, then refresh the board. Offers are only created for real airfields within the assigned aircraft's range.`),Mf=w("<span class=animate-spin>🔄"),kf=w("<span>Configuring Aircraft & Runway..."),Ff=w('<div class="flex flex-col justify-between bg-gray-800/80 hover:bg-gray-800 border border-gray-700/70 hover:border-emerald-500/60 rounded-xl p-4 transition-all duration-200 shadow-lg hover:shadow-xl hover:shadow-black/50 group min-w-0 min-h-[420px]"><div><div class="flex items-center justify-between pb-2 mb-3 border-b border-gray-700/50"><span class="px-2 py-0.5 text-[10px] font-extrabold uppercase rounded bg-gray-700/70 text-gray-300"></span><div class=text-right><div class="text-base font-black text-emerald-400 font-mono tracking-tight">$</div><div class="text-[9px] text-gray-400">Fixed Contract Payout</div></div></div><div class="bg-gray-900/70 p-3 rounded-lg border border-gray-700/40 mb-3 space-y-2 overflow-hidden"><div class="flex items-center justify-between gap-2"><div class="min-w-0 flex-1"><div class="text-sm font-black text-white font-mono"></div><div class="text-[10px] text-gray-300 font-medium truncate"></div><div class="text-[9px] text-gray-500 truncate"></div></div><div class="flex flex-col items-center px-2 shrink-0"><span class="text-[10px] font-bold text-gray-400 font-mono whitespace-nowrap"> NM</span><div class="w-14 h-0.5 bg-gradient-to-r from-emerald-500/30 via-emerald-400 to-emerald-500/30 my-1 relative"><span class="absolute -top-1.5 left-1/2 -translate-x-1/2 text-[10px]">✈️</span></div><span class="text-[9px] text-emerald-400 font-mono font-bold whitespace-nowrap"></span></div><div class="text-right min-w-0 flex-1"><div class="text-sm font-black text-white font-mono"></div><div class="text-[10px] text-gray-300 font-medium truncate"></div><div class="text-[9px] text-gray-500 truncate"></div></div></div></div><div class="grid grid-cols-2 gap-2 text-xs mb-3"><div class="bg-gray-900/50 p-2 rounded border border-gray-700/30 min-w-0"><div class="text-[9px] text-gray-400 uppercase font-semibold">Assigned Aircraft</div><div class="font-bold text-gray-200 truncate flex items-center gap-1 mt-0.5 min-w-0"><span class=shrink-0></span><span class=truncate></span></div></div><div class="bg-gray-900/50 p-2 rounded border border-gray-700/30 min-w-0"><div class="text-[9px] text-gray-400 uppercase font-semibold">Manifest Payload</div><div class="font-bold text-amber-400 flex items-center gap-1 mt-0.5 min-w-0"><span class=shrink-0></span><span class=truncate></span></div></div></div><div class="flex items-center justify-between text-[10px] text-gray-400 bg-gray-900/30 px-2 py-1 rounded"><span>⏱️ Est. Time: <!> min</span><span>⌛ Limit: <!> min</span><span>⛽ Min. Fuel: <!>%</span><span>⚓ Dep. Fee: $</span></div></div><div class="mt-auto pt-3 border-t border-gray-700/40 shrink-0 w-full"><button>'),Af=w('<span class="text-amber-400 font-bold flex items-center gap-1"><span>⚠️</span><span>'),Pf=w('<div class="mt-2 flex items-center justify-between text-[10px] px-2 py-1 rounded bg-gray-900/60 border border-gray-700/40"><span class="text-[9px] text-gray-400">'),Lf=w('<span class="text-emerald-400 font-bold flex items-center gap-1"><span>✅</span><span>Compatible with Active Aircraft'),Tf=w("<span>🛫"),Nf=w("<span>Accept & Spawn On Runway");const Rf=t=>{const[e,n]=D([]),[i,r]=D("All"),[s,a]=D(""),[l,o]=D("revenue_desc"),[d,u]=D(null),[g,h]=D(!1),[c,p]=D(1200),[y,x]=D(!1),[_,F]=D(null),[k,b]=D(""),M=["All","Airliner","Regional","Bush / GA","Cargo","VIP"],N=async()=>{const C=unsafeWindow.__efiCareerModule;return C&&typeof C=="object"&&"currentMission"in C?!!C.currentMission:!!await z.read("career_current_mission")},W=async()=>{h(await N())},$=C=>{var P,j,J;const K=unsafeWindow.geofs,v=(P=K==null?void 0:K.aircraft)==null?void 0:P.instance,L=(v==null?void 0:v.llaLocation)||[41.2753,28.7519],G=((j=v==null?void 0:v.rigidBody)==null?void 0:j.mass)||2500,te=(v==null?void 0:v.id)||"1",E=Sn.getAircraftPreset(te,G);F(E),b(((J=v==null?void 0:v.definition)==null?void 0:J.name)||E.name);const ee=Sn.generate30MinDeterministicOperations(L[0],L[1],G,te,C);n(ee)};$();const R=()=>{x(!0),$(Date.now()),X.successNow("Contract offerings successfully refreshed!"),setTimeout(()=>x(!1),400)};pt(()=>{Mt(unsafeWindow.geofs,!0),W(),$()}),et(()=>{Mt(unsafeWindow.geofs,!1)});const I=()=>{let C=[...e()];C=C.filter(v=>v.fixedDistanceNm<=c()),i()!=="All"&&(C=C.filter(v=>v.category===i()));const K=s().trim().toLowerCase();return K&&(C=C.filter(v=>{const L=xn(v.originAirport),G=xn(v.destinationAirport);return v.originIcao.toLowerCase().includes(K)||v.destinationIcao.toLowerCase().includes(K)||L.mainTitle.toLowerCase().includes(K)||L.subDetail.toLowerCase().includes(K)||G.mainTitle.toLowerCase().includes(K)||G.subDetail.toLowerCase().includes(K)||v.aircraftModel.toLowerCase().includes(K)})),l()==="revenue_desc"?C.sort((v,L)=>L.grossRevenue-v.grossRevenue):l()==="dist_asc"?C.sort((v,L)=>v.fixedDistanceNm-L.fixedDistanceNm):l()==="dist_desc"&&C.sort((v,L)=>L.fixedDistanceNm-v.fixedDistanceNm),C},B=async C=>{if(g()||await N()){h(!0),X.errorNow("You have an active contract. Complete or abort it first!");return}u(C.id),await ia.launchFlight({aircraftId:C.aircraftId,originAirport:C.originAirport,fuelPercent:C.fuelRequiredPercent,onSuccess:async()=>{const v={...C,isAccepted:!0,acceptedAt:Date.now(),fuelStartGal:ke.isActive&&Number.isFinite(ke.currentFuelGal)?Math.max(0,ke.currentFuelGal):void 0},L=unsafeWindow.__efiCareerModule;L&&(L.currentMission=v,L.saveData()),await z.writeAsync("career_current_mission",v)||X.warning("Flight started, but the active contract could not be durably saved.","Career System"),X.success(`Contract Accepted! Fly to ${C.destinationIcao}. Reward: $${C.grossRevenue.toLocaleString()}`,"Dispatch"),t.onMissionSelected&&t.onMissionSelected(v),t.onClose()},onError:()=>{u(null),Mt(unsafeWindow.geofs,!0)}})||u(null)},O=C=>{switch(C){case"heavy":return"✈️";case"business":return"🛩️";case"turboprop":return"🛫";case"ga":return"🛩️";default:return"✈️"}};return(()=>{var C=$f(),K=C.firstChild,v=K.firstChild,L=v.firstChild,G=L.nextSibling,te=G.firstChild,E=te.nextSibling,ee=E.firstChild,P=E.nextSibling,j=v.nextSibling,J=j.firstChild,T=J.nextSibling,H=T.firstChild,ne=H.firstChild,se=H.nextSibling,Te=j.nextSibling;return f(te,S(Ke,{type:"range",name:"max_distance_slider",min:30,max:2e3,step:25,unit:"NM",label:"Max Range",get value(){return c()},onChange:U=>p(U),notifyMode:"none"})),E.$$click=R,Xt(P,"click",t.onClose,!0),f(K,S(le,{get when(){return _()},children:U=>(()=>{var xe=Sf(),je=xe.firstChild,Ce=je.firstChild,ce=Ce.nextSibling,Re=ce.nextSibling,Ge=je.nextSibling,Ae=Ge.firstChild,We=Ae.firstChild,$e=We.nextSibling,oe=$e.firstChild,q=Ae.nextSibling,Z=q.firstChild,V=Z.nextSibling,ae=V.firstChild,ie=q.nextSibling,Q=ie.firstChild,ye=Q.nextSibling,fe=ie.nextSibling,Se=fe.firstChild,_e=Se.nextSibling,he=_e.firstChild,Ne=fe.nextSibling,Le=Ne.firstChild,Pe=Le.nextSibling,me=Pe.firstChild;return f(ce,k),f(Re,()=>U().category),f($e,()=>U().maxRangeNm,oe),f(V,()=>U().cruiseSpeedKts,ae),f(ye,()=>U().maxPassengers),f(_e,()=>U().maxCargoKg.toLocaleString(),he),f(Pe,()=>U().serviceCeilingFt.toLocaleString(),me),xe})()}),j),f(J,S(rt,{each:M,children:U=>(()=>{var xe=Cf();return xe.$$click=()=>r(U),f(xe,U),re(()=>ge(xe,`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${i()===U?"bg-emerald-600 text-white shadow-md shadow-emerald-950/50":"bg-gray-800/80 text-gray-300 hover:bg-gray-700 hover:text-white border border-gray-700/40"}`)),xe})()})),ne.addEventListener("keypress",U=>U.stopPropagation()),ne.$$keyup=U=>U.stopPropagation(),ne.$$keydown=U=>U.stopPropagation(),ne.$$input=U=>a(U.currentTarget.value),se.$$keyup=U=>U.stopPropagation(),se.$$keydown=U=>U.stopPropagation(),se.addEventListener("change",U=>o(U.currentTarget.value)),f(Te,S(rt,{get each(){return I()},get fallback(){return _f()},children:U=>{const xe=xn(U.originAirport),je=xn(U.destinationAirport),Ce=U.payload.type==="passenger";return(()=>{var ce=Ff(),Re=ce.firstChild,Ge=Re.firstChild,Ae=Ge.firstChild,We=Ae.nextSibling,$e=We.firstChild;$e.firstChild;var oe=Ge.nextSibling,q=oe.firstChild,Z=q.firstChild,V=Z.firstChild,ae=V.nextSibling,ie=ae.nextSibling,Q=Z.nextSibling,ye=Q.firstChild,fe=ye.firstChild,Se=ye.nextSibling,_e=Se.nextSibling,he=Q.nextSibling,Ne=he.firstChild,Le=Ne.nextSibling,Pe=Le.nextSibling,me=oe.nextSibling,we=me.firstChild,Oe=we.firstChild,Xe=Oe.nextSibling,He=Xe.firstChild,Ee=He.nextSibling,de=we.nextSibling,Be=de.firstChild,pe=Be.nextSibling,tt=pe.firstChild,Ve=tt.nextSibling,dt=me.nextSibling,bt=dt.firstChild,qt=bt.firstChild,hn=qt.nextSibling;hn.nextSibling;var Rt=bt.nextSibling,mn=Rt.firstChild,Et=mn.nextSibling;Et.nextSibling;var wt=Rt.nextSibling,pn=wt.firstChild,an=pn.nextSibling;an.nextSibling;var sn=wt.nextSibling;sn.firstChild;var Zt=Re.nextSibling,Gt=Zt.firstChild;return f(Ae,()=>U.category),f($e,()=>U.grossRevenue.toLocaleString(),null),f(V,()=>U.originIcao),f(ae,()=>xe.mainTitle),f(ie,()=>xe.subDetail),f(ye,()=>U.fixedDistanceNm,fe),f(_e,()=>U.initialBearingFormatted),f(Ne,()=>U.destinationIcao),f(Le,()=>je.mainTitle),f(Pe,()=>je.subDetail),f(He,()=>O(U.silhouette)),f(Ee,()=>U.aircraftModel),f(tt,Ce?"👥":"📦"),f(Ve,()=>Ce?`${U.payload.amount} Passengers`:`${U.payload.amount.toLocaleString()} kg Cargo`),f(bt,()=>Math.round(U.expectedDurationMs/6e4),hn),f(Rt,()=>Math.round(U.timeLimitMs/6e4),Et),f(wt,()=>U.fuelRequiredPercent,an),f(sn,()=>U.baseHandlingFee,null),f(Re,()=>{const Me=_(),ze=Me?U.fixedDistanceNm>Me.maxRangeNm:!1,$t=Me?Ce?U.payload.amount>Me.maxPassengers:U.payload.amount>Me.maxCargoKg:!1;return(()=>{var At=Pf(),Wt=At.firstChild;return f(At,S(le,{when:ze||$t,get fallback(){return Lf()},get children(){var Pt=Af(),Tt=Pt.firstChild,Qt=Tt.nextSibling;return f(Qt,()=>ze&&$t?"Exceeds Range & Payload":ze?`Exceeds Range (${U.fixedDistanceNm} > ${Me==null?void 0:Me.maxRangeNm} NM)`:"Exceeds Payload Capacity"),Pt}}),Wt),f(Wt,()=>{var Pt,Tt,Qt;return U.aircraftId===String((Qt=(Tt=(Pt=unsafeWindow.geofs)==null?void 0:Pt.aircraft)==null?void 0:Tt.instance)==null?void 0:Qt.id)?"Current Model":"Auto-swaps on spawn"}),At})()},null),Gt.$$click=()=>B(U),f(Gt,S(le,{get when(){return d()===U.id},get fallback(){return[Tf(),Nf()]},get children(){return[Mf(),kf()]}})),re(Me=>{var ze=xe.mainTitle,$t=xe.subDetail,At=je.mainTitle,Wt=je.subDetail,Pt=U.aircraftModel,Tt=d()!==null||g(),Qt=`w-full py-2.5 px-4 rounded-lg font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-md ${g()?"bg-gray-700 text-gray-400 cursor-not-allowed":"bg-emerald-600 hover:bg-emerald-500 text-white hover:shadow-emerald-900/50 active:scale-[0.98]"}`;return ze!==Me.e&&Y(ae,"title",Me.e=ze),$t!==Me.t&&Y(ie,"title",Me.t=$t),At!==Me.a&&Y(Le,"title",Me.a=At),Wt!==Me.o&&Y(Pe,"title",Me.o=Wt),Pt!==Me.i&&Y(Xe,"title",Me.i=Pt),Tt!==Me.n&&(Gt.disabled=Me.n=Tt),Qt!==Me.s&&ge(Gt,Me.s=Qt),Me},{e:void 0,t:void 0,a:void 0,o:void 0,i:void 0,n:void 0,s:void 0}),ce})()}})),re(U=>{var xe=y(),je=y()?"animate-spin":"";return xe!==U.e&&(E.disabled=U.e=xe),je!==U.t&&ge(ee,U.t=je),U},{e:void 0,t:void 0}),re(()=>ne.value=s()),re(()=>se.value=l()),C})()};Ft(["click","input","keydown","keyup"]);const ci=ve.create("CustomScenarioEngine"),Gr="career_custom_scenarios";function cn(t,e){const n=new Error(t);return X.errorNow(t),e==null||e(n),!1}function Ui(t){return!!(t&&typeof t=="object"&&typeof t.icao=="string"&&t.icao.trim().length>0&&Number.isFinite(t.lat)&&t.lat>=-90&&t.lat<=90&&Number.isFinite(t.lon)&&t.lon>=-180&&t.lon<=180)}function cs(t){return!!(t&&typeof t=="object"&&typeof t.id=="string"&&typeof t.name=="string"&&t.aircraftId!==void 0&&typeof t.aircraftName=="string"&&Ui(t.originAirport)&&Ui(t.destinationAirport)&&Number.isFinite(t.fuelPercent)&&t.payload&&(t.payload.type==="passenger"||t.payload.type==="cargo")&&Number.isFinite(t.payload.amount)&&Number.isFinite(t.customReward)&&Number.isFinite(t.createdAt))}class yn{static async getSavedScenarios(){try{const e=await z.get(Gr);return Array.isArray(e)?e.filter(cs):[]}catch(e){return ci.error("Failed to load custom scenarios:",e),[]}}static async saveScenario(e){try{const n=await this.getSavedScenarios(),i=n.findIndex(s=>s.id===e.id);return i>=0?n[i]=e:n.push(e),await z.writeAsync(Gr,n)?(ci.info(`Custom scenario "${e.name}" saved successfully`),!0):!1}catch(n){return ci.error("Failed to save custom scenario:",n),!1}}static async deleteScenario(e){try{const i=(await this.getSavedScenarios()).filter(s=>s.id!==e);return await z.writeAsync(Gr,i)?(ci.info(`Custom scenario ${e} deleted`),!0):!1}catch(n){return ci.error("Failed to delete custom scenario:",n),!1}}static async launchCustomScenario(e,n,i){const r=unsafeWindow.__efiCareerModule;if(r&&typeof r=="object"&&"currentMission"in r?r.currentMission:await z.read("career_current_mission"))return cn("You have an active contract. Complete or abort it before launching a custom scenario.",i);if(!cs(e))return cn("The saved scenario is incomplete or invalid. Review its aircraft, route and payload.",i);const l=Number(e.aircraftId);if(!Number.isInteger(l)||l<=0)return cn("Select a valid GeoFS aircraft before launching this scenario.",i);if(!Ui(e.originAirport)||!Ui(e.destinationAirport))return cn("Both a valid departure and destination airfield are required.",i);if(!Number.isFinite(e.fuelPercent)||e.fuelPercent<5||e.fuelPercent>100)return cn("Initial fuel must be between 5% and 100%.",i);if(!Number.isFinite(e.customReward)||e.customReward<500||e.customReward>5e5)return cn("Custom rewards must be between $500 and $500,000.",i);if(!e.payload||e.payload.type!=="passenger"&&e.payload.type!=="cargo")return cn("Select a valid passenger or cargo payload.",i);const o=$n(l),d=e.payload.type==="passenger"?o.maxPassengers:o.maxCargoKg;if(!Number.isFinite(d)||d<1||!Number.isFinite(e.payload.amount)||!Number.isInteger(e.payload.amount)||e.payload.amount<1||e.payload.amount>d)return cn(e.payload.type==="passenger"?`Passenger payload exceeds the selected aircraft's capacity (${o.maxPassengers}).`:`Cargo payload exceeds the selected aircraft's capacity (${o.maxCargoKg} kg).`,i);const u=ht(e.originAirport.lat,e.originAirport.lon,e.destinationAirport.lat,e.destinationAirport.lon);if(!Number.isFinite(u)||u<=0)return cn("Departure and destination must be different valid airfields.",i);const g=zn(e.originAirport.lat,e.originAirport.lon,e.destinationAirport.lat,e.destinationAirport.lon),h=Math.round(u/Math.max(50,o.cruiseSpeedKts)*36e5),c={id:`custom_${e.id}_${Date.now()}`,category:o.category,aircraftId:String(l),aircraftModel:e.aircraftName||o.name,silhouette:o.silhouette,originIcao:e.originAirport.icao,originAirport:e.originAirport,destinationIcao:e.destinationAirport.icao,destinationAirport:e.destinationAirport,fixedDistanceNm:u,initialBearingDeg:g,initialBearingFormatted:$i(g),payload:{...e.payload,maxCapacity:d},grossRevenue:Math.round(e.customReward),ratePerUnitNm:1.5,baseHandlingFee:0,expectedDurationMs:h,timeLimitMs:Math.round(h*2.5),fuelRequiredPercent:Math.round(e.fuelPercent),recommendedAircraft:e.aircraftName||o.name,isAccepted:!0,acceptedAt:Date.now(),timeSlotIndex:0,cumulativeFlownNm:0,elapsedFlightMs:0};return await ia.launchFlight({aircraftId:l,originAirport:e.originAirport,fuelPercent:e.fuelPercent,onSuccess:async()=>{c.fuelStartGal=ke.isActive&&Number.isFinite(ke.currentFuelGal)?Math.max(0,ke.currentFuelGal):void 0;const p=unsafeWindow.__efiCareerModule;p&&(p.currentMission=c,p.saveData()),await z.writeAsync("career_current_mission",c)||X.warning("Flight started, but the active contract could not be durably saved.","Career System"),n==null||n()},onError:i})}}var Ef=w("<span>🧭 "),ds=w("<span>📏 <!> ft Runway"),Gf=w("<span>ℹ️ Route distance (<!> NM) utilizes only <!>% of <!>'s max range (<!> NM)."),If=w("<span class=animate-spin>🔄"),Df=w("<span>Spawning Aircraft on Runway..."),Of=w('<button class="text-[10px] text-gray-400 hover:text-white underline">+ New Blank'),jf=w('<div class="fixed inset-0 z-[999999] flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-fadeIn font-sans select-none text-gray-100"><div class="relative w-full max-w-6xl h-[90vh] bg-gray-900 border border-gray-700/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden"><div class="flex items-center justify-between px-6 py-4 bg-gray-800/90 border-b border-gray-700/80"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-700 flex items-center justify-center text-xl shadow-lg shadow-indigo-900/40">🛠️</div><div><div class="flex items-center gap-2"><h2 class="text-lg font-black tracking-wide text-white">Custom Flight Scenario Builder</h2><span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-indigo-900/60 text-indigo-400 border border-indigo-700/50">Mission Editor</span></div><p class="text-xs text-gray-400">Design, customize, save and launch your own flight contracts & charter operations</p></div></div><button class="w-9 h-9 flex items-center justify-center rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white border border-gray-700 transition-colors">✕</button></div><div class="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden"><div class="lg:col-span-7 p-6 overflow-y-auto custom-scrollbar border-r border-gray-700/60 space-y-4"><div class=space-y-1><label class="text-xs font-bold text-gray-300">Scenario Title</label><input type=text placeholder="e.g. Executive VIP Shuttle, Cargo Haul..."class="w-full px-3 py-2 text-sm bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500"></div><div class=space-y-1.5><label class="text-xs font-bold text-gray-300">Selected Aircraft Model</label><select class="w-full px-3 py-2 text-xs bg-gray-800 border border-gray-700 rounded-lg text-white focus:outline-none focus:border-indigo-500 font-medium"></select><div class="flex flex-wrap items-center justify-between p-2.5 bg-indigo-950/40 rounded-lg border border-indigo-800/40 text-[11px] text-gray-300 font-mono"><span class="font-bold text-indigo-300"></span><span>📏 Range: <b class=text-indigo-400> NM</b></span><span>⚡ Cruise: <b class=text-indigo-400> kts</b></span><span>👥 Max: <b class=text-indigo-400> Pax</b></span><span>📦 Max: <b class=text-indigo-400> kg</b></span></div></div><div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div class="p-3.5 bg-gray-800/60 rounded-xl border border-emerald-500/30 space-y-2.5 shadow-sm"><div class="flex items-center justify-between"><div class="flex items-center gap-1.5"><span class=text-sm>🛫</span><label class="text-xs font-bold text-emerald-400">Departure Airfield</label></div><button type=button class="px-2 py-0.5 text-[10px] bg-emerald-900/40 hover:bg-emerald-800/60 text-emerald-300 border border-emerald-700/50 rounded transition-colors"title="Set to nearest runway from aircraft current position">📍 Use My Location</button></div><div class="p-2.5 bg-gray-900/80 rounded-lg border border-gray-700/60 flex items-start justify-between gap-2"><div class=min-w-0><div class="flex items-center gap-2"><span class="px-2 py-0.5 text-xs font-black font-mono bg-emerald-500/20 text-emerald-300 rounded border border-emerald-500/40"></span><span class="text-xs font-bold text-white truncate"></span></div><div class="text-[11px] text-gray-400 mt-1 truncate"></div><div class="flex flex-wrap items-center gap-2 mt-1.5 text-[10px] text-gray-400 font-mono"><span>⛰️ <!> ft</span></div></div></div><div class=relative><input type=text placeholder="Search airfield ICAO, name, or city..."class="w-full px-2.5 py-1.5 pl-7 text-xs bg-gray-900 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500"><span class="absolute left-2 top-2 text-[10px] text-gray-500">🔍</span></div><select class="w-full px-2.5 py-2 text-xs bg-gray-900 border border-gray-700 rounded-lg text-white focus:outline-none focus:border-emerald-500 font-mono"></select></div><div class="p-3.5 bg-gray-800/60 rounded-xl border border-cyan-500/30 space-y-2.5 shadow-sm"><div class="flex items-center justify-between"><div class="flex items-center gap-1.5"><span class=text-sm>🛬</span><label class="text-xs font-bold text-cyan-400">Destination Airfield</label></div><span class="text-[10px] text-cyan-300 font-mono font-bold"> NM Route</span></div><div class="p-2.5 bg-gray-900/80 rounded-lg border border-gray-700/60 flex items-start justify-between gap-2"><div class=min-w-0><div class="flex items-center gap-2"><span class="px-2 py-0.5 text-xs font-black font-mono bg-cyan-500/20 text-cyan-300 rounded border border-cyan-500/40"></span><span class="text-xs font-bold text-white truncate"></span></div><div class="text-[11px] text-gray-400 mt-1 truncate"></div><div class="flex flex-wrap items-center gap-2 mt-1.5 text-[10px] text-gray-400 font-mono"><span class="text-cyan-400 font-bold">📏 <!> NM</span><span>🧭 </span><span>⛰️ <!> ft</span></div></div></div><div class=space-y-1.5><div class=relative><input type=text placeholder="Search destination ICAO, name, or city..."class="w-full px-2.5 py-1.5 pl-7 text-xs bg-gray-900 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500"><span class="absolute left-2 top-2 text-[10px] text-gray-500">🔍</span></div><div class="flex items-center gap-1 overflow-x-auto pb-1 text-[10px]"><button type=button>All</button><button type=button>&lt; 150 NM</button><button type=button>150 - 600 NM</button><button type=button>&gt; 600 NM</button><button type=button>✓ In Range</button></div></div><select class="w-full px-2.5 py-2 text-xs bg-gray-900 border border-gray-700 rounded-lg text-white focus:outline-none focus:border-cyan-500 font-mono"></select></div></div><div class="p-4 bg-gray-800/60 rounded-xl border border-indigo-500/30 space-y-3 shadow-inner"><div class="flex items-center justify-between border-b border-gray-700/60 pb-2.5"><div class="flex items-center gap-2"><span class=text-base>🗺️</span><div><span class="text-xs font-bold text-white block">Flight Route & Performance Analysis</span><span class="text-[10px] text-gray-400"> ➔ </span></div></div><div class=text-right><span class="text-xs text-gray-400 block font-mono">Estimated Duration</span><span class="text-xs font-bold text-indigo-300 font-mono">~<!> min (@ <!> kts)</span></div></div><div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center font-mono"><div class="p-2 bg-gray-900/70 rounded-lg border border-gray-700/50"><span class="text-[10px] text-gray-400 block">Route Distance</span><span class="text-sm font-black text-emerald-400"> NM</span></div><div class="p-2 bg-gray-900/70 rounded-lg border border-gray-700/50"><span class="text-[10px] text-gray-400 block">Aircraft Max Range</span><span class="text-sm font-black text-cyan-400"> NM</span></div><div class="p-2 bg-gray-900/70 rounded-lg border border-gray-700/50"><span class="text-[10px] text-gray-400 block">Initial Heading</span><span class="text-sm font-bold text-amber-300"></span></div><div class="p-2 bg-gray-900/70 rounded-lg border border-gray-700/50"><span class="text-[10px] text-gray-400 block">Cruise Speed</span><span class="text-sm font-bold text-indigo-300"> kts</span></div></div><div class="space-y-1.5 pt-1"><div class="flex items-center justify-between text-[11px] font-mono"><span class=text-gray-300>Range Utilization: <b>%</b></span><span class="text-gray-400 text-[10px]"> NM / <!> NM</span></div><div class="w-full h-2.5 bg-gray-900 rounded-full overflow-hidden border border-gray-700"><div></div></div><div class="text-[10px] text-gray-400 italic"></div></div></div><div class="p-4 bg-gray-800/50 rounded-xl border border-gray-700/50 space-y-3"><div class="flex items-center justify-between"><label class="text-xs font-bold text-gray-300">Payload Type</label><div class="flex rounded-lg overflow-hidden border border-gray-700"><button>👥 Passengers (Max <!>)</button><button>📦 Air Cargo (Max <!> kg)</button></div></div></div><div class="grid grid-cols-1 md:grid-cols-2 gap-3"><div class="p-3 bg-gray-800/50 rounded-xl border border-gray-700/50 space-y-2"><div class="flex items-center justify-between"><label class="text-xs font-bold text-gray-300">Initial Fuel</label><span class="text-[10px] font-mono text-cyan-400 font-bold">Max: <!> Gal</span></div><div class="grid grid-cols-2 gap-2 items-center"><div></div><div class=space-y-1><label class="text-[10px] font-semibold text-gray-400">Fuel (Gallons)</label><div class="flex items-center gap-1"><input type=number min=1 step=1 class="w-full px-2.5 py-1.5 text-xs bg-gray-900 border border-gray-700 rounded-lg text-white font-mono font-bold focus:outline-none focus:border-indigo-500 text-right"><span class="text-xs text-gray-400 font-mono">gal</span></div></div></div></div><div class="p-3 bg-gray-800/50 rounded-xl border border-gray-700/50 space-y-1"><label class="text-xs font-bold text-emerald-400">Custom Contract Reward ($)</label><input type=number min=500 max=500000 step=500 class="w-full px-3 py-1.5 text-sm bg-gray-900 border border-gray-700 rounded-lg text-emerald-400 font-mono font-bold focus:outline-none focus:border-emerald-500"></div></div><div class="flex items-center gap-3 pt-2"><button class="flex-1 py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-white font-bold text-xs border border-gray-600 transition-all flex items-center justify-center gap-2 active:scale-95 shadow-md"><span>💾</span><span></span></button><button class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 active:scale-95 shadow-lg shadow-emerald-950/60 disabled:opacity-50"></button></div></div><div class="lg:col-span-5 p-6 bg-gray-950/40 flex flex-col overflow-hidden"><div class="flex items-center justify-between pb-3 mb-4 border-b border-gray-800"><div class="flex items-center gap-2"><h3 class="text-sm font-bold text-white">Saved Scenarios Library</h3><span class="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-indigo-900/60 text-indigo-400 border border-indigo-700/40"></span></div></div><div class="flex-1 overflow-y-auto space-y-3 custom-scrollbar pr-1">'),Bf=w("<option>[<!>] "),Kf=w("<option> - <!> <!> • <!>ft "),qf=w("<option> - <!> • <!> NM <!> "),Wf=w(`<span class="text-amber-300 font-bold">⚠️ Warning: Route distance (<!> NM) exceeds <!>'s maximum range (<!> NM)! Aerial refueling will be required.`),Hf=w("<span>🚀"),Vf=w("<span>Launch Flight Now"),zf=w('<div class="flex flex-col items-center justify-center h-48 text-gray-500 text-xs text-center p-4"><span class="text-3xl mb-2">📁</span><span>No saved scenarios yet. Configure parameters on the left and click "Save Scenario"!'),Uf=w('<div class="p-3 bg-gray-900/80 hover:bg-gray-850 border border-gray-800 hover:border-indigo-500/50 rounded-xl transition-all cursor-pointer group shadow-md"><div class="flex items-center justify-between mb-1.5"><span class="font-bold text-xs text-white group-hover:text-indigo-400 transition-colors truncate max-w-[180px]"></span><span class="text-xs font-black text-emerald-400 font-mono">$</span></div><div class="flex items-center justify-between text-[11px] text-gray-400 font-mono bg-gray-950/60 px-2 py-1 rounded mb-2"><span class="text-emerald-400 font-bold"></span><span>➔</span><span class="text-cyan-400 font-bold"></span><span class="text-gray-500 text-[10px]"> NM</span></div><div class="flex items-center justify-between text-[10px] text-gray-400"><span class="truncate max-w-[140px]">✈️ </span><span></span></div><div class="flex items-center gap-2 mt-2 pt-2 border-t border-gray-800"><button class="flex-1 py-1 px-2 rounded bg-emerald-700/80 hover:bg-emerald-600 text-white text-[10px] font-bold transition-colors flex items-center justify-center gap-1"><span>🚀</span><span>Quick Launch</span></button><button class="p-1 px-2 rounded bg-red-900/40 hover:bg-red-800/70 text-red-300 text-[10px] transition-colors"title="Delete scenario">🗑️');const Jf=t=>{const[e,n]=D([]),[i,r]=D([]),[s,a]=D([]),[l,o]=D(null),[d,u]=D("Custom Charter Flight"),[g,h]=D("1"),[c,p]=D("LTFM"),[y,x]=D("LTFJ"),[_,F]=D(""),[k,b]=D(""),[M,N]=D("all"),[W,$]=D("passenger"),[R,I]=D(85),[B,O]=D(75),[C,K]=D(42),[v,L]=D(12500),[G,te]=D(!1),E=q=>{if(q.category==="Cargo"&&q.maxCargoKg>0){$("cargo"),I(Math.max(1,Math.round(q.maxCargoKg*.5)));return}if(q.maxPassengers>0){$("passenger");const Z=q.category==="VIP"?4:q.category==="Bush / GA"?2:Math.round(q.maxPassengers*.75);I(Math.max(1,Math.min(Z,q.maxPassengers)));return}q.maxCargoKg>0&&($("cargo"),I(Math.max(1,Math.round(q.maxCargoKg*.5))))},ee=async()=>{var he,Ne,Le,Pe,me,we,Oe,Xe;const q=await yn.getSavedScenarios();n(q);const Z=zi();r(Z);const V=unsafeWindow.geofs;if((Ne=(he=V==null?void 0:V.aircraft)==null?void 0:he.instance)!=null&&Ne.llaLocation){const He=V.aircraft.instance.llaLocation,Ee=Un(He[0],He[1]);if(Ee!=null&&Ee.icao){p(Ee.icao);const de=Z.find(Be=>Be.icao!==Ee.icao);de&&x(de.icao)}}else Z.length>0&&(p(Z[0].icao),Z.length>1?x(Z[1].icao):x(Z[0].icao));const ae=new Map;if(V!=null&&V.aircraftList&&typeof V.aircraftList=="object")for(const[He,Ee]of Object.entries(V.aircraftList)){if(!He)continue;const de=(Ee==null?void 0:Ee.name)||(typeof Ee=="string"?Ee:`Aircraft #${He}`);de&&String(de).trim()&&ae.set(String(He),String(de).trim())}const ie=String(((Pe=(Le=V==null?void 0:V.aircraft)==null?void 0:Le.instance)==null?void 0:Pe.id)||"1"),Q=(Oe=(we=(me=V==null?void 0:V.aircraft)==null?void 0:me.instance)==null?void 0:we.definition)==null?void 0:Oe.name;Q&&!ae.has(ie)&&ae.set(ie,String(Q).trim());const ye=Array.from(ae.entries()).map(([He,Ee])=>({id:He,name:Ee})).sort((He,Ee)=>{const de=Number(He.id),Be=Number(Ee.id);return!isNaN(de)&&!isNaN(Be)?de-Be:He.id.localeCompare(Ee.id)});ye.length===0&&ye.push({id:ie,name:Q||"Standard Aircraft"}),a(ye);const fe=ae.has(ie)?ie:((Xe=ye[0])==null?void 0:Xe.id)||"1";h(fe);const Se=$n(fe),_e=jn(fe).capacityGal;K(Math.round(_e*B()/100)),E(Se)};pt(()=>{Mt(unsafeWindow.geofs,!0),ee()}),et(()=>{Mt(unsafeWindow.geofs,!1)});const P=()=>{const q=i(),Z=q.find(V=>V.icao===c());return Z||q[0]||{icao:c(),name:"Origin Airport",lat:41.2753,lon:28.7519,elevationFt:300}},j=()=>{const q=i(),Z=q.find(V=>V.icao===y());return Z||q[1]||{icao:y(),name:"Destination Airport",lat:40.8986,lon:29.3092,elevationFt:312}},J=()=>{const q=s().find(Z=>Z.id===g());return(q==null?void 0:q.name)||`Aircraft #${g()}`},T=()=>$n(g()),H=()=>{const q=P(),Z=j();return Math.round(ht(q.lat,q.lon,Z.lat,Z.lon))},ne=()=>{const q=P(),Z=j();return zn(q.lat,q.lon,Z.lat,Z.lon)},se=()=>$i(ne()),Te=()=>{const q=H(),Z=Math.max(1,T().maxRangeNm);return Math.min(100,Math.round(q/Z*100))},U=()=>jn(g()).capacityGal||50,xe=q=>{const Z=Math.max(5,Math.min(100,Math.round(q/5)*5));O(Z),K(Math.max(1,Math.round(U()*Z/100)))},je=q=>{const Z=U(),V=Math.max(1,Math.min(Z,Math.round(q))),ae=Math.max(5,Math.min(100,Math.round(V/Math.max(1,Z)*20)*5));O(ae),K(Math.max(1,Math.round(Z*ae/100)))},Ce=()=>{var V,ae;const q=unsafeWindow.geofs,Z=(ae=(V=q==null?void 0:q.aircraft)==null?void 0:V.instance)==null?void 0:ae.llaLocation;if(Z){const ie=Un(Z[0],Z[1]);ie!=null&&ie.icao&&(p(ie.icao),X.infoNow(`Departure runway set: ${ie.icao} (${ie.name||"Runway"})`))}else X.warningNow("Aircraft position is not ready.")},ce=()=>{const q=_().trim().toLowerCase(),Z=i();return q?Z.filter(V=>V.icao.toLowerCase().includes(q)||V.name&&V.name.toLowerCase().includes(q)||V.city&&V.city.toLowerCase().includes(q)||V.country&&V.country.toLowerCase().includes(q)).slice(0,150):Z.slice(0,150)},Re=()=>{const q=P(),Z=k().trim().toLowerCase(),V=M();let ae=i().filter(ie=>ie.icao!==q.icao).map(ie=>{const Q=ht(q.lat,q.lon,ie.lat,ie.lon),ye=zn(q.lat,q.lon,ie.lat,ie.lon);return{...ie,distFromOrigin:Q,bearingFromOrigin:ye,bearingStr:$i(ye)}});if(Z&&(ae=ae.filter(ie=>ie.icao.toLowerCase().includes(Z)||ie.name&&ie.name.toLowerCase().includes(Z)||ie.city&&ie.city.toLowerCase().includes(Z)||ie.country&&ie.country.toLowerCase().includes(Z))),V==="near")ae=ae.filter(ie=>ie.distFromOrigin<=150);else if(V==="medium")ae=ae.filter(ie=>ie.distFromOrigin>150&&ie.distFromOrigin<=600);else if(V==="long")ae=ae.filter(ie=>ie.distFromOrigin>600);else if(V==="inRange"){const ie=T().maxRangeNm;ae=ae.filter(Q=>Q.distFromOrigin<=ie)}return ae.sort((ie,Q)=>ie.distFromOrigin-Q.distFromOrigin),ae.slice(0,150)},Ge=async()=>{const q=d().trim()||"Untitled Custom Flight",Z=P(),V=j(),ae={id:l()||`sc_${Date.now()}`,name:q,aircraftId:g(),aircraftName:J(),originAirport:Z,destinationAirport:V,fuelPercent:B(),payload:{type:W(),amount:R(),maxCapacity:W()==="passenger"?T().maxPassengers:T().maxCargoKg},customReward:v(),createdAt:Date.now()};if(!await yn.saveScenario(ae)){X.errorNow("Could not save this scenario. Check storage availability and try again.");return}X.successNow(`Scenario "${q}" saved!`),o(null);const Q=await yn.getSavedScenarios();n(Q)},Ae=q=>{o(q.id),u(q.name),h(String(q.aircraftId)),p(q.originAirport.icao),x(q.destinationAirport.icao);const Z=$n(q.aircraftId),V=q.payload.type==="passenger"?Z.maxPassengers:Z.maxCargoKg;V>0?($(q.payload.type),I(Math.max(1,Math.min(V,Math.floor(q.payload.amount))))):E(Z);const ae=Math.max(5,Math.min(100,Math.round(q.fuelPercent/5)*5));O(ae);const ie=jn(q.aircraftId).capacityGal||50;K(Math.max(1,Math.round(ie*ae/100))),L(Math.max(500,Math.min(5e5,Math.round(q.customReward)))),X.infoNow(`Loaded "${q.name}" into editor`)},We=async(q,Z)=>{if(Z.stopPropagation(),!await yn.deleteScenario(q)){X.errorNow("Could not delete this scenario. Please try again.");return}const ae=await yn.getSavedScenarios();n(ae),X.infoNow("Scenario removed")},$e=async()=>{te(!0);const q=d().trim()||"Custom Flight",Z=P(),V=j(),ae={id:l()||`sc_${Date.now()}`,name:q,aircraftId:g(),aircraftName:J(),originAirport:Z,destinationAirport:V,fuelPercent:B(),payload:{type:W(),amount:R(),maxCapacity:W()==="passenger"?T().maxPassengers:T().maxCargoKg},customReward:v(),createdAt:Date.now()};await yn.launchCustomScenario(ae,()=>{var Q;X.success(`Custom flight "${q}" started! Fly to ${V.icao}`,"Custom Operations"),(Q=t.onScenarioLaunched)==null||Q.call(t),t.onClose()},()=>{te(!1),Mt(unsafeWindow.geofs,!0)})||te(!1)},oe=async(q,Z)=>{Z.stopPropagation(),te(!0),await yn.launchCustomScenario(q,()=>{var ae;X.success(`Custom flight "${q.name}" started! Fly to ${q.destinationAirport.icao}`,"Custom Operations"),(ae=t.onScenarioLaunched)==null||ae.call(t),t.onClose()},()=>{te(!1),Mt(unsafeWindow.geofs,!0)})||te(!1)};return(()=>{var q=jf(),Z=q.firstChild,V=Z.firstChild,ae=V.firstChild,ie=ae.nextSibling,Q=V.nextSibling,ye=Q.firstChild,fe=ye.firstChild,Se=fe.firstChild,_e=Se.nextSibling,he=fe.nextSibling,Ne=he.firstChild,Le=Ne.nextSibling,Pe=Le.nextSibling,me=Pe.firstChild,we=me.nextSibling,Oe=we.firstChild,Xe=Oe.nextSibling,He=Xe.firstChild,Ee=we.nextSibling,de=Ee.firstChild,Be=de.nextSibling,pe=Be.firstChild,tt=Ee.nextSibling,Ve=tt.firstChild,dt=Ve.nextSibling,bt=dt.firstChild,qt=tt.nextSibling,hn=qt.firstChild,Rt=hn.nextSibling,mn=Rt.firstChild,Et=he.nextSibling,wt=Et.firstChild,pn=wt.firstChild,an=pn.firstChild,sn=an.nextSibling,Zt=pn.nextSibling,Gt=Zt.firstChild,Me=Gt.firstChild,ze=Me.firstChild,$t=ze.nextSibling,At=Me.nextSibling,Wt=At.nextSibling,Pt=Wt.firstChild,Tt=Pt.firstChild,Qt=Tt.nextSibling;Qt.nextSibling;var ra=Zt.nextSibling,Xn=ra.firstChild,tr=ra.nextSibling,Zs=wt.nextSibling,aa=Zs.firstChild,Qs=aa.firstChild,sa=Qs.nextSibling,eo=sa.firstChild,oa=aa.nextSibling,to=oa.firstChild,la=to.firstChild,ca=la.firstChild,no=ca.nextSibling,da=la.nextSibling,ua=da.nextSibling,nr=ua.firstChild,io=nr.firstChild,fa=io.nextSibling;fa.nextSibling;var ir=nr.nextSibling;ir.firstChild;var ga=ir.nextSibling,ro=ga.firstChild,ha=ro.nextSibling;ha.nextSibling;var ma=oa.nextSibling,pa=ma.firstChild,Zn=pa.firstChild,ao=pa.nextSibling,rr=ao.firstChild,ar=rr.nextSibling,sr=ar.nextSibling,or=sr.nextSibling,lr=or.nextSibling,cr=ma.nextSibling,ba=Et.nextSibling,xa=ba.firstChild,ya=xa.firstChild,so=ya.firstChild,oo=so.nextSibling,lo=oo.firstChild,dr=lo.nextSibling,co=dr.firstChild,uo=ya.nextSibling,fo=uo.firstChild,ur=fo.nextSibling,go=ur.firstChild,va=go.nextSibling,ho=va.nextSibling,wa=ho.nextSibling;wa.nextSibling;var $a=xa.nextSibling,Sa=$a.firstChild,mo=Sa.firstChild,Ca=mo.nextSibling,po=Ca.firstChild,_a=Sa.nextSibling,bo=_a.firstChild,Ma=bo.nextSibling,xo=Ma.firstChild,ka=_a.nextSibling,yo=ka.firstChild,vo=yo.nextSibling,wo=ka.nextSibling,$o=wo.firstChild,Fa=$o.nextSibling,So=Fa.firstChild,Co=$a.nextSibling,Aa=Co.firstChild,Pa=Aa.firstChild,_o=Pa.firstChild,fr=_o.nextSibling,Mo=fr.firstChild,gr=Pa.nextSibling,La=gr.firstChild,Ta=La.nextSibling;Ta.nextSibling;var Na=Aa.nextSibling,hr=Na.firstChild,ko=Na.nextSibling,mr=ba.nextSibling,Fo=mr.firstChild,Ao=Fo.firstChild,Po=Ao.nextSibling,Fn=Po.firstChild,Lo=Fn.firstChild,Ra=Lo.nextSibling;Ra.nextSibling;var Qn=Fn.nextSibling,To=Qn.firstChild,Ea=To.nextSibling;Ea.nextSibling;var Ga=mr.nextSibling,Ia=Ga.firstChild,Da=Ia.firstChild,No=Da.firstChild,Oa=No.nextSibling,Ro=Oa.firstChild,ja=Ro.nextSibling;ja.nextSibling;var Eo=Da.nextSibling,Ba=Eo.firstChild,Go=Ba.nextSibling,Io=Go.firstChild,Do=Io.nextSibling,An=Do.firstChild,Oo=Ia.nextSibling,jo=Oo.firstChild,ei=jo.nextSibling,Bo=Ga.nextSibling,pr=Bo.firstChild,Ko=pr.firstChild,qo=Ko.nextSibling,br=pr.nextSibling,Wo=ye.nextSibling,xr=Wo.firstChild,Ho=xr.firstChild,Vo=Ho.firstChild,zo=Vo.nextSibling,Uo=xr.nextSibling;return q.addEventListener("keypress",A=>{const ue=A.target;ue&&["INPUT","TEXTAREA","SELECT"].includes(ue.tagName)&&A.stopPropagation()}),q.$$keyup=A=>{const ue=A.target;ue&&["INPUT","TEXTAREA","SELECT"].includes(ue.tagName)&&A.stopPropagation()},q.$$keydown=A=>{const ue=A.target;ue&&["INPUT","TEXTAREA","SELECT"].includes(ue.tagName)&&A.stopPropagation()},Xt(ie,"click",t.onClose,!0),_e.addEventListener("keypress",A=>A.stopPropagation()),_e.$$keyup=A=>A.stopPropagation(),_e.$$keydown=A=>A.stopPropagation(),_e.$$input=A=>u(A.currentTarget.value),Le.addEventListener("change",A=>{const ue=A.currentTarget.value;h(ue);const Ue=$n(ue),ut=jn(ue).capacityGal;K(Math.round(ut*B()/100)),E(Ue)}),f(Le,S(rt,{get each(){return s()},children:A=>(()=>{var ue=Bf(),Ue=ue.firstChild,Qe=Ue.nextSibling;return Qe.nextSibling,f(ue,()=>A.id,Qe),f(ue,()=>A.name,null),re(()=>ue.value=A.id),ue})()})),f(me,()=>T().category),f(Xe,()=>T().maxRangeNm,He),f(Be,()=>T().cruiseSpeedKts,pe),f(dt,()=>T().maxPassengers,bt),f(Rt,()=>T().maxCargoKg.toLocaleString(),mn),sn.$$click=Ce,f(ze,()=>P().icao),f($t,()=>P().name||"Airfield Runway"),f(At,()=>[P().city,P().country].filter(Boolean).join(", ")||"GeoFS Runway Coordinates"),f(Pt,()=>P().elevationFt,Qt),f(Wt,S(le,{get when(){return P().runwayHeading},get children(){var A=Ef();return A.firstChild,f(A,()=>P().runwayHeading,null),A}}),null),f(Wt,S(le,{get when(){return P().lengthFeet},get children(){var A=ds(),ue=A.firstChild,Ue=ue.nextSibling;return Ue.nextSibling,f(A,()=>{var Qe;return(Qe=P().lengthFeet)==null?void 0:Qe.toLocaleString()},Ue),A}}),null),Xn.addEventListener("keypress",A=>A.stopPropagation()),Xn.$$keyup=A=>A.stopPropagation(),Xn.$$keydown=A=>A.stopPropagation(),Xn.$$input=A=>F(A.currentTarget.value),tr.addEventListener("change",A=>p(A.currentTarget.value)),f(tr,S(rt,{get each(){return ce()},children:A=>(()=>{var ue=Kf(),Ue=ue.firstChild,Qe=Ue.nextSibling,ut=Qe.nextSibling,St=ut.nextSibling,Ct=St.nextSibling,It=Ct.nextSibling;return It.nextSibling,f(ue,()=>A.icao,Ue),f(ue,()=>A.name||"Runway",Qe),f(ue,()=>A.city?`(${A.city})`:"",St),f(ue,()=>A.elevationFt,It),f(ue,(()=>{var Dt=it(()=>!!A.lengthFeet);return()=>Dt()?`• ${A.lengthFeet.toLocaleString()}ft`:""})(),null),re(()=>ue.value=A.icao),ue})()})),f(sa,H,eo),f(ca,()=>j().icao),f(no,()=>j().name||"Airfield Runway"),f(da,()=>[j().city,j().country].filter(Boolean).join(", ")||"GeoFS Runway Coordinates"),f(nr,H,fa),f(ir,se,null),f(ga,()=>j().elevationFt,ha),f(ua,S(le,{get when(){return j().lengthFeet},get children(){var A=ds(),ue=A.firstChild,Ue=ue.nextSibling;return Ue.nextSibling,f(A,()=>{var Qe;return(Qe=j().lengthFeet)==null?void 0:Qe.toLocaleString()},Ue),A}}),null),Zn.addEventListener("keypress",A=>A.stopPropagation()),Zn.$$keyup=A=>A.stopPropagation(),Zn.$$keydown=A=>A.stopPropagation(),Zn.$$input=A=>b(A.currentTarget.value),rr.$$click=()=>N("all"),ar.$$click=()=>N("near"),sr.$$click=()=>N("medium"),or.$$click=()=>N("long"),lr.$$click=()=>N("inRange"),cr.addEventListener("change",A=>x(A.currentTarget.value)),f(cr,S(rt,{get each(){return Re()},children:A=>(()=>{var ue=qf(),Ue=ue.firstChild,Qe=Ue.nextSibling,ut=Qe.nextSibling,St=ut.nextSibling,Ct=St.nextSibling,It=Ct.nextSibling;return It.nextSibling,f(ue,()=>A.icao,Ue),f(ue,()=>A.name||"Runway",Qe),f(ue,()=>A.distFromOrigin,St),f(ue,()=>A.bearingStr?`• ${A.bearingStr}`:"",It),f(ue,(()=>{var Dt=it(()=>!!A.lengthFeet);return()=>Dt()?`• ${A.lengthFeet.toLocaleString()}ft`:""})(),null),re(()=>ue.value=A.icao),ue})()})),f(dr,()=>P().icao,co),f(dr,()=>j().icao,null),f(ur,()=>Math.max(1,Math.round(H()/Math.max(50,T().cruiseSpeedKts)*60)),va),f(ur,()=>T().cruiseSpeedKts,wa),f(Ca,H,po),f(Ma,()=>T().maxRangeNm.toLocaleString(),xo),f(vo,se),f(Fa,()=>T().cruiseSpeedKts,So),f(fr,Te,Mo),f(gr,H,La),f(gr,()=>T().maxRangeNm.toLocaleString(),Ta),f(ko,S(le,{get when(){return H()<=T().maxRangeNm},get fallback(){return(()=>{var A=Wf(),ue=A.firstChild,Ue=ue.nextSibling,Qe=Ue.nextSibling,ut=Qe.nextSibling,St=ut.nextSibling,Ct=St.nextSibling;return Ct.nextSibling,f(A,H,Ue),f(A,()=>T().name,ut),f(A,()=>T().maxRangeNm,Ct),A})()},get children(){var A=Gf(),ue=A.firstChild,Ue=ue.nextSibling,Qe=Ue.nextSibling,ut=Qe.nextSibling,St=ut.nextSibling,Ct=St.nextSibling,It=Ct.nextSibling,Dt=It.nextSibling;return Dt.nextSibling,f(A,H,Ue),f(A,Te,ut),f(A,()=>T().name,Ct),f(A,()=>T().maxRangeNm.toLocaleString(),Dt),A}})),Fn.$$click=()=>{T().maxPassengers<=0||($("passenger"),I(Math.max(1,Math.min(R(),T().maxPassengers))))},f(Fn,()=>T().maxPassengers,Ra),Qn.$$click=()=>{T().maxCargoKg<=0||($("cargo"),I(Math.max(1,Math.min(R(),T().maxCargoKg))))},f(Qn,()=>T().maxCargoKg.toLocaleString(),Ea),f(mr,S(Ke,{type:"range",name:"payload_amount",get min(){return it(()=>W()==="passenger")()?1:T().maxCargoKg>=25?25:1},get max(){return it(()=>W()==="passenger")()?Math.max(1,T().maxPassengers):Math.max(1,T().maxCargoKg)},get step(){return W()==="passenger"||T().maxCargoKg<250?1:25},get unit(){return W()==="passenger"?"Pax":"kg"},get label(){return W()==="passenger"?"Passenger Count":"Cargo Weight"},get value(){return R()},onChange:A=>{const ue=W()==="passenger"?T().maxPassengers:T().maxCargoKg;I(Math.max(1,Math.min(ue,Math.round(A))))},notifyMode:"none"}),null),f(Oa,()=>U().toLocaleString(),ja),f(Ba,S(Ke,{type:"range",name:"fuel_percent",min:5,max:100,step:5,unit:"%",label:"Percentage",get value(){return B()},onChange:A=>xe(A),notifyMode:"none"})),An.addEventListener("keypress",A=>A.stopPropagation()),An.$$keyup=A=>A.stopPropagation(),An.$$keydown=A=>A.stopPropagation(),An.$$input=A=>je(Number(A.currentTarget.value)||1),ei.addEventListener("keypress",A=>A.stopPropagation()),ei.$$keyup=A=>A.stopPropagation(),ei.$$keydown=A=>A.stopPropagation(),ei.$$input=A=>{const ue=Number(A.currentTarget.value);L(Number.isFinite(ue)?Math.max(500,Math.min(5e5,ue)):1e3)},pr.$$click=Ge,f(qo,()=>l()?"Update Saved Scenario":"Save Scenario"),br.$$click=$e,f(br,S(le,{get when(){return G()},get fallback(){return[Hf(),Vf()]},get children(){return[If(),Df()]}})),f(zo,()=>e().length),f(xr,S(le,{get when(){return l()},get children(){var A=Of();return A.$$click=()=>{o(null),u("Custom Charter Flight")},A}}),null),f(Uo,S(le,{get when(){return e().length>0},get fallback(){return zf()},get children(){return S(rt,{get each(){return e()},children:A=>(()=>{var ue=Uf(),Ue=ue.firstChild,Qe=Ue.firstChild,ut=Qe.nextSibling;ut.firstChild;var St=Ue.nextSibling,Ct=St.firstChild,It=Ct.nextSibling,Dt=It.nextSibling,Pn=Dt.nextSibling,Ci=Pn.firstChild,ti=St.nextSibling,Ln=ti.firstChild;Ln.firstChild;var _i=Ln.nextSibling,Mi=ti.nextSibling,ni=Mi.firstChild,Jo=ni.nextSibling;return ue.$$click=()=>Ae(A),f(Qe,()=>A.name),f(ut,()=>A.customReward.toLocaleString(),null),f(Ct,()=>A.originAirport.icao),f(Dt,()=>A.destinationAirport.icao),f(Pn,()=>ht(A.originAirport.lat,A.originAirport.lon,A.destinationAirport.lat,A.destinationAirport.lon),Ci),f(Ln,()=>A.aircraftName,null),f(_i,()=>A.payload.type==="passenger"?`👥 ${A.payload.amount} Pax`:`📦 ${A.payload.amount} kg`),ni.$$click=yr=>oe(A,yr),Jo.$$click=yr=>We(A.id,yr),ue})()})}})),re(A=>{var ue=`px-2 py-0.5 rounded transition-colors whitespace-nowrap ${M()==="all"?"bg-cyan-600 text-white font-bold":"bg-gray-800 text-gray-400 hover:text-white"}`,Ue=`px-2 py-0.5 rounded transition-colors whitespace-nowrap ${M()==="near"?"bg-cyan-600 text-white font-bold":"bg-gray-800 text-gray-400 hover:text-white"}`,Qe=`px-2 py-0.5 rounded transition-colors whitespace-nowrap ${M()==="medium"?"bg-cyan-600 text-white font-bold":"bg-gray-800 text-gray-400 hover:text-white"}`,ut=`px-2 py-0.5 rounded transition-colors whitespace-nowrap ${M()==="long"?"bg-cyan-600 text-white font-bold":"bg-gray-800 text-gray-400 hover:text-white"}`,St=`px-2 py-0.5 rounded transition-colors whitespace-nowrap ${M()==="inRange"?"bg-cyan-600 text-white font-bold":"bg-gray-800 text-cyan-400 border border-cyan-800/40 hover:text-white"}`,Ct=`Airfields within aircraft maximum range (${T().maxRangeNm} NM)`,It=H()<=T().maxRangeNm?"text-emerald-400":"text-rose-400",Dt=`h-full rounded-full transition-all duration-300 ${H()<=T().maxRangeNm?"bg-gradient-to-r from-emerald-500 via-cyan-500 to-indigo-500":"bg-rose-500"}`,Pn=`${Math.min(100,Math.max(2,Te()))}%`,Ci=T().maxPassengers<=0,ti=`px-3 py-1 text-xs font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${W()==="passenger"?"bg-indigo-600 text-white":"bg-gray-800 text-gray-400 hover:text-white"}`,Ln=T().maxCargoKg<=0,_i=`px-3 py-1 text-xs font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${W()==="cargo"?"bg-indigo-600 text-white":"bg-gray-800 text-gray-400 hover:text-white"}`,Mi=U(),ni=G();return ue!==A.e&&ge(rr,A.e=ue),Ue!==A.t&&ge(ar,A.t=Ue),Qe!==A.a&&ge(sr,A.a=Qe),ut!==A.o&&ge(or,A.o=ut),St!==A.i&&ge(lr,A.i=St),Ct!==A.n&&Y(lr,"title",A.n=Ct),It!==A.s&&ge(fr,A.s=It),Dt!==A.h&&ge(hr,A.h=Dt),Pn!==A.r&&((A.r=Pn)!=null?hr.style.setProperty("width",Pn):hr.style.removeProperty("width")),Ci!==A.d&&(Fn.disabled=A.d=Ci),ti!==A.l&&ge(Fn,A.l=ti),Ln!==A.u&&(Qn.disabled=A.u=Ln),_i!==A.c&&ge(Qn,A.c=_i),Mi!==A.w&&Y(An,"max",A.w=Mi),ni!==A.m&&(br.disabled=A.m=ni),A},{e:void 0,t:void 0,a:void 0,o:void 0,i:void 0,n:void 0,s:void 0,h:void 0,r:void 0,d:void 0,l:void 0,u:void 0,c:void 0,w:void 0,m:void 0}),re(()=>_e.value=d()),re(()=>Le.value=g()),re(()=>Xn.value=_()),re(()=>tr.value=c()),re(()=>Zn.value=k()),re(()=>cr.value=y()),re(()=>An.value=C()),re(()=>ei.value=v()),q})()};Ft(["keydown","keyup","click","input"]);var Yf=w('<div class="p-4 rounded-2xl bg-gray-950/80 border border-gray-800 space-y-2"><div class="flex items-center justify-between"><div><span class="text-xs font-semibold text-gray-400 uppercase tracking-wider"></span><div class="text-lg font-bold font-mono text-white mt-0.5">$<!> <span class="text-xs text-gray-400 font-normal"></span></div></div><div class="text-right text-[11px] text-gray-400 font-mono"><div>H: $</div><div>L: $</div></div></div><div class="w-full overflow-hidden"><svg viewBox="0 0 450 120"class="w-full h-28"><line x1=40 y1=15 x2=435 y2=15 stroke=#374151 stroke-dasharray=3,3 stroke-width=0.8></line><line x1=40 y1=55 x2=435 y2=55 stroke=#374151 stroke-dasharray=3,3 stroke-width=0.8></line><line x1=40 y1=95 x2=435 y2=95 stroke=#374151 stroke-width=1></line><polyline fill=none stroke-width=2.5 stroke-linecap=round stroke-linejoin=round></polyline><line y1=10 y2=95 stroke=#f59e0b stroke-width=1.8 stroke-dasharray=3,2></line><text y=7 fill=#f59e0b font-size=9 font-family=monospace font-weight=bold text-anchor=middle>NOW</text><text x=40 y=115 fill=#9ca3af font-size=9 font-family=monospace>00:00</text><text x=138.75 y=115 fill=#9ca3af font-size=9 font-family=monospace>06:00</text><text x=237.5 y=115 fill=#9ca3af font-size=9 font-family=monospace>12:00</text><text x=336.25 y=115 fill=#9ca3af font-size=9 font-family=monospace>18:00</text><text x=435 y=115 fill=#9ca3af font-size=9 font-family=monospace text-anchor=end>24:00'),Xf=w('<div class="fixed inset-0 z-[100000] flex items-center justify-center p-3 md:p-6 bg-black/80 backdrop-blur-md animate-fade-in font-sans"><div class="bg-gray-900 border border-gray-700/80 rounded-2xl w-[94vw] max-w-5xl h-[88vh] flex flex-col shadow-2xl overflow-hidden text-gray-100"><div class="px-6 py-4 border-b border-gray-800 flex items-center justify-between bg-gradient-to-r from-gray-950 via-gray-900 to-gray-950"><div class="flex items-center space-x-3"><span class=text-3xl>📚</span><div><h3 class="font-bold text-white text-lg">Pilot Flight Logbook</h3><p class="text-xs text-gray-400">Chronological history of flights, settlements and performance ratings</p></div></div><div class="flex items-center space-x-3"><button type=button><span>💥</span><span></span></button><button type=button class="w-8 h-8 rounded-full bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white flex items-center justify-center transition-colors">✕</button></div></div><div class="flex-1 overflow-y-auto p-6 space-y-4"></div><div class="px-6 py-3 bg-gray-950 border-t border-gray-800 text-right"><button type=button class="px-5 py-2 bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-semibold rounded-xl transition-colors">Close Logbook'),Zf=w(`<div class="fixed inset-0 z-[100000] flex items-center justify-center p-3 md:p-6 bg-black/80 backdrop-blur-md animate-fade-in font-sans"><div class="bg-gray-900 border border-gray-700/80 rounded-2xl w-[94vw] max-w-5xl h-[88vh] flex flex-col shadow-2xl overflow-hidden text-gray-100"><div class="px-6 py-4 border-b border-gray-800 flex items-center justify-between bg-gradient-to-r from-gray-950 via-gray-900 to-gray-950"><div class="flex items-center space-x-3"><span class=text-3xl>📈</span><div><h3 class="font-bold text-white text-lg">Aviation Market Economics</h3><p class="text-xs text-gray-400">24-Hour UTC pricing trends, commodity rates and fuel economics</p></div></div><button type=button class="w-8 h-8 rounded-full bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white flex items-center justify-center transition-colors">✕</button></div><div class="flex-1 overflow-y-auto p-6 space-y-4"><div class="grid grid-cols-1 md:grid-cols-3 gap-4"></div><div class="p-4 bg-gray-950/80 rounded-2xl border border-gray-800 space-y-2 text-xs text-gray-300"><h4 class="font-bold text-white text-sm">💡 Dynamic Market Economics Guide:</h4><p>• <b>Fixed Client Contracts:</b> Payout is locked upon contract acceptance based on exact Great-Circle distance (NM).</p><p>• <b>Settlement Upon Arrival:</b> Fuel burned during flight is deducted at the arrival airport's current fuel rate.</p><p>• <b>30-Minute Market Rotations:</b> Contract availability rotates synchronously every 30 minutes (UTC).</p><p>• <b>Pilot Rating Multipliers:</b> Smooth landings (&lt; -150 fpm) and passenger comfort grant substantial bonus revenue.</p></div></div><div class="px-6 py-3 bg-gray-950 border-t border-gray-800 text-right"><button type=button class="px-5 py-2 bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-semibold rounded-xl transition-colors">Close Market Panel`),Qf=w('<div class="p-2 space-y-3.5 font-sans text-gray-100"><div class="flex items-center justify-between px-1"><h3 class="text-base font-bold text-white tracking-wide flex items-center"><span class=mr-2>✈️</span> Flight Career</h3><span class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-blue-900/60 text-blue-300 border border-blue-700/50 font-bold">Certified Aviator</span></div><div class="grid grid-cols-3 gap-2"><div class="bg-gray-900/80 p-3 rounded-xl text-center border border-gray-800 shadow-md"><p class="text-[11px] text-gray-400">Account Balance</p><p class="font-display text-lg font-bold text-emerald-400 mt-0.5">$</p></div><div class="bg-gray-900/80 p-3 rounded-xl text-center border border-gray-800 shadow-md"><p class="text-[11px] text-gray-400">Total Flights</p><p class="font-display text-lg font-bold text-white mt-0.5"></p></div><div class="bg-gray-900/80 p-3 rounded-xl text-center border border-gray-800 shadow-md"><p class="text-[11px] text-gray-400">Active Fleet</p><p class="font-display text-lg font-bold text-sky-400 mt-0.5"> AC</p></div></div><div class="space-y-2.5 pt-1"><button type=button class="w-full px-4 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-xl font-bold text-sm shadow-md transition-all flex items-center justify-center space-x-2"><span>🛫</span><span>Flight Operations & Contracts</span></button><button type=button class="w-full px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white rounded-xl font-bold text-sm shadow-md transition-all flex items-center justify-center space-x-2"><span>🛠️</span><span>Custom Scenario Builder</span></button><button type=button class="w-full px-4 py-2.5 bg-purple-600 hover:bg-purple-500 text-white rounded-xl font-medium text-sm transition-colors shadow flex items-center justify-center space-x-2"><span>📚</span><span>Pilot Logbook & Flight Records</span></button><button type=button class="w-full px-4 py-2.5 bg-amber-600 hover:bg-amber-500 text-white rounded-xl font-medium text-sm transition-colors shadow flex items-center justify-center space-x-2"><span>📈</span><span>Aviation Market Economics'),e0=w('<div class="rounded-lg border border-red-700/50 bg-red-950/40 px-3 py-2 text-xs text-red-200">⏳ Deadline exceeded — this flight will be recorded as expired with no client payout.'),t0=w('<div class="flex items-center justify-between rounded-lg border border-amber-700/40 bg-amber-950/30 px-3 py-2 text-xs"><span class=text-amber-200>⏳ Contract flight-time remaining</span><b class="font-mono text-amber-300">'),n0=w('<div class="font-bold text-green-400 text-sm font-mono">+$'),i0=w('<div class="p-4 bg-gradient-to-br from-gray-900 via-blue-950/60 to-gray-950 border border-blue-500/50 rounded-2xl space-y-3 shadow-xl"><div class="flex justify-between items-center text-xs text-blue-300"><span class="font-bold uppercase tracking-wider flex items-center"><span></span></span><span class="font-mono bg-blue-900/80 px-2.5 py-0.5 rounded text-blue-200 text-xs font-semibold">Fixed: <!> NM</span></div><div class="flex items-start justify-between border-b border-gray-800 pb-2.5 gap-2"><div class="space-y-0.5 flex-1"><div class="text-[10px] text-gray-400 uppercase font-semibold">Origin Airport</div><div class="font-bold text-sm text-white"></div><div class="text-xs text-gray-400"></div></div><div class="text-right space-y-0.5 flex-1"><div class="text-[10px] text-emerald-400 uppercase font-semibold">Destination Airport</div><div class="font-bold text-sm text-emerald-300"></div><div class="text-xs text-gray-400"></div></div></div><div class="grid grid-cols-3 gap-2 bg-gray-950/90 rounded-xl p-3 text-center border border-gray-800"><div><div class="text-[10px] text-gray-400">Remaining Dist</div><div class="font-mono text-sm font-bold text-cyan-300 mt-0.5"> <span class="text-[10px] font-normal text-gray-400">NM</span></div></div><div><div class="text-[10px] text-gray-400">Target Bearing</div><div class="font-mono text-sm font-bold text-amber-400 mt-0.5">🧭 </div></div><div><div class="text-[10px] text-gray-400">Est. Time (ETE)</div><div class="font-mono text-sm font-bold text-white mt-0.5">~<!> <span class="text-[10px] font-normal text-gray-400">min</span></div></div></div><div class="flex items-center justify-between text-xs pt-1"><div class=text-gray-300><span>🛬 Assigned Runway: </span><b class=text-emerald-400></b></div></div><div class="flex justify-between items-center text-xs pt-2 border-t border-gray-800"><span class=text-gray-400>📦 </span><button type=button class="text-xs text-red-400 hover:text-red-300 hover:underline font-semibold">Abort Contract'),r0=w('<div class="font-bold text-red-300 text-xs">NO CLIENT PAYOUT'),a0=w('<div class="text-center py-20 text-gray-500 space-y-2"><div class=text-4xl></div><p class="text-sm font-medium">'),s0=w('<div class=space-y-3><div class="flex items-center justify-between border-b border-gray-800 pb-2"><h4 class="font-bold text-sm text-blue-400 uppercase tracking-wider">✈️ </h4><span class="text-xs text-gray-500 font-mono"> Flights Logged</span></div><div class="grid grid-cols-1 md:grid-cols-2 gap-3">'),o0=w('<span class="font-mono bg-red-900/80 text-red-200 border border-red-700/50 px-2.5 py-0.5 rounded text-xs font-bold">💥 CRASHED'),us=w("<span class=text-red-400>Fuel -$"),l0=w('<div class="flex items-center gap-3"><span class="font-bold text-green-400">Rating <!> (+$<!>)'),c0=w('<div><div class="flex justify-between items-center font-bold"><span class="text-white text-base flex items-center space-x-1.5"><span></span><span class=text-gray-500>➔</span><span></span></span></div><div class="text-gray-300 flex justify-between"><span>📦 </span><span>⏱️ <!>h</span></div><div class="flex justify-between items-center pt-2 border-t border-gray-700/50 text-xs"><span class="text-gray-500 font-mono"> • '),d0=w('<span class="font-mono bg-blue-900/60 text-blue-300 px-2.5 py-0.5 rounded text-xs"> NM'),u0=w('<div class="flex items-center gap-3"><span>');const Ir=t=>{const e=new Date().getUTCHours()+new Date().getUTCMinutes()/60,n=t.trend.map(x=>x.rates[t.metricKey]),i=Math.min(...n),r=Math.max(...n),s=r-i||1,a=450,l=120,o=40,d=15,u=15,g=25,h=a-o-d,c=l-u-g,p=t.trend.map((x,_)=>{const F=o+_/24*h,k=u+c-(x.rates[t.metricKey]-i)/s*c;return`${F.toFixed(1)},${k.toFixed(1)}`}).join(" "),y=o+e/24*h;return(()=>{var x=Yf(),_=x.firstChild,F=_.firstChild,k=F.firstChild,b=k.nextSibling,M=b.firstChild,N=M.nextSibling,W=N.nextSibling,$=W.nextSibling,R=F.nextSibling,I=R.firstChild;I.firstChild;var B=I.nextSibling;B.firstChild;var O=_.nextSibling,C=O.firstChild,K=C.firstChild,v=K.nextSibling,L=v.nextSibling,G=L.nextSibling,te=G.nextSibling,E=te.nextSibling,ee=E.nextSibling,P=ee.nextSibling,j=P.nextSibling,J=j.nextSibling;return J.nextSibling,f(k,()=>t.title),f(b,()=>t.currentValue.toFixed(t.metricKey==="cargoRatePerNm"?5:t.metricKey==="passengerRatePerNm"?3:2),N),f($,()=>t.unit),f(I,()=>r.toFixed(t.metricKey==="cargoRatePerNm"?4:2),null),f(B,()=>i.toFixed(t.metricKey==="cargoRatePerNm"?4:2),null),Y(G,"points",p),Y(te,"x1",y),Y(te,"x2",y),Y(E,"x",y),re(T=>{var H=t.color,ne=t.color;return H!==T.e&&((T.e=H)!=null?b.style.setProperty("color",H):b.style.removeProperty("color")),ne!==T.t&&Y(G,"stroke",T.t=ne),T},{e:void 0,t:void 0}),x})()},f0=async t=>{var J;const[e,n]=D(!1),[i,r]=D(!1),[s,a]=D(!1),[l,o]=D(!1),[d,u]=D(!1),g=()=>{const T=!d();u(T),z.set("career_logbook_hide_crashes",T)},h=T=>{const H=t.logbook[T]||[];return d()?H.filter(ne=>ne.status!=="crashed"&&ne.arrivalIcao!=="CRASHED"):H},c=()=>Object.keys(t.logbook).filter(T=>h(T).length>0),[p,y]=D(t.currentMission),[x,_]=D(t.balance),[F,k]=D(((J=t.currentMission)==null?void 0:J.timeLimitMs)??0),b=T=>{const H=Math.max(0,Math.ceil(T/1e3)),ne=Math.floor(H/3600),se=Math.floor(H%3600/60),Te=H%60;return ne>0?`${ne}h ${String(se).padStart(2,"0")}m`:`${se}m ${String(Te).padStart(2,"0")}s`},[M,N]=D(0),[W,$]=D(""),[R,I]=D(0),[B,O]=D(!1);let C=null;pt(async()=>{const T=await z.get("career_logbook_hide_crashes",!1);u(T===!0),C=window.setInterval(()=>{var Re,Ge,Ae,We;p()!==t.currentMission&&y(t.currentMission),x()!==t.balance&&_(t.balance);const H=t.currentMission;if(!H){k(0);return}k(H.timeLimitMs>0?Math.max(0,H.timeLimitMs-(H.elapsedFlightMs||0)):0);const ne=unsafeWindow.geofs,se=(Ge=(Re=ne==null?void 0:ne.aircraft)==null?void 0:Re.instance)==null?void 0:Ge.llaLocation;if(!se)return;const Te=H.destinationAirport,U=ht(se[0],se[1],Te.lat,Te.lon);N(U),O(U<=1);const xe=zn(se[0],se[1],Te.lat,Te.lon);$($i(xe));const je=((We=(Ae=ne==null?void 0:ne.animation)==null?void 0:Ae.values)==null?void 0:We.kias)||200,Ce=Math.max(80,je),ce=Math.round(U/Ce*60);I(ce)},1e3)}),et(()=>{C!==null&&(clearInterval(C),C=null),Mt(unsafeWindow.geofs,!1)});const K=()=>{Mt(unsafeWindow.geofs,!0),a(!0)},v=()=>{a(!1),Mt(unsafeWindow.geofs,!1)},L=()=>{Mt(unsafeWindow.geofs,!0),o(!0)},G=()=>{o(!1),Mt(unsafeWindow.geofs,!1)},te=()=>{t.currentMission=null,t.saveData(),z.write("career_current_mission",null),y(null),X.warning("Contract aborted. Payload safely returned.","Operations")},E=()=>{let T=0;return Object.keys(t.logbook).forEach(H=>{T+=t.logbook[H].length}),T},ee=()=>Object.keys(t.logbook).length,P=()=>Nt.getCurrentRates(),j=()=>Nt.getTodaysTrend();return[(()=>{var T=Qf(),H=T.firstChild,ne=H.nextSibling,se=ne.firstChild,Te=se.firstChild,U=Te.nextSibling;U.firstChild;var xe=se.nextSibling,je=xe.firstChild,Ce=je.nextSibling,ce=xe.nextSibling,Re=ce.firstChild,Ge=Re.nextSibling,Ae=Ge.firstChild,We=ne.nextSibling,$e=We.firstChild,oe=$e.nextSibling,q=oe.nextSibling,Z=q.nextSibling;return f(U,()=>x().toLocaleString(),null),f(Ce,E),f(Ge,ee,Ae),f(T,S(le,{get when(){return p()},children:V=>(()=>{var ae=i0(),ie=ae.firstChild,Q=ie.firstChild,ye=Q.firstChild,fe=Q.nextSibling,Se=fe.firstChild,_e=Se.nextSibling;_e.nextSibling;var he=ie.nextSibling,Ne=he.firstChild,Le=Ne.firstChild,Pe=Le.nextSibling,me=Pe.nextSibling,we=Ne.nextSibling,Oe=we.firstChild,Xe=Oe.nextSibling,He=Xe.nextSibling,Ee=he.nextSibling,de=Ee.firstChild,Be=de.firstChild,pe=Be.nextSibling,tt=pe.firstChild,Ve=de.nextSibling,dt=Ve.firstChild,bt=dt.nextSibling;bt.firstChild;var qt=Ve.nextSibling,hn=qt.firstChild,Rt=hn.nextSibling,mn=Rt.firstChild,Et=mn.nextSibling;Et.nextSibling;var wt=Ee.nextSibling,pn=wt.firstChild,an=pn.firstChild,sn=an.nextSibling,Zt=wt.nextSibling,Gt=Zt.firstChild;Gt.firstChild;var Me=Gt.nextSibling;return f(Q,(()=>{var ze=it(()=>!!B());return()=>ze()?"🎯 Final Landing Approach (<1 NM)":`Active Flight: ${V().aircraftModel}`})(),null),f(fe,()=>V().fixedDistanceNm,_e),f(Pe,()=>xn(V().originAirport).mainTitle),f(me,()=>xn(V().originAirport).subDetail),f(Xe,()=>xn(V().destinationAirport).mainTitle),f(He,()=>xn(V().destinationAirport).subDetail),f(pe,M,tt),f(bt,()=>W()||V().initialBearingFormatted,null),f(Rt,R,Et),f(ae,S(le,{get when(){return V().isExpired},get children(){return e0()}}),wt),f(ae,S(le,{get when(){return it(()=>!V().isExpired)()&&V().timeLimitMs>0},get children(){var ze=t0(),$t=ze.firstChild,At=$t.nextSibling;return f(At,()=>b(F())),ze}}),wt),f(sn,()=>V().destinationAirport.runwayHeading||"Active Runway"),f(wt,S(le,{get when(){return!V().isExpired},get fallback(){return r0()},get children(){var ze=n0();return ze.firstChild,f(ze,()=>V().grossRevenue.toLocaleString(),null),ze}}),null),f(Gt,()=>Sn.getPayloadDescription(V().payload),null),Me.$$click=te,re(()=>ge(ye,`w-2.5 h-2.5 rounded-full ${B()?"bg-emerald-400 animate-ping":"bg-green-400 animate-pulse"} mr-2`)),ae})()}),We),$e.$$click=()=>n(!0),oe.$$click=()=>r(!0),q.$$click=K,Z.$$click=L,f(T,S(le,{get when(){return i()},get children(){return S(bn,{get mount(){return document.body},get children(){return S(Jf,{onClose:()=>r(!1),onScenarioLaunched:()=>{y(t.currentMission),_(t.balance)}})}})}}),null),f(T,S(le,{get when(){return e()},get children(){return S(bn,{get mount(){return document.body},get children(){return S(Rf,{onClose:()=>n(!1),onMissionSelected:()=>{y(t.currentMission),_(t.balance)}})}})}}),null),f(T,S(le,{get when(){return s()},get children(){return S(bn,{get mount(){return document.body},get children(){var V=Xf(),ae=V.firstChild,ie=ae.firstChild,Q=ie.firstChild,ye=Q.nextSibling,fe=ye.firstChild,Se=fe.firstChild,_e=Se.nextSibling,he=fe.nextSibling,Ne=ie.nextSibling,Le=Ne.nextSibling,Pe=Le.firstChild;return fe.$$click=g,f(_e,()=>d()?"Crashes: Hidden":"Crashes: Shown"),he.$$click=v,f(Ne,S(le,{get when(){return c().length>0},get fallback(){return(()=>{var me=a0(),we=me.firstChild,Oe=we.nextSibling;return f(we,()=>d()?"🛡️":"📖"),f(Oe,()=>d()?"No non-crashed flights recorded yet, or all records are crashes (hidden).":"No flight records logged yet. Fly contracts to build your career history!"),me})()},get children(){return S(rt,{get each(){return c()},children:me=>{const we=()=>h(me);return(()=>{var Oe=s0(),Xe=Oe.firstChild,He=Xe.firstChild;He.firstChild;var Ee=He.nextSibling,de=Ee.firstChild,Be=Xe.nextSibling;return f(He,()=>{var pe;return((pe=we()[0])==null?void 0:pe.aircraftName)||`Aircraft ${me}`},null),f(Ee,()=>we().length,de),f(Be,S(rt,{get each(){return we()},children:pe=>{const tt=pe.status==="crashed"||pe.arrivalIcao==="CRASHED";return(()=>{var Ve=c0(),dt=Ve.firstChild,bt=dt.firstChild,qt=bt.firstChild,hn=qt.nextSibling,Rt=hn.nextSibling,mn=dt.nextSibling,Et=mn.firstChild;Et.firstChild;var wt=Et.nextSibling,pn=wt.firstChild,an=pn.nextSibling;an.nextSibling;var sn=mn.nextSibling,Zt=sn.firstChild,Gt=Zt.firstChild;return ge(Ve,`p-4 rounded-2xl border text-xs space-y-2 transition-all ${tt?"bg-red-950/30 border-red-800/60 hover:bg-red-950/50":"bg-gray-800/70 hover:bg-gray-800 border-gray-700/70"}`),f(qt,()=>pe.departureIcao),ge(Rt,tt?"text-red-400 font-extrabold":""),f(Rt,()=>pe.arrivalIcao),f(dt,S(le,{when:tt,get fallback(){return(()=>{var Me=d0(),ze=Me.firstChild;return f(Me,()=>pe.flownDistanceNm,ze),Me})()},get children(){return o0()}}),null),f(Et,()=>pe.payloadDescription,null),f(wt,()=>pe.flightDurationHours,an),f(Zt,()=>new Date(pe.landingTime).toLocaleDateString(),Gt),f(Zt,()=>pe.callsign,null),f(sn,S(le,{get when(){return pe.financials},get fallback(){return(()=>{var Me=u0(),ze=Me.firstChild;return f(ze,()=>pe.status==="diverted"?"Contract Diverted":pe.status==="expired"?"Contract Expired":tt?"Mission Terminated":"Free Flight"),f(Me,S(le,{get when(){return(pe.fuelCost||0)>0},get children(){var $t=us();return $t.firstChild,f($t,()=>(pe.fuelCost||0).toLocaleString(),null),$t}}),null),re(()=>ge(ze,pe.status==="diverted"||pe.status==="expired"?"text-amber-400 font-semibold":tt?"text-red-400 font-semibold":"text-gray-400")),Me})()},get children(){var Me=l0(),ze=Me.firstChild,$t=ze.firstChild,At=$t.nextSibling,Wt=At.nextSibling,Pt=Wt.nextSibling;return Pt.nextSibling,f(Me,S(le,{get when(){return(pe.fuelCost||0)>0},get children(){var Tt=us();return Tt.firstChild,f(Tt,()=>(pe.fuelCost||0).toLocaleString(),null),Tt}}),ze),f(ze,()=>pe.financials.rating,At),f(ze,()=>pe.financials.netIncome.toLocaleString(),Pt),Me}}),null),Ve})()}})),Oe})()}})}})),Pe.$$click=v,re(me=>{var we=`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all duration-200 shadow-sm ${d()?"bg-red-950/80 border-red-700 text-red-300 hover:bg-red-900":"bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-750 hover:text-white"}`,Oe=d()?"Crashed flights hidden. Click to show.":"Crashed flights visible. Click to hide.";return we!==me.e&&ge(fe,me.e=we),Oe!==me.t&&Y(fe,"title",me.t=Oe),me},{e:void 0,t:void 0}),V}})}}),null),f(T,S(le,{get when(){return l()},get children(){return S(bn,{get mount(){return document.body},get children(){var V=Zf(),ae=V.firstChild,ie=ae.firstChild,Q=ie.firstChild,ye=Q.nextSibling,fe=ie.nextSibling,Se=fe.firstChild,_e=fe.nextSibling,he=_e.firstChild;return ye.$$click=G,f(Se,S(Ir,{get trend(){return j()},metricKey:"passengerRatePerNm",color:"#38bdf8",title:"Passenger Rate",unit:"/pax/NM",get currentValue(){return P().passengerRatePerNm}}),null),f(Se,S(Ir,{get trend(){return j()},metricKey:"cargoRatePerNm",color:"#34d399",title:"Air Cargo Rate",unit:"/kg/NM",get currentValue(){return P().cargoRatePerNm}}),null),f(Se,S(Ir,{get trend(){return j()},metricKey:"fuelRatePerGal",color:"#f87171",title:"Aviation Fuel",unit:"/gal",get currentValue(){return P().fuelRatePerGal}}),null),he.$$click=G,V}})}}),null),T})()]};Ft(["click"]);const _t=ve.create("CareerModule");function fs(t){return!!(t&&typeof t=="object"&&typeof t.icao=="string"&&t.icao.trim().length>0&&Number.isFinite(t.lat)&&t.lat>=-90&&t.lat<=90&&Number.isFinite(t.lon)&&t.lon>=-180&&t.lon<=180)}function gs(t){return!!(t&&typeof t=="object"&&typeof t.id=="string"&&typeof t.aircraftId<"u"&&typeof t.originIcao=="string"&&typeof t.destinationIcao=="string"&&fs(t.originAirport)&&fs(t.destinationAirport)&&Number.isFinite(t.fixedDistanceNm)&&t.fixedDistanceNm>=0&&t.payload&&(t.payload.type==="passenger"||t.payload.type==="cargo")&&Number.isFinite(t.payload.amount)&&t.payload.amount>0&&Number.isFinite(t.grossRevenue)&&t.grossRevenue>=0&&(t.cumulativeFlownNm===void 0||Number.isFinite(t.cumulativeFlownNm)&&t.cumulativeFlownNm>=0)&&(t.elapsedFlightMs===void 0||Number.isFinite(t.elapsedFlightMs)&&t.elapsedFlightMs>=0)&&(t.fuelStartGal===void 0||Number.isFinite(t.fuelStartGal)&&t.fuelStartGal>=0)&&(t.timeLimitMs===void 0||Number.isFinite(t.timeLimitMs)&&t.timeLimitMs>=0)&&(t.isExpired===void 0||typeof t.isExpired=="boolean"))}class g0{constructor(){m(this,"id","career");m(this,"name","Career & Transport");m(this,"version","1.0.0");m(this,"description","Flight scoring, dynamic aviation market and passenger/cargo transport contracts");m(this,"defaultEnabled",!0);m(this,"core",null);m(this,"stateMachine",null);m(this,"unbindListeners",[]);m(this,"balance",1e4);m(this,"logbook",{});m(this,"currentMission",null);m(this,"availableMissions",[]);m(this,"fuelStartGal",null);m(this,"currentAircraftMassKg",2500);m(this,"currentAircraftId","1");m(this,"currentAircraftName","Aircraft");m(this,"cancelOnCrashSetting",!0);m(this,"destArrivalTimerMs",0);m(this,"isCrashedHandled",!1);m(this,"_isEnabled",!1);m(this,"lastLla",null);m(this,"lastSaveCumulativeTime",0);m(this,"landingHandledForCurrentFlight",!1)}isEnabled(){return this._isEnabled}setCancelMissionOnCrash(e){this.cancelOnCrashSetting=e}async init(e){var r,s,a,l;this.core=e;const n=typeof unsafeWindow<"u"?unsafeWindow.geofs:void 0,i=(r=n==null?void 0:n.aircraft)==null?void 0:r.instance;(i==null?void 0:i.id)!==void 0&&(i==null?void 0:i.id)!==null&&(this.currentAircraftId=i.id,this.currentAircraftName=((s=i.aircraftRecord)==null?void 0:s.name)||((a=i.definition)==null?void 0:a.name)||"Unknown Aircraft",this.currentAircraftMassKg=Number((l=i.definition)==null?void 0:l.mass)||1500),typeof unsafeWindow<"u"&&(unsafeWindow.__efiCareerModule=this),this.stateMachine=new Zr(e.eventBus),Nt.init(),await this.loadData(),_t.info("CareerModule initialized.")}async enable(){if(this._isEnabled||!this.core)return;this._isEnabled=!0;const e=this.core.eventBus;this.cancelOnCrashSetting=await z.get("cancel_mission_on_crash")!==!1,this.unbindListeners.push(e.on("flight:tick",n=>{!this._isEnabled||!this.stateMachine||(this.stateMachine.update(n),this.checkCrashState(n),this.updateActiveMissionProgress(n),this.checkMissionTimeout(),this.checkDirectDestinationArrival(n))}),e.on("aircraft:changed",n=>{var r;const i=this.currentAircraftId;this.currentAircraftId=n.id,this.currentAircraftName=n.name,this.currentAircraftMassKg=n.massKg,(r=this.stateMachine)==null||r.reset(),this.isCrashedHandled=!1,this.destArrivalTimerMs=0,this.availableMissions=[],this.lastLla=null,this.fuelStartGal=null,_t.debug(`Aircraft updated in CareerModule: ${n.name}`),this.currentMission&&i&&String(i)!==String(n.id)&&String(this.currentMission.aircraftId)!==String(n.id)&&(_t.warn(`Aircraft changed to ${n.id} during active mission (${this.currentMission.aircraftId}). Auto-aborting contract.`),this.currentMission=null,this.saveData(),z.delete("career_current_mission"),X.warning("Active transport contract cancelled: Aircraft was changed.","Career System"))}),e.on("flight:takeoff",n=>{this.isCrashedHandled=!1,this.handleTakeoff(n)}),e.on("flight:landed",n=>{this.handleLanding(n)})),_t.info("CareerModule enabled and listening to flight dynamics")}async disable(){var e;if(this._isEnabled){this._isEnabled=!1;for(const n of this.unbindListeners)n();this.unbindListeners=[],(e=this.stateMachine)==null||e.reset(),_t.info("CareerModule disabled")}}async loadData(){try{const e=await z.read("career_data",{balance:1e4,logbook:{},currentMission:null});if(e){this.balance=Number.isFinite(e.balance)?Math.max(0,e.balance):1e4;const i=e.logbook;this.logbook=i&&typeof i=="object"&&!Array.isArray(i)?Object.fromEntries(Object.entries(i).filter(([,r])=>Array.isArray(r))):{}}const n=await z.read("career_current_mission");n!==void 0?this.currentMission=gs(n)?n:null:this.currentMission=gs(e==null?void 0:e.currentMission)?e.currentMission:null,this.currentMission&&(_t.info(`Active mission successfully resumed on boot: En route to ${this.currentMission.destinationIcao}`),setTimeout(()=>{this.currentMission&&X.info(`Active Contract Resumed: En route to ${this.currentMission.destinationIcao} (${this.currentMission.destinationAirport.name||"Destination"})`,"Operations")},1200))}catch(e){_t.error("Failed to load career data:",e)}}saveData(){try{z.write("career_data",{balance:this.balance,logbook:this.logbook,currentMission:this.currentMission}),z.write("career_current_mission",this.currentMission)}catch(e){_t.error("Failed to save career data:",e)}}updateActiveMissionProgress(e){const n=this.currentMission;if(!n){e.groundContact&&(this.lastLla=[e.lla[0],e.lla[1]]);return}let i=!1;if(!e.groundContact&&e.kias>35){const r=Number.isFinite(e.deltaTime)?Math.max(0,e.deltaTime*1e3):0;if(r>0){const l=Number.isFinite(n.elapsedFlightMs)?Math.max(0,n.elapsedFlightMs):0;n.elapsedFlightMs=l+r,i=!0}const s=e.lla[0],a=e.lla[1];if(Number.isFinite(s)&&Number.isFinite(a)){if(this.lastLla){const l=na(this.lastLla[0],this.lastLla[1],s,a);if(Number.isFinite(l)&&l>0&&l<5){const o=Number.isFinite(n.cumulativeFlownNm)?Math.max(0,n.cumulativeFlownNm):0;n.cumulativeFlownNm=o+l,i=!0}}this.lastLla=[s,a]}}else e.groundContact&&(this.lastLla=[e.lla[0],e.lla[1]]);i&&Date.now()-this.lastSaveCumulativeTime>1e4&&(this.lastSaveCumulativeTime=Date.now(),this.saveData())}checkMissionTimeout(){const e=this.currentMission;if(!e||e.isExpired||!Number.isFinite(e.timeLimitMs)||e.timeLimitMs<=0)return;const n=Number.isFinite(e.elapsedFlightMs)?Math.max(0,e.elapsedFlightMs):0;n<e.timeLimitMs||(this.currentMission={...e,isExpired:!0},this.saveData(),Hn.show({title:"Contract Expired ⏳",content:`
+        <div class="text-center space-y-2 p-2">
+          <p class="font-semibold text-amber-600 dark:text-amber-400">The delivery deadline for ${e.destinationIcao} was exceeded.</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400">No client payout will be awarded. Continue to a safe landing; the flight will be recorded as expired.</p>
+        </div>
+      `,type:"warning",position:"center",icon:"⏳",overlay:!0,buttons:[{text:"Acknowledge",onClick:()=>{},style:"primary"}]}),_t.warn(`Contract to ${e.destinationIcao} expired after ${(n/6e4).toFixed(1)} simulator minutes.`))}checkDirectDestinationArrival(e){var r;if(!this.currentMission){this.destArrivalTimerMs=0;return}const n=this.currentMission.destinationAirport;if(!n)return;if(ht(e.lla[0],e.lla[1],n.lat,n.lon)<=1&&e.groundContact&&e.kias<25){if(this.destArrivalTimerMs+=e.deltaTime*1e3,this.destArrivalTimerMs>=3e3){this.destArrivalTimerMs=0;const s=this.currentMission,a=(r=this.stateMachine)==null?void 0:r.getTrackingData(),l=a?Date.now()-a.takeoffTimestamp:6e4,o=Math.max((a==null?void 0:a.flownDistanceNm)||0,s.cumulativeFlownNm||0,a?0:s.fixedDistanceNm);this.handleLanding({airportIcao:n.icao,coordinates:e.lla,departureIcao:(a==null?void 0:a.departureIcao)||this.currentMission.originIcao,departureCoords:a==null?void 0:a.departureCoords,timestamp:Date.now(),flightDurationMs:Math.max(3e4,l),flownDistanceNm:Math.max(1,o),maxGForce:a?a.maxGForce:1.2,touchdownVsfpm:e.verticalSpeedFpm||-150})}}else this.destArrivalTimerMs=0}checkCrashState(e){var r,s;if(this.isCrashedHandled||!this.currentMission)return;const n=unsafeWindow.geofs;(((s=(r=n==null?void 0:n.aircraft)==null?void 0:r.instance)==null?void 0:s.crashed)===!0||e.gForce>9.5)&&(this.isCrashedHandled=!0,this.cancelOnCrashSetting&&this.handleCrash())}handleCrash(){var p,y;const e=this.currentMission;if(!e)return;const n=Math.min(this.balance,Math.round(e.grossRevenue*.3+1500));this.balance=Math.max(0,this.balance-n);const i=String(this.currentAircraftId);this.logbook[i]||(this.logbook[i]=[]);const r=unsafeWindow.geofs,s=((p=r==null?void 0:r.userRecord)==null?void 0:p.callsign)||"Pilot",a=Date.now(),l=(y=this.stateMachine)==null?void 0:y.getTrackingData(),o=Math.max(0,a-((l==null?void 0:l.takeoffTimestamp)??e.acceptedAt??a)),d=Number.isFinite(e.elapsedFlightMs)&&(e.elapsedFlightMs||0)>0?e.elapsedFlightMs:o,u=a-d,g=Number.isFinite(e.cumulativeFlownNm)?Math.max(0,e.cumulativeFlownNm):0,h=l==null?void 0:l.flownDistanceNm,c=Math.max(g,Number.isFinite(h)?Math.max(0,h):0);this.logbook[i].unshift({aircraftId:this.currentAircraftId,aircraftName:this.currentAircraftName,departureIcao:e.originIcao,arrivalIcao:"CRASHED",takeoffTime:u,landingTime:a,flightDurationHours:(d/36e5).toFixed(2),flownDistanceNm:Math.round(c*10)/10,fixedDistanceNm:e.fixedDistanceNm,payloadDescription:Sn.getPayloadDescription(e.payload),callsign:s,status:"crashed"}),this.currentMission=null,this.fuelStartGal=null,this.lastLla=null,this.destArrivalTimerMs=0,this.landingHandledForCurrentFlight=!0,this.saveData(),z.delete("career_current_mission"),Hn.show({title:"Mission Failed: Aircraft Crashed 💥",content:`
+        <div class="text-center space-y-3 font-sans p-2">
+          <p class="text-red-500 font-bold text-sm">Aircraft structural failure or high-impact crash detected.</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400">
+            Contract cancelled. Emergency services & insurance deductibles: <span class="text-red-500 font-bold">-$${n}</span>
+          </p>
+          <p class="text-xs font-bold text-gray-700 dark:text-gray-300">Remaining Balance: $${this.balance}</p>
+        </div>
+      `,type:"error",position:"center",icon:"💥",overlay:!0,buttons:[{text:"Acknowledge",onClick:()=>{},style:"primary"}]}),_t.warn(`Mission failed due to crash. Penalty: $${n}`)}handleTakeoff(e){this.landingHandledForCurrentFlight=!1;const n=ke.currentFuelGal;if(ke.isActive&&Number.isFinite(n)?this.currentMission&&Number.isFinite(this.currentMission.fuelStartGal)?this.fuelStartGal=Math.max(0,this.currentMission.fuelStartGal):(this.fuelStartGal=Math.max(0,n),this.currentMission&&(this.currentMission.fuelStartGal=this.fuelStartGal,this.saveData())):this.fuelStartGal=null,this.currentMission){const i=Sn.getPayloadDescription(this.currentMission.payload);this.currentMission.isExpired?X.warning(`Contract expired. No payout is available; continue to a safe landing at ${this.currentMission.destinationIcao}.`,"Career"):X.success(`<b>Mission Active!</b><br/>En route to: <b>${this.currentMission.destinationIcao}</b><br/>Payload: ${i}`,"Career"),_t.info(`Departed ${e.airportIcao} on mission to ${this.currentMission.destinationIcao}`)}else X.info(`Departed from ${e.airportIcao}. Free flight recorded.`,"Career"),_t.info(`Departed ${e.airportIcao} in free flight mode.`)}handleLanding(e){var te;if(this.landingHandledForCurrentFlight){_t.debug(`Ignoring duplicate landing signal at ${e.airportIcao}`);return}this.landingHandledForCurrentFlight=!0;const{airportIcao:n,flightDurationMs:i,flownDistanceNm:r,maxGForce:s,touchdownVsfpm:a}=e,l=Nt.getCurrentRates(),o=unsafeWindow.geofs,d=((te=o==null?void 0:o.userRecord)==null?void 0:te.callsign)||"Pilot",u=this.currentMission,g=Number.isFinite(i)?Math.max(0,i):0,h=Number.isFinite(u==null?void 0:u.cumulativeFlownNm)?Math.max(0,u.cumulativeFlownNm):0,c=Number.isFinite(r)?Math.max(0,r):0,p=Math.round(Math.max(c,h)*10)/10,y=Number.isFinite(u==null?void 0:u.elapsedFlightMs)?Math.max(0,u.elapsedFlightMs):0,x=u&&y>0?y:g,_=u?x:g,F=!!(u&&(u.isExpired===!0||Number.isFinite(u.timeLimitMs)&&u.timeLimitMs>0&&x>=u.timeLimitMs));let k,b="Flight Summary 🛬",M="info",N="";const W=_/1e3,$=Math.max(1,W*.04),R=this.fuelStartGal,I=ke.currentFuelGal,O=ke.isActive&&R!==null&&Number.isFinite(R)&&Number.isFinite(I)?Math.max(0,R-I):$,C=Number.isFinite(l.fuelRatePerGal)?Math.max(0,l.fuelRatePerGal):0,K=Math.round(O*C);let v="completed";if(u){const E=ht(e.coordinates[0],e.coordinates[1],u.destinationAirport.lat,u.destinationAirport.lon),ee=n===u.destinationIcao||E<=1.2;if(F)v="expired",M="warning",b="Contract Expired / No Payout ⏳",this.balance=Math.max(0,this.balance-K),N=`
+          <div class="text-center space-y-2 p-2">
+            <p class="font-semibold text-amber-600 dark:text-amber-400">The delivery deadline for ${u.destinationIcao} was exceeded.</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400">No client payout was awarded. Fuel expenses: -$${K} (${O.toFixed(2)} gal).</p>
+            <p class="text-xs font-bold text-gray-700 dark:text-gray-300">Balance: $${this.balance}</p>
+          </div>
+        `;else if(ee){k=Ys.calculateSettlement(u.grossRevenue,u.fixedDistanceNm,u.ratePerUnitNm,u.baseHandlingFee,x,u.expectedDurationMs,s,a,O,l.fuelRatePerGal),this.balance+=k.netIncome,b=`Contract Completed: Rating ${k.rating} ✈️`,M=k.rating==="S"||k.rating==="A"?"success":"info";const P=Sn.getPayloadDescription(u.payload),j=k.totalBonusPenalty>=0?"text-green-500":"text-red-500",J=k.totalBonusPenalty>=0?"+$":"-$";N=`
+          <div class="space-y-3 font-sans text-sm">
+            <div class="bg-gray-100 dark:bg-gray-800/60 p-3 rounded-lg border border-gray-200 dark:border-gray-700">
+              <div class="flex justify-between items-center mb-1">
+                <span class="font-bold text-base text-gray-900 dark:text-white">${u.originIcao} ➔ ${u.destinationIcao}</span>
+                <span class="font-mono bg-blue-100 dark:bg-blue-900/60 text-blue-800 dark:text-blue-200 px-2 py-0.5 rounded text-xs">
+                  Fixed: ${u.fixedDistanceNm} NM
+                </span>
+              </div>
+              <div class="text-xs text-gray-500 dark:text-gray-400">
+                Flown: ${p} NM | Time: ${(x/6e4).toFixed(1)}m | Payload: ${P}
+              </div>
+            </div>
+
+            <div class="space-y-1.5 p-3 bg-gray-50 dark:bg-black/30 rounded-lg text-xs">
+              <div class="flex justify-between">
+                <span>Fixed Contract Value:</span>
+                <span class="font-semibold text-gray-800 dark:text-gray-200">$${k.grossContractRevenue}</span>
+              </div>
+              <div class="flex justify-between ${j}">
+                <span>Performance & Comfort (VS: ${a.toFixed(0)} fpm, Max G: ${s}G):</span>
+                <span>${J}${Math.abs(k.totalBonusPenalty)}</span>
+              </div>
+              <div class="flex justify-between text-red-500">
+                <span>Fuel Expenses (${k.burnedFuelGal} gal @ $${k.fuelPricePerGal}/gal):</span>
+                <span>-$${k.fuelCost}</span>
+              </div>
+              <div class="border-t border-gray-300 dark:border-gray-700 pt-2 mt-2 flex justify-between font-bold text-sm">
+                <span class="text-gray-900 dark:text-white">Net Payout:</span>
+                <span class="text-green-600 dark:text-green-400">+$${k.netIncome}</span>
+              </div>
+              <div class="flex justify-between text-xs text-gray-500">
+                <span>New Account Balance:</span>
+                <span class="font-bold text-gray-700 dark:text-gray-300">$${this.balance}</span>
+              </div>
+            </div>
+          </div>
+        `,_t.info(`Mission to ${u.destinationIcao} complete. Net income: $${k.netIncome}`)}else v="diverted",M="warning",b="Mission Diverted / Incomplete ⚠️",this.balance=Math.max(0,this.balance-K),N=`
+          <div class="text-center space-y-2 p-2">
+            <p class="font-semibold text-amber-600 dark:text-amber-400">Landed at ${n} instead of ${u.destinationIcao}</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400">
+              Contract payload was safely returned. No client payout awarded. Fuel expenses: -$${K} (${O.toFixed(2)} gal).
+            </p>
+            <p class="text-xs font-bold text-gray-700 dark:text-gray-300">Balance: $${this.balance}</p>
+          </div>
+        `,_t.warn(`Mission diverted. Landed at ${n} instead of ${u.destinationIcao}`);this.currentMission=null,z.write("career_current_mission",null)}else this.balance=Math.max(0,this.balance-K),N=`
+        <div class="text-center space-y-2 p-2">
+          <p class="font-semibold text-blue-600 dark:text-blue-400">Flight Complete: ${n}</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400">
+            Recorded ${(_/6e4).toFixed(1)} min free flight (${p} NM).
+          </p>
+          <p class="text-xs text-red-400">Fuel expenses: -$${K} (${O.toFixed(2)} gal).</p>
+          <p class="text-xs text-gray-400">Accept contracts in Flight Operations to earn revenue!</p>
+          <p class="text-xs font-bold text-gray-700 dark:text-gray-300">Balance: $${this.balance}</p>
+        </div>
+      `;const L=String(this.currentAircraftId);this.logbook[L]||(this.logbook[L]=[]);const G={aircraftId:this.currentAircraftId,aircraftName:this.currentAircraftName,departureIcao:u?u.originIcao:e.departureIcao||(e.departureCoords?Un(e.departureCoords[0],e.departureCoords[1]).icao:"ORIG"),arrivalIcao:n,takeoffTime:Date.now()-_,landingTime:Date.now(),flightDurationHours:(_/36e5).toFixed(2),flownDistanceNm:p,fixedDistanceNm:(u==null?void 0:u.fixedDistanceNm)??p,payloadDescription:u?Sn.getPayloadDescription(u.payload):"Free Flight",financials:k,fuelCost:(k==null?void 0:k.fuelCost)??K,callsign:d,status:v};this.logbook[L].unshift(G),this.fuelStartGal=null,this.lastLla=null,this.destArrivalTimerMs=0,this.saveData(),Hn.show({title:b,content:N,type:M,position:"center",icon:"📋",overlay:!0,width:"max-w-md",buttons:[{text:"Close",onClick:()=>{},style:"primary"}]})}getTabDefinition(){return{id:"career",title:"Career",icon:ad,order:40,className:"bg-gray-800 dark:bg-black/70",render:async()=>await f0(this)}}getSettingsDefinition(){return{id:"career",label:"Career & Transport",description:"Flight logging, fixed contract missions and aviation market economics"}}}const h0=new g0,Dr=ve.create("TransportModule");class m0{constructor(){m(this,"id","transport");m(this,"name","Transport Operations");m(this,"version","1.0.0");m(this,"description","Commercial flight contract dispatch board, cargo/passenger payloads and operations");m(this,"defaultEnabled",!0);m(this,"requires",["career"]);m(this,"core",null);m(this,"_isEnabled",!1);m(this,"unbindListeners",[]);m(this,"currentMission",null)}isEnabled(){return this._isEnabled}async init(e){this.core=e,unsafeWindow.__efiTransportModule=this,await this.loadActiveMission(),Dr.info("TransportModule initialized.")}async enable(){this._isEnabled||!this.core||(this._isEnabled=!0,this.unbindListeners.push(this.core.eventBus.on("flight:landed",()=>{})),Dr.info("TransportModule enabled"))}async disable(){if(!(!this._isEnabled||!this.core)){this._isEnabled=!1;for(const e of this.unbindListeners)e();this.unbindListeners=[],Dr.info("TransportModule disabled")}}async loadActiveMission(){const e=await z.get("career_current_mission");e&&typeof e=="object"&&(this.currentMission=e)}setActiveMission(e){this.currentMission=e,z.write("career_current_mission",e)}abortCurrentMission(){if(!this.currentMission)return;const e=this.currentMission;this.setActiveMission(null),X.warning(`Contract aborted: ${e.originIcao} ➔ ${e.destinationIcao}. Payload safely returned.`,"Transport Operations")}}const p0=new m0,Or=ve.create("MarketModule");class b0{constructor(){m(this,"id","market");m(this,"name","Aviation Market");m(this,"version","1.0.0");m(this,"description","Real-time economic index, dynamic passenger/cargo rates and fuel spot market");m(this,"defaultEnabled",!0);m(this,"requires",["career"]);m(this,"core",null);m(this,"_isEnabled",!1)}isEnabled(){return this._isEnabled}getCore(){return this.core}async init(e){this.core=e,unsafeWindow.__efiMarketModule=this,Nt.init(),Or.info("MarketModule initialized.")}async enable(){this._isEnabled||(this._isEnabled=!0,Or.info("MarketModule enabled"))}async disable(){this._isEnabled&&(this._isEnabled=!1,Or.info("MarketModule disabled"))}getCurrentRates(){return Nt.getCurrentRates()}getTodaysTrend(){return Nt.getTodaysTrend()}}const x0=new b0,hi=ve.create("SaveManager"),y0="aircraft_save",Yn=()=>{var t,e;return(e=(t=unsafeWindow.geofs)==null?void 0:t.aircraft)==null?void 0:e.instance},jr=()=>{const t=Yn();return t!=null&&t.id?`${y0}_${t.id}`:(hi.warn("No aircraft loaded"),null)},v0=()=>{var i;const{allowed:t}=Bt.Definition||{allowed:[]},e=(i=Yn())==null?void 0:i.definition;if(!e||!t)return{};const n={};for(const r of t)r.name&&r.name in e&&(n[r.name]=e[r.name]);return n},w0=()=>{var i;const{allowed:t}=Bt.Engines||{allowed:[]},e=(i=Yn())==null?void 0:i.engines;if(!e||!t)return[];const n=[];for(let r=0;r<e.length;r++){const s={};for(const a of t)a.name&&a.name in e[r]&&(s[a.name]=e[r][a.name]);n.push({index:r,name:e[r].name||`Engine ${r+1}`,data:s})}return n},$0=t=>{var i;const e=(i=Yn())==null?void 0:i.definition;if(!e)return 0;let n=0;for(const[r,s]of Object.entries(t))r in e&&(e[r]=s,n++);return n},S0=t=>{var i;const e=(i=Yn())==null?void 0:i.engines;if(!e)return 0;let n=0;for(const r of t)if(r.index<e.length)for(const[s,a]of Object.entries(r.data))s in e[r.index]&&(e[r.index][s]=a,n++);return n};class hs{static async save(){var e;try{const n=jr();if(!n)return X.errorNow("No aircraft loaded"),!1;const i=Yn(),r=v0(),s=w0();if(Object.keys(r).length===0&&s.length===0)return X.errorNow("No data to save"),!1;const a={aircraftId:i.id,aircraftName:((e=i.definition)==null?void 0:e.name)||"Unknown",timestamp:Date.now(),version:z.version,definition:r,engines:s};await z.set(n,a);const l=Object.keys(r).length,o=s.reduce((d,u)=>d+Object.keys(u.data).length,0);return X.successNow(`Saved ${a.aircraftName}: ${l} definition, ${o} engine properties`),!0}catch(n){return hi.error("Save failed:",n),X.errorNow("Failed to save aircraft configuration"),!1}}static async load(){try{const e=jr();if(!e)return X.errorNow("No aircraft loaded"),!1;const n=await z.get(e);if(!n)return X.infoNow("No saved configuration found for this aircraft"),!1;let i=n;if(typeof n=="string")try{i=JSON.parse(n)}catch(l){hi.error("Failed to parse save data string:",l)}let r=0,s=0;i.definition&&Object.keys(i.definition).length>0&&(r=$0(i.definition)),i.engines&&i.engines.length>0&&(s=S0(i.engines));const a=new Date(i.timestamp).toLocaleString();return X.successNow(`Loaded: ${r} def, ${s} eng props (saved: ${a})`),setTimeout(()=>De.reload(),100),!0}catch(e){return hi.error("Load failed:",e),X.errorNow("Failed to load aircraft configuration"),!1}}static async delete(){try{const e=jr();return e?await z.has(e)?(await z.remove(e),X.successNow("Saved configuration deleted"),!0):(X.infoNow("No saved configuration to delete"),!1):(X.errorNow("No aircraft loaded"),!1)}catch(e){return hi.error("Delete failed:",e),X.errorNow("Failed to delete saved configuration"),!1}}}const Vt=ve.create("ConfigurationManager"),Ti="addon_aircraft_profiles",Ni="addon_global_profiles",be={fuelCapacityMultiplier:ke.STORAGE_KEYS.capacityMultiplier,fuelConsumptionMultiplier:ke.STORAGE_KEYS.consumptionMultiplier,radarRange:zt.range,radarShowLabels:zt.showLabels,radarSweepSpeed:zt.sweepSpeed,radarShowDestination:zt.showDestination,radarShowAirports:zt.showAirports,radarShowTerrainMap:zt.showTerrainMap,radarShowTraffic:zt.showTraffic,radarAirborneOnly:zt.airborneTrafficOnly,radarBlimpEffect:zt.blimpEffect,radarBlimpOpacity:zt.blimpOpacity,markerSelfColor:dn.selfColor,markerOtherColor:dn.otherColor,markerStrokeColor:dn.strokeColor,cancelMissionOnCrash:"cancel_mission_on_crash",careerLogbookHideCrashes:"career_logbook_hide_crashes"},ms={[be.fuelCapacityMultiplier]:1,[be.fuelConsumptionMultiplier]:1,[be.radarRange]:50,[be.radarShowLabels]:!0,[be.radarSweepSpeed]:4,[be.radarShowDestination]:!0,[be.radarShowAirports]:!0,[be.radarShowTerrainMap]:!0,[be.radarShowTraffic]:!0,[be.radarAirborneOnly]:!1,[be.radarBlimpEffect]:!0,[be.radarBlimpOpacity]:.9,[be.markerSelfColor]:"#ffc107",[be.markerOtherColor]:"#3155B1",[be.markerStrokeColor]:"#ffffff",[be.cancelMissionOnCrash]:!0,[be.careerLogbookHideCrashes]:!1},ps=["Alpha","Bravo","Charlie","Delta","Echo","Foxtrot","Golf","Hotel","India","Kilo","Lima","Mike","Nova","Omega","Phantom","Sierra","Tango","Victor","Vortex","Whiskey","Zenith"],bs=["Fleet","Cruiser","Skyline","Heavy","Aero","Stratosphere","Horizon","Mach","Viper","Titan","Falcon"];class Ot{static generateAutoName(e,n){const i=new Date().getFullYear(),r=ps[Math.floor(Math.random()*ps.length)];if(e==="global"){const s=Math.floor(10+Math.random()*90);return`Config-${r}-${i}-${s}`}else{const s=bs[Math.floor(Math.random()*bs.length)];let a=n?n.replace(/[^a-zA-Z0-9]/g,"").slice(0,10):"";return a||(a="Heavy"),`${s}-${a}-${r}`}}static async getAircraftProfiles(){try{const e=await z.get(Ti,[]);return Array.isArray(e)?e:[]}catch(e){return Vt.error("Failed to read aircraft profiles:",e),[]}}static async saveAircraftProfile(e,n){var i,r,s,a;try{const l=unsafeWindow.geofs,o=(i=l==null?void 0:l.aircraft)==null?void 0:i.instance;if(!(o!=null&&o.id))return X.errorNow("No active aircraft loaded in GeoFS"),null;const d=((r=o.definition)==null?void 0:r.name)||`Aircraft ${o.id}`,u=(e==null?void 0:e.trim())||this.generateAutoName("aircraft",d),g={},h=((s=Bt.Definition)==null?void 0:s.allowed)||[];if(o.definition)if(h.length>0)for(const k of h)k.name&&k.name in o.definition&&(g[k.name]=o.definition[k.name]);else for(const[k,b]of Object.entries(o.definition))(typeof b=="number"||typeof b=="string"||typeof b=="boolean")&&(g[k]=b);const c=[],p=((a=Bt.Engines)==null?void 0:a.allowed)||[];let y=0,x=0;if(Array.isArray(o.engines))for(let k=0;k<o.engines.length;k++){const b=o.engines[k],M={};if(p.length>0)for(const N of p)N.name&&N.name in b&&(M[N.name]=b[N.name]);else for(const[N,W]of Object.entries(b))(typeof W=="number"||typeof W=="string"||typeof W=="boolean")&&(M[N]=W);typeof b.thrust=="number"&&b.thrust>y&&(y=b.thrust),typeof b.maxRPM=="number"&&b.maxRPM>x&&(x=b.maxRPM),c.push({index:k,name:b.name||`Engine ${k+1}`,data:M})}const _={id:`ac_profile_${Date.now()}_${Math.random().toString(36).slice(2,7)}`,name:u,type:"aircraft",aircraftId:o.id,aircraftName:d,createdAt:Date.now(),updatedAt:Date.now(),version:z.version,notes:(n==null?void 0:n.trim())||void 0,definition:g,engines:c,summary:{definitionPropsCount:Object.keys(g).length,enginesCount:c.length,maxThrust:y||void 0,maxRPM:x||void 0}},F=await this.getAircraftProfiles();return F.unshift(_),await z.set(Ti,F),X.successNow(`Saved Aircraft Profile: "${_.name}" (${_.summary.definitionPropsCount} props, ${_.summary.enginesCount} engines)`),_}catch(l){return Vt.error("Failed to save aircraft profile:",l),X.errorNow("Failed to save aircraft profile: "+String(l)),null}}static async applyAircraftProfile(e){var n;try{const i=unsafeWindow.geofs,r=(n=i==null?void 0:i.aircraft)==null?void 0:n.instance;if(!r)return X.errorNow("No active aircraft in GeoFS"),!1;let s=0;if(r.definition&&e.definition)for(const[l,o]of Object.entries(e.definition))l in r.definition&&(r.definition[l]=o,s++);let a=0;if(Array.isArray(r.engines)&&Array.isArray(e.engines)){for(const l of e.engines)if(l.index<r.engines.length){const o=r.engines[l.index];for(const[d,u]of Object.entries(l.data))d in o&&(o[d]=u,a++)}}return X.successNow(`Applied Profile "${e.name}": ${s} definitions, ${a} engine props updated`),!0}catch(i){return Vt.error("Failed to apply aircraft profile:",i),X.errorNow("Failed to apply aircraft profile: "+String(i)),!1}}static async getGlobalProfiles(){try{const e=await z.get(Ni,[]);return Array.isArray(e)?e:[]}catch(e){return Vt.error("Failed to read global profiles:",e),[]}}static async saveGlobalProfile(e,n){try{const i=(e==null?void 0:e.trim())||this.generateAutoName("global"),r=De.modules.getAll(),s={},a=[],l=[];for(const g of r){const h=De.modules.isEnabled(g.id);s[g.id]=h,h?a.push(g.name||g.id):l.push(g.name||g.id)}const o={};for(const[g,h]of Object.entries(ms))o[g]=await z.get(g,h);const d={id:`global_profile_${Date.now()}_${Math.random().toString(36).slice(2,7)}`,name:i,type:"global",createdAt:Date.now(),updatedAt:Date.now(),version:z.version,notes:(n==null?void 0:n.trim())||void 0,modules:s,settings:o,summary:{enabledModules:a,disabledModules:l}},u=await this.getGlobalProfiles();return u.unshift(d),await z.set(Ni,u),X.successNow(`Saved Global Profile: "${d.name}" (${a.length} modules active)`),d}catch(i){return Vt.error("Failed to save global profile:",i),X.errorNow("Failed to save global profile: "+String(i)),null}}static async applyGlobalProfile(e){try{if(!e||!e.modules||typeof e.modules!="object"||Array.isArray(e.modules))throw new Error("Global profile is missing its module-state map.");if(e.settings!==void 0&&(!e.settings||typeof e.settings!="object"||Array.isArray(e.settings)))throw new Error("Global profile contains an invalid settings map.");for(const[i,r]of Object.entries(e.modules)){if(typeof r!="boolean")continue;if(!De.modules.get(i)){Vt.warn(`Skipping unknown module "${i}" in global profile.`);continue}if(De.modules.isEnabled(i)===r)continue;if(!(r?await De.modules.enable(i):await De.modules.disable(i)))throw new Error(`Could not ${r?"enable":"disable"} module "${i}".`)}await this.applyGlobalSettings(e.settings||{});const n=De.modules.getAll().filter(i=>De.modules.isEnabled(i.id)).length;return X.successNow(`Applied Global Profile "${e.name}" (${n} modules active)`),zs(),!0}catch(n){return Vt.error("Failed to apply global profile:",n),X.errorNow("Failed to apply global profile: "+String(n)),!1}}static async applyGlobalSettings(e){var g,h,c;const n={...e},i=new Set(["fuel_multiplier","fuel_infinite","radar_range_nm","radar_show_runways"]);if(n.fuel_multiplier!==void 0){const p=Number(n.fuel_multiplier);Number.isFinite(p)&&(n[g=be.fuelConsumptionMultiplier]??(n[g]=p))}n.radar_range_nm!==void 0&&(n[h=be.radarRange]??(n[h]=n.radar_range_nm)),n.radar_show_runways!==void 0&&(n[c=be.radarShowAirports]??(n[c]=n.radar_show_runways)),n.fuel_infinite!==void 0&&Vt.warn("Ignoring legacy fuel_infinite profile setting; unlimited fuel is not supported by the current fuel engine.");const r=new Set,s=(p,y)=>{const x=n[p];typeof x=="number"&&Number.isFinite(x)&&(y(x),r.add(p))},a=(p,y)=>{const x=n[p];typeof x=="boolean"&&(y(x),r.add(p))},l=(p,y)=>{const x=n[p];typeof x=="string"&&/^#[0-9a-f]{6}$/i.test(x)&&(y(x),r.add(p))};s(be.fuelCapacityMultiplier,p=>ke.setCapacityMultiplier(p)),s(be.fuelConsumptionMultiplier,p=>ke.setConsumptionMultiplier(p)),s(be.radarRange,p=>Ze.setRange(p)),s(be.radarSweepSpeed,p=>Ze.setSweepSpeed(p)),s(be.radarBlimpOpacity,p=>Ze.setBlimpOpacity(p)),a(be.radarShowLabels,p=>Ze.setShowLabels(p)),a(be.radarShowDestination,p=>Ze.setShowDestination(p)),a(be.radarShowAirports,p=>Ze.setShowAirports(p)),a(be.radarShowTerrainMap,p=>Ze.setShowTerrainMap(p)),a(be.radarShowTraffic,p=>Ze.setShowTraffic(p)),a(be.radarAirborneOnly,p=>Ze.setAirborneTrafficOnly(p)),a(be.radarBlimpEffect,p=>Ze.setBlimpEffect(p)),l(be.markerSelfColor,p=>jt.setSelfColor(p)),l(be.markerOtherColor,p=>jt.setOtherColor(p)),l(be.markerStrokeColor,p=>jt.setStrokeColor(p));const o=n[be.cancelMissionOnCrash];a(be.cancelMissionOnCrash,p=>{var y,x;(x=(y=unsafeWindow.__efiCareerModule)==null?void 0:y.setCancelMissionOnCrash)==null||x.call(y,p)});const d=n[be.careerLogbookHideCrashes];typeof d=="boolean"&&(await z.set(be.careerLogbookHideCrashes,d),r.add(be.careerLogbookHideCrashes));const u=new Set(Object.keys(ms));for(const[p,y]of Object.entries(n))if(!(r.has(p)||i.has(p))){if(u.has(p)){Vt.warn(`Ignoring invalid value for global profile setting "${p}".`);continue}await z.set(p,y)}typeof o=="boolean"&&await z.set(be.cancelMissionOnCrash,o)}static async deleteProfile(e,n){try{if(n==="aircraft"){const r=(await this.getAircraftProfiles()).filter(s=>s.id!==e);await z.set(Ti,r)}else{const r=(await this.getGlobalProfiles()).filter(s=>s.id!==e);await z.set(Ni,r)}return X.successNow("Profile deleted successfully"),!0}catch(i){return Vt.error("Failed to delete profile:",i),X.errorNow("Failed to delete profile"),!1}}static exportProfileJson(e){return JSON.stringify(e,null,2)}static async importProfileJson(e){try{const n=JSON.parse(e);if(!n||!n.type||!n.name)throw new Error("Invalid profile JSON structure: missing type or name");if(n.id=`${n.type}_imported_${Date.now()}`,n.updatedAt=Date.now(),n.type==="aircraft"){const i=await this.getAircraftProfiles();i.unshift(n),await z.set(Ti,i)}else if(n.type==="global"){const i=await this.getGlobalProfiles();i.unshift(n),await z.set(Ni,i)}else throw new Error(`Unsupported profile type: ${n.type}`);return X.successNow(`Imported ${n.type} profile: "${n.name}"`),n}catch(n){return Vt.error("Failed to import profile JSON:",n),X.errorNow("Failed to import profile: "+String(n)),null}}}var xs=w('<div class="grid grid-cols-1 md:grid-cols-2 gap-4">'),C0=w('<div class="fixed inset-0 z-[100010] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in"><div class="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-md space-y-4 shadow-2xl"><div class="flex justify-between items-center pb-2 border-b border-gray-800"><h4 class="font-bold text-white text-base">Save New <!> Profile</h4><button type=button class="text-gray-400 hover:text-white">✕</button></div><div class="space-y-3 text-xs"><div><label class="block font-semibold text-gray-300 mb-1">Profile Name</label><input type=text class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white focus:outline-none focus:border-indigo-500 font-mono"></div><div><label class="block font-semibold text-gray-300 mb-1">Optional Notes</label><textarea rows=2 placeholder="e.g. Optimized for high-altitude cruise, extra climb thrust..."class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white focus:outline-none focus:border-indigo-500"></textarea></div></div><div class="flex justify-end space-x-2 pt-2 border-t border-gray-800"><button type=button class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-medium rounded-lg transition-colors">Cancel</button><button type=button class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shadow transition-all">Confirm Save'),_0=w('<div class="fixed inset-0 z-[100010] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in"><div class="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-lg space-y-4 shadow-2xl"><div class="flex justify-between items-center pb-2 border-b border-gray-800"><h4 class="font-bold text-white text-base">Import Profile from JSON</h4><button type=button class="text-gray-400 hover:text-white">✕</button></div><div class="space-y-2 text-xs"><p class=text-gray-400>Paste the exported profile JSON string below:</p><textarea rows=8 placeholder="{&quot;type&quot;: &quot;aircraft&quot;, &quot;name&quot;: &quot;Fleet-Heavy-Alpha&quot;, ...}"class="w-full p-3 bg-gray-950 border border-gray-700 rounded-lg text-white font-mono text-[11px] focus:outline-none focus:border-indigo-500"></textarea></div><div class="flex justify-end space-x-2 pt-2 border-t border-gray-800"><button type=button class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-medium rounded-lg transition-colors">Cancel</button><button type=button class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold rounded-lg shadow transition-all">Import & Save'),M0=w('<div class="fixed inset-0 z-[100000] flex items-center justify-center p-3 md:p-6 bg-black/85 backdrop-blur-md animate-fade-in font-sans select-none"><div class="bg-gray-900 border border-gray-700/80 rounded-2xl w-[95vw] max-w-5xl h-[88vh] flex flex-col shadow-2xl overflow-hidden text-gray-100"><div class="px-6 py-4 border-b border-gray-800 flex items-center justify-between bg-gradient-to-r from-gray-950 via-gray-900 to-gray-950 shrink-0"><div class="flex items-center space-x-3"><div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-xl shadow-lg shadow-indigo-900/40">⚙️</div><div><div class="flex items-center space-x-2"><h3 class="font-bold text-white text-lg tracking-wide">Configuration Preset Browser</h3><span class="px-2 py-0.5 text-[10px] font-bold bg-indigo-900/60 text-indigo-300 rounded border border-indigo-700/50">Dual Profile Hub</span></div><p class="text-xs text-gray-400">Save, load, inspect and exchange aircraft physics & global addon setups</p></div></div><button type=button class="w-8 h-8 rounded-full bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white flex items-center justify-center transition-colors">✕</button></div><div class="px-6 py-3 bg-gray-800/50 border-b border-gray-800 flex flex-wrap items-center justify-between gap-3 shrink-0"><div class="flex items-center space-x-2 bg-gray-900/80 p-1 rounded-xl border border-gray-700/60"><button type=button><span>✈️</span><span>Aircraft Profiles</span><span class="text-[10px] bg-black/30 px-1.5 py-0.2 rounded-full font-mono ml-1"></span></button><button type=button><span>🌐</span><span>Global Addon Profiles</span><span class="text-[10px] bg-black/30 px-1.5 py-0.2 rounded-full font-mono ml-1"></span></button></div><div class="flex items-center space-x-3"><div class="relative w-56"><input type=text placeholder="Filter profiles..."class="w-full pl-8 pr-3 py-1.5 text-xs bg-gray-900 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500"><span class="absolute left-2.5 top-1.5 text-gray-500 text-xs">🔍</span></div><button type=button class="flex items-center space-x-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shadow-md transition-all active:scale-95"><span>💾</span><span>Save Current </span></button><button type=button class="flex items-center space-x-1.5 px-3 py-1.5 bg-gray-800 hover:bg-gray-750 text-gray-300 hover:text-white border border-gray-700 text-xs font-bold rounded-lg transition-colors"title="Import Profile from JSON string"><span>📥</span><span>Import JSON</span></button></div></div><div class="flex-1 overflow-y-auto p-6 custom-scrollbar"></div><div class="px-6 py-3 bg-gray-950 border-t border-gray-800 flex items-center justify-between text-xs text-gray-400 shrink-0"><span>Configurations are permanently saved in Tampermonkey storage.</span><button type=button class="px-5 py-2 bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-semibold rounded-xl transition-colors">Close Hub'),k0=w('<div class="text-center py-20 text-gray-500 space-y-2"><div class=text-4xl>✈️</div><p class="text-sm font-medium">No Aircraft Profiles saved yet.</p><p class="text-xs text-gray-600">Configure your aircraft in Definitions / Engines tabs and click "Save Current Aircraft" to create your first profile.'),ys=w('<p class="text-xs text-gray-300 italic bg-gray-900/40 p-2 rounded mb-3 border border-gray-700/30">"<!>"'),F0=w('<span class="px-2 py-0.5 rounded bg-amber-950/60 border border-amber-800/50 text-amber-300">⚡ Max Thrust: <!> N'),A0=w('<span class="px-2 py-0.5 rounded bg-purple-950/60 border border-purple-800/50 text-purple-300">🔄 Max RPM: '),P0=w('<div class="flex flex-col justify-between bg-gray-800/80 hover:bg-gray-800 border border-gray-700/70 hover:border-emerald-500/50 rounded-xl p-4 transition-all duration-200 shadow-md"><div><div class="flex items-center justify-between pb-2 mb-2 border-b border-gray-700/60"><div><h4 class="font-bold text-white text-sm flex items-center space-x-2"><span>✈️</span><span></span></h4><p class="text-[10px] text-gray-400 font-mono mt-0.5">Base Aircraft: <b class=text-gray-200></b> (ID: <!>)</p></div><span class="text-[10px] text-gray-500 font-mono"></span></div><div class="flex flex-wrap gap-1.5 mb-3 text-[10px] font-mono"><span class="px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-800/50 text-emerald-300">📋 <!> Definition Props</span><span class="px-2 py-0.5 rounded bg-blue-950/60 border border-blue-800/50 text-blue-300">⚙️ <!> Engines</span></div></div><div class="pt-3 border-t border-gray-700/50 flex items-center justify-between gap-2 mt-auto"><button type=button class="flex-1 py-1.5 px-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-lg shadow transition-all active:scale-95 flex items-center justify-center space-x-1"><span>▶️</span><span>Apply to Aircraft</span></button><button type=button class="py-1.5 px-3 bg-gray-700 hover:bg-gray-650 text-gray-200 text-xs font-medium rounded-lg transition-colors"title="Export as JSON">📋 Export</button><button type=button class="py-1.5 px-2.5 bg-red-950/60 hover:bg-red-900 border border-red-800/60 text-red-300 text-xs rounded-lg transition-colors"title="Delete Profile">🗑️'),L0=w('<div class="text-center py-20 text-gray-500 space-y-2"><div class=text-4xl>🌐</div><p class="text-sm font-medium">No Global Profiles saved yet.</p><p class="text-xs text-gray-600">Configure your preferred modules and settings, then click "Save Current Global" to create a snapshot.'),T0=w('<span class="px-2 py-0.5 rounded bg-gray-900/60 border border-gray-700/40">⛽ Tank: <!>x'),N0=w('<span class="px-2 py-0.5 rounded bg-gray-900/60 border border-gray-700/40">🔥 Burn: <!>x'),R0=w('<span class="px-2 py-0.5 rounded bg-gray-900/60 border border-gray-700/40">📡 Radar: <!> NM'),E0=w('<span class="px-2 py-0.5 rounded bg-gray-900/60 border border-gray-700/40">💥 Crash Abort: '),G0=w('<div class="flex flex-col justify-between bg-gray-800/80 hover:bg-gray-800 border border-gray-700/70 hover:border-indigo-500/50 rounded-xl p-4 transition-all duration-200 shadow-md"><div><div class="flex items-center justify-between pb-2 mb-2 border-b border-gray-700/60"><div><h4 class="font-bold text-white text-sm flex items-center space-x-2"><span>🌐</span><span></span></h4><p class="text-[10px] text-gray-400 font-mono mt-0.5">Active Modules: <b class=text-indigo-300> Enabled</b></p></div><span class="text-[10px] text-gray-500 font-mono"></span></div><div class="space-y-1.5 mb-3"><div class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Module Status Matrix</div><div class="flex flex-wrap gap-1 text-[10px]"></div></div><div class="flex flex-wrap gap-1.5 mb-3 text-[10px] font-mono text-gray-400"></div></div><div class="pt-3 border-t border-gray-700/50 flex items-center justify-between gap-2 mt-auto"><button type=button class="flex-1 py-1.5 px-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-lg shadow transition-all active:scale-95 flex items-center justify-center space-x-1"><span>▶️</span><span>Load & Apply Suite</span></button><button type=button class="py-1.5 px-3 bg-gray-700 hover:bg-gray-650 text-gray-200 text-xs font-medium rounded-lg transition-colors"title="Export as JSON">📋 Export</button><button type=button class="py-1.5 px-2.5 bg-red-950/60 hover:bg-red-900 border border-red-800/60 text-red-300 text-xs rounded-lg transition-colors"title="Delete Profile">🗑️'),I0=w("<span>");const D0=t=>{const[e,n]=D(t.initialTab||"aircraft"),[i,r]=D([]),[s,a]=D([]),[l,o]=D(""),[d,u]=D(!1),[g,h]=D(""),[c,p]=D(""),[y,x]=D(!1),[_,F]=D(""),k=async()=>{const O=await Ot.getAircraftProfiles(),C=await Ot.getGlobalProfiles();r(O),a(C)};pt(()=>{k()});const b=()=>{const O=Ot.generateAutoName(e());h(O),p(""),u(!0)},M=async()=>{e()==="aircraft"?await Ot.saveAircraftProfile(g(),c())&&(u(!1),await k()):await Ot.saveGlobalProfile(g(),c())&&(u(!1),await k())},N=async O=>{O.type==="aircraft"?await Ot.applyAircraftProfile(O):await Ot.applyGlobalProfile(O)},W=async(O,C)=>{await Ot.deleteProfile(O,C),await k()},$=O=>{var K,v;const C=Ot.exportProfileJson(O);(v=(K=navigator.clipboard)==null?void 0:K.writeText)==null||v.call(K,C),X.successNow(`Exported "${O.name}" to clipboard as JSON!`)},R=async()=>{if(!_().trim())return;const O=await Ot.importProfileJson(_());O&&(x(!1),F(""),await k(),n(O.type))},I=()=>{const O=l().trim().toLowerCase();return O?i().filter(C=>C.name.toLowerCase().includes(O)||C.aircraftName.toLowerCase().includes(O)||C.notes&&C.notes.toLowerCase().includes(O)):i()},B=()=>{const O=l().trim().toLowerCase();return O?s().filter(C=>C.name.toLowerCase().includes(O)||C.notes&&C.notes.toLowerCase().includes(O)||C.summary.enabledModules.some(K=>K.toLowerCase().includes(O))):s()};return S(bn,{get mount(){return document.body},get children(){var O=M0(),C=O.firstChild,K=C.firstChild,v=K.firstChild,L=v.nextSibling,G=K.nextSibling,te=G.firstChild,E=te.firstChild,ee=E.firstChild,P=ee.nextSibling,j=P.nextSibling,J=E.nextSibling,T=J.firstChild,H=T.nextSibling,ne=H.nextSibling,se=te.nextSibling,Te=se.firstChild,U=Te.firstChild,xe=Te.nextSibling,je=xe.firstChild,Ce=je.nextSibling;Ce.firstChild;var ce=xe.nextSibling,Re=G.nextSibling,Ge=Re.nextSibling,Ae=Ge.firstChild,We=Ae.nextSibling;return Xt(L,"click",t.onClose,!0),E.$$click=()=>n("aircraft"),f(j,()=>i().length),J.$$click=()=>n("global"),f(ne,()=>s().length),U.$$keyup=$e=>$e.stopPropagation(),U.$$keydown=$e=>$e.stopPropagation(),U.$$input=$e=>o($e.currentTarget.value),xe.$$click=b,f(Ce,()=>e()==="aircraft"?"Aircraft":"Global",null),ce.$$click=()=>x(!0),f(Re,S(le,{get when(){return e()==="aircraft"},get children(){return S(le,{get when(){return I().length>0},get fallback(){return k0()},get children(){var $e=xs();return f($e,S(rt,{get each(){return I()},children:oe=>(()=>{var q=P0(),Z=q.firstChild,V=Z.firstChild,ae=V.firstChild,ie=ae.firstChild,Q=ie.firstChild,ye=Q.nextSibling,fe=ie.nextSibling,Se=fe.firstChild,_e=Se.nextSibling,he=_e.nextSibling,Ne=he.nextSibling;Ne.nextSibling;var Le=ae.nextSibling,Pe=V.nextSibling,me=Pe.firstChild,we=me.firstChild,Oe=we.nextSibling;Oe.nextSibling;var Xe=me.nextSibling,He=Xe.firstChild,Ee=He.nextSibling;Ee.nextSibling;var de=Z.nextSibling,Be=de.firstChild,pe=Be.nextSibling,tt=pe.nextSibling;return f(ye,()=>oe.name),f(_e,()=>oe.aircraftName),f(fe,()=>oe.aircraftId,Ne),f(Le,()=>new Date(oe.createdAt).toLocaleDateString()),f(Z,S(le,{get when(){return oe.notes},get children(){var Ve=ys(),dt=Ve.firstChild,bt=dt.nextSibling;return bt.nextSibling,f(Ve,()=>oe.notes,bt),Ve}}),Pe),f(me,()=>oe.summary.definitionPropsCount,Oe),f(Xe,()=>oe.summary.enginesCount,Ee),f(Pe,S(le,{get when(){return oe.summary.maxThrust},get children(){var Ve=F0(),dt=Ve.firstChild,bt=dt.nextSibling;return bt.nextSibling,f(Ve,()=>{var qt;return(qt=oe.summary.maxThrust)==null?void 0:qt.toLocaleString()},bt),Ve}}),null),f(Pe,S(le,{get when(){return oe.summary.maxRPM},get children(){var Ve=A0();return Ve.firstChild,f(Ve,()=>{var dt;return(dt=oe.summary.maxRPM)==null?void 0:dt.toLocaleString()},null),Ve}}),null),Be.$$click=()=>N(oe),pe.$$click=()=>$(oe),tt.$$click=()=>W(oe.id,"aircraft"),q})()})),$e}})}}),null),f(Re,S(le,{get when(){return e()==="global"},get children(){return S(le,{get when(){return B().length>0},get fallback(){return L0()},get children(){var $e=xs();return f($e,S(rt,{get each(){return B()},children:oe=>(()=>{var q=G0(),Z=q.firstChild,V=Z.firstChild,ae=V.firstChild,ie=ae.firstChild,Q=ie.firstChild,ye=Q.nextSibling,fe=ie.nextSibling,Se=fe.firstChild,_e=Se.nextSibling,he=_e.firstChild,Ne=ae.nextSibling,Le=V.nextSibling,Pe=Le.firstChild,me=Pe.nextSibling,we=Le.nextSibling,Oe=Z.nextSibling,Xe=Oe.firstChild,He=Xe.nextSibling,Ee=He.nextSibling;return f(ye,()=>oe.name),f(_e,()=>oe.summary.enabledModules.length,he),f(Ne,()=>new Date(oe.createdAt).toLocaleDateString()),f(Z,S(le,{get when(){return oe.notes},get children(){var de=ys(),Be=de.firstChild,pe=Be.nextSibling;return pe.nextSibling,f(de,()=>oe.notes,pe),de}}),Le),f(me,S(rt,{get each(){return Object.entries(oe.modules)},children:([de,Be])=>(()=>{var pe=I0();return ge(pe,`px-2 py-0.5 rounded-full font-mono font-medium ${Be?"bg-emerald-950/80 border border-emerald-700/60 text-emerald-300":"bg-gray-900/80 border border-gray-700/50 text-gray-500 line-through"}`),f(pe,de),pe})()})),f(we,S(le,{get when(){var de;return((de=oe.settings)==null?void 0:de[be.fuelCapacityMultiplier])!==void 0},get children(){var de=T0(),Be=de.firstChild,pe=Be.nextSibling;return pe.nextSibling,f(de,()=>oe.settings[be.fuelCapacityMultiplier],pe),de}}),null),f(we,S(le,{get when(){var de,Be;return((de=oe.settings)==null?void 0:de[be.fuelConsumptionMultiplier])!==void 0||((Be=oe.settings)==null?void 0:Be.fuel_multiplier)!==void 0},get children(){var de=N0(),Be=de.firstChild,pe=Be.nextSibling;return pe.nextSibling,f(de,()=>{var tt,Ve;return((tt=oe.settings)==null?void 0:tt[be.fuelConsumptionMultiplier])??((Ve=oe.settings)==null?void 0:Ve.fuel_multiplier)},pe),de}}),null),f(we,S(le,{get when(){var de,Be;return((de=oe.settings)==null?void 0:de[be.radarRange])!==void 0||((Be=oe.settings)==null?void 0:Be.radar_range_nm)!==void 0},get children(){var de=R0(),Be=de.firstChild,pe=Be.nextSibling;return pe.nextSibling,f(de,()=>{var tt,Ve;return((tt=oe.settings)==null?void 0:tt[be.radarRange])??((Ve=oe.settings)==null?void 0:Ve.radar_range_nm)},pe),de}}),null),f(we,S(le,{get when(){var de;return((de=oe.settings)==null?void 0:de[be.cancelMissionOnCrash])!==void 0},get children(){var de=E0();return de.firstChild,f(de,()=>oe.settings[be.cancelMissionOnCrash]?"Yes":"No",null),de}}),null),Xe.$$click=()=>N(oe),He.$$click=()=>$(oe),Ee.$$click=()=>W(oe.id,"global"),q})()})),$e}})}}),null),Xt(We,"click",t.onClose,!0),f(C,S(le,{get when(){return d()},get children(){var $e=C0(),oe=$e.firstChild,q=oe.firstChild,Z=q.firstChild,V=Z.firstChild,ae=V.nextSibling;ae.nextSibling;var ie=Z.nextSibling,Q=q.nextSibling,ye=Q.firstChild,fe=ye.firstChild,Se=fe.nextSibling,_e=ye.nextSibling,he=_e.firstChild,Ne=he.nextSibling,Le=Q.nextSibling,Pe=Le.firstChild,me=Pe.nextSibling;return f(Z,()=>e()==="aircraft"?"Aircraft":"Global",ae),ie.$$click=()=>u(!1),Se.$$input=we=>h(we.currentTarget.value),Ne.$$input=we=>p(we.currentTarget.value),Pe.$$click=()=>u(!1),me.$$click=M,re(()=>Se.value=g()),re(()=>Ne.value=c()),$e}}),null),f(C,S(le,{get when(){return y()},get children(){var $e=_0(),oe=$e.firstChild,q=oe.firstChild,Z=q.firstChild,V=Z.nextSibling,ae=q.nextSibling,ie=ae.firstChild,Q=ie.nextSibling,ye=ae.nextSibling,fe=ye.firstChild,Se=fe.nextSibling;return V.$$click=()=>x(!1),Q.$$input=_e=>F(_e.currentTarget.value),fe.$$click=()=>x(!1),Se.$$click=R,re(()=>Se.disabled=!_().trim()),re(()=>Q.value=_()),$e}}),null),re($e=>{var oe=`px-4 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center space-x-1.5 ${e()==="aircraft"?"bg-emerald-600 text-white shadow-md shadow-emerald-950/50":"text-gray-400 hover:text-gray-200"}`,q=`px-4 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center space-x-1.5 ${e()==="global"?"bg-indigo-600 text-white shadow-md shadow-indigo-950/50":"text-gray-400 hover:text-gray-200"}`;return oe!==$e.e&&ge(E,$e.e=oe),q!==$e.t&&ge(J,$e.t=q),$e},{e:void 0,t:void 0}),re(()=>U.value=l()),O}})};Ft(["click","input","keydown","keyup"]);var O0=w('<div class="mt-4 space-y-3 font-sans"><h3 class="font-semibold text-gray-900 dark:text-white text-sm flex items-center gap-2"><span class=text-amber-500>⛽</span>Fuel System Tuning</h3><div class="p-3.5 rounded-lg bg-amber-50/60 dark:bg-amber-950/20 border border-amber-300/50 dark:border-amber-800/40 space-y-4"><button type=button class="w-full px-3 py-2 text-xs bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-md transition-colors font-medium border border-gray-300/60 dark:border-gray-700/60">Reset Fuel to 1.0x Factory Defaults');function j0(){const[t,e]=D(ke.capacityMultiplier),[n,i]=D(ke.consumptionMultiplier),r=()=>{e(1),i(1),ke.setCapacityMultiplier(1),ke.setConsumptionMultiplier(1),X.successNow("Fuel settings reset to 1.0x factory defaults")};return(()=>{var s=O0(),a=s.firstChild,l=a.nextSibling,o=l.firstChild;return f(l,S(Ke,{type:"range",name:"capacity_multiplier",label:"Tank Capacity Multiplier",min:.5,max:2,step:.05,get value(){return t()},onChange:d=>{e(d),ke.setCapacityMultiplier(d)},notifyMode:"none",minLabel:"50% (Less)",maxLabel:"200% (More)",showLimits:!0,comment:"Capacity Scale = Predefined Aircraft Tank × Multiplier",valueFormatter:d=>`${(Number(d)*100).toFixed(0)}% (${Number(d).toFixed(2)}x)`}),o),f(l,S(Ke,{type:"range",name:"consumption_multiplier",label:"Fuel Burn Rate Multiplier",min:.2,max:3,step:.05,get value(){return n()},onChange:d=>{i(d),ke.setConsumptionMultiplier(d)},notifyMode:"none",minLabel:"20% (Eco)",maxLabel:"300% (Burn)",showLimits:!0,comment:"Burn Rate Scale = Authentic Idle & Cruise Flow × Multiplier",valueFormatter:d=>`${(Number(d)*100).toFixed(0)}% (${Number(d).toFixed(2)}x)`}),o),o.$$click=r,s})()}Ft(["click"]);var B0=w('<div class="mt-4 space-y-3 font-sans"><h3 class="font-semibold text-gray-900 dark:text-white text-sm flex items-center gap-2"><span class=text-blue-500>📍</span>Aircraft Markers Customization</h3><div class="p-3.5 rounded-lg bg-blue-50/60 dark:bg-blue-950/20 border border-blue-300/50 dark:border-blue-800/40 space-y-3"><button type=button class="w-full px-3 py-2 text-xs bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-md transition-colors font-medium border border-gray-300/60 dark:border-gray-700/60">Reset Colors to Defaults');function K0(){const t=jt.settings,[e,n]=D(t.selfColor),[i,r]=D(t.otherColor),[s,a]=D(t.strokeColor),l=()=>{n("#ffc107"),r("#3155B1"),a("#ffffff"),jt.resetSettings(),X.successNow("Marker colors reset to defaults")};return(()=>{var o=B0(),d=o.firstChild,u=d.nextSibling,g=u.firstChild;return f(u,S(Ke,{type:"color",name:"marker_self_color",label:"Own Aircraft Marker Color",comment:"Silhouette fill color for your own aircraft on the navigation map",get value(){return e()},onChange:h=>{n(h),jt.setSelfColor(h)},notifyMode:"none"}),g),f(u,S(Ke,{type:"color",name:"marker_other_color",label:"Multiplayer Aircraft Marker Color",comment:"Silhouette fill color for other online pilots",get value(){return i()},onChange:h=>{r(h),jt.setOtherColor(h)},notifyMode:"none"}),g),f(u,S(Ke,{type:"color",name:"marker_stroke_color",label:"Marker Outline & Border Color",comment:"Silhouette stroke outline color for maximum contrast",get value(){return s()},onChange:h=>{a(h),jt.setStrokeColor(h)},notifyMode:"none"}),g),g.$$click=l,o})()}Ft(["click"]);var q0=w('<div class="mt-4 space-y-3 font-sans"><h3 class="font-semibold text-gray-900 dark:text-white text-sm flex items-center gap-2"><span class=text-emerald-500>📡</span>Cockpit Radar Instrument Settings</h3><div class="p-3.5 rounded-lg bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-300/50 dark:border-emerald-800/40 space-y-3">');function W0(){const t=Ze.settings,[e,n]=D(t.range),[i,r]=D(t.showLabels),[s,a]=D(t.sweepSpeed),[l,o]=D(t.showTraffic),[d,u]=D(t.airborneTrafficOnly),[g,h]=D(t.blimpEffect),[c,p]=D(t.blimpOpacity||.9),[y,x]=D(t.showDestination),[_,F]=D(t.showAirports),[k,b]=D(t.showTerrainMap);return(()=>{var M=q0(),N=M.firstChild,W=N.nextSibling;return f(W,S(Ke,{type:"range",name:"radar_range",label:"Radar Detection Range",min:5,max:100,step:1,get value(){return e()},onChange:$=>{n($),Ze.setRange($)},notifyMode:"none",unit:"NM"}),null),f(W,S(Ke,{type:"range",name:"radar_sweep_speed",label:"Sweep Beam Period",min:2,max:10,step:1,get value(){return s()},onChange:$=>{a($),Ze.setSweepSpeed($)},notifyMode:"none",unit:"s"}),null),f(W,S(Ke,{type:"range",name:"radar_blimp_opacity",label:"Blimp Target Opacity",comment:"Peak phosphor flash intensity or static transparency",min:.2,max:1,step:.05,get value(){return c()},onChange:$=>{p($),Ze.setBlimpOpacity($)},notifyMode:"none",valueFormatter:$=>`${Math.round(Number($)*100)}%`}),null),f(W,S(Ke,{type:"boolean",name:"radar_show_traffic",label:"Show Multiplayer Traffic",comment:"Display surrounding aircraft on cockpit radar screen",get value(){return l()},onChange:$=>{o($),Ze.setShowTraffic($),X.successNow(`Radar Traffic ${$?"enabled":"disabled"}`)},notifyMode:"none"}),null),f(W,S(Ke,{type:"boolean",name:"radar_airborne_only",label:"Airborne Traffic Only",comment:"Filter out parked and ground taxiing aircraft to declutter radar",get value(){return d()},onChange:$=>{u($),Ze.setAirborneTrafficOnly($),X.successNow(`Airborne Only Filter ${$?"enabled":"disabled"}`)},notifyMode:"none"}),null),f(W,S(Ke,{type:"boolean",name:"radar_blimp_effect",label:"Sweep Phosphor Blimp Effect",comment:"Enable dynamic sweep decay effect. If disabled, blips remain clean and transparent",get value(){return g()},onChange:$=>{h($),Ze.setBlimpEffect($),X.successNow(`Blimp Phosphor Effect ${$?"enabled":"disabled"}`)},notifyMode:"none"}),null),f(W,S(Ke,{type:"boolean",name:"radar_show_labels",label:"Show Traffic Callsigns",comment:"Display aircraft callsign tags next to multiplayer blips",get value(){return i()},onChange:$=>{r($),Ze.setShowLabels($),X.successNow(`Radar Callsigns ${$?"enabled":"disabled"}`)},notifyMode:"none"}),null),f(W,S(Ke,{type:"boolean",name:"radar_show_destination",label:"Show Destination on Radar",comment:"Display bearing vector line and arrival zone on cockpit radar",get value(){return y()},onChange:$=>{x($),Ze.setShowDestination($),X.successNow(`Radar Destination ${$?"enabled":"disabled"}`)},notifyMode:"none"}),null),f(W,S(Ke,{type:"boolean",name:"radar_show_airports",label:"Show Nearby Airports on Radar",comment:"Display surrounding GeoFS airfields and runways on radar",get value(){return _()},onChange:$=>{F($),Ze.setShowAirports($),X.successNow(`Radar Airports ${$?"enabled":"disabled"}`)},notifyMode:"none"}),null),f(W,S(Ke,{type:"boolean",name:"radar_show_terrain_map",label:"Show Land & Sea Coastline Map",comment:"Display tactical dark land, ocean and coastline terrain overlay on radar",get value(){return k()},onChange:$=>{b($),Ze.setShowTerrainMap($),X.successNow(`Radar Terrain Map ${$?"enabled":"disabled"}`)},notifyMode:"none"}),null),M})()}const di=ve.create("DeveloperEngine"),Je=class Je{static async init(){if(this.isInitialized)return;this.isInitialized=!0;const e=await z.get("dev_debug_mode");typeof e=="boolean"&&(this.debugMode=e,ve.setDevMode(e));const n=await z.get("dev_max_logs");typeof n=="number"&&n>=100&&n<=1e4&&(this.maxLogs=n),this.unbindLoggerListener=ve.addListener(i=>{this.recordLog(i)});try{qn.instance.eventBus.on("module:error",i=>{this.recordModuleError(i.moduleId,i.error)})}catch{}window.addEventListener("error",this.handleGlobalError),window.addEventListener("unhandledrejection",this.handleUnhandledRejection),window.addEventListener("beforeunload",this.handleBeforeUnload),this.startPerformanceMonitoring(),di.info("Developer & Diagnostics Engine initialized.")}static getModuleErrorCount(e){return this.moduleErrors.get(e.toLowerCase())||0}static recordModuleError(e,n){const i=e.toLowerCase(),r=this.moduleErrors.get(i)||0;this.moduleErrors.set(i,r+1),this.notifyChange()}static clearModuleErrors(e){this.moduleErrors.delete(e.toLowerCase()),this.notifyChange()}static getModuleLogs(e){const n=e.toLowerCase();return this.recentLogs.filter(i=>{const r=i.tag.toLowerCase(),s=i.message.toLowerCase();return r===n||r.includes(n)||n.includes(r)||n==="career"&&(r.includes("career")||r.includes("flightstate"))||n==="definitions"&&r.includes("definition")||n==="engines"&&r.includes("engine")&&!r.includes("market")&&!r.includes("transport")||n==="market"&&r.includes("market")||n==="transport"&&r.includes("transport")||n==="radar"&&r.includes("radar")||n==="fuel"&&r.includes("fuel")||n==="markers"&&r.includes("marker")||s.includes(`[${n}]`)})}static triggerMockError(e,n="Simulated synthetic test exception"){const i=`[MOCK_EXCEPTION] ${n} in module ${e}`,r=`Error: ${i}
+    at DeveloperEngine.triggerMockError (DeveloperEngine.ts:180:12)
+    at Object.test (DevSettingsPanel.tsx:210:9)`;di.error(`[${e}] ${i}
+${r}`),this.recordModuleError(e,i)}static isDebugMode(){return this.debugMode}static setDebugMode(e){this.debugMode=e,ve.setDevMode(e),z.write("dev_debug_mode",e),this.notifyChange()}static getMaxLogs(){return this.maxLogs}static setMaxLogs(e){const n=Math.max(100,Math.min(1e4,Math.round(e)));this.maxLogs=n,z.write("dev_max_logs",n),this.recentLogs.length>n&&(this.recentLogs=this.recentLogs.slice(-n)),this.notifyChange()}static addChangeListener(e){return this.listeners.add(e),()=>this.listeners.delete(e)}static notifyChange(){for(const e of this.listeners)try{e()}catch{}}static recordLog(e){if(this.recentLogs.push(e),this.recentLogs.length>this.maxLogs&&this.recentLogs.shift(),e.level==="error"){const n=e.tag.toLowerCase();let i=null;if(n.includes("career")||n.includes("flightstate")?i="career":n.includes("market")?i="market":n.includes("transport")?i="transport":n.includes("radar")?i="radar":n.includes("fuel")?i="fuel":n.includes("marker")?i="markers":n.includes("definition")?i="definitions":n.includes("engine")&&!n.includes("developer")?i="engines":n.includes("dev")&&(i="developer"),i){const r=this.moduleErrors.get(i)||0;this.moduleErrors.set(i,r+1)}}this.notifyChange()}static getLogs(){return[...this.recentLogs]}static clearLogs(){this.recentLogs=[],this.bottleneckIncidents=[],this.frameDropCounter=0,this.minFpsObserved=this.currentFps,this.notifyChange()}static saveCrashSnapshot(e){try{const n={timestamp:Date.now(),timeStr:new Date().toLocaleTimeString(),reason:e,logs:this.recentLogs.slice(-200)};localStorage.setItem(this.CRASH_CACHE_KEY,JSON.stringify(n))}catch{}}static getCrashCache(){try{const e=localStorage.getItem(this.CRASH_CACHE_KEY);return e?JSON.parse(e):null}catch{return null}}static clearCrashCache(){try{localStorage.removeItem(this.CRASH_CACHE_KEY),this.notifyChange()}catch{}}static exportCrashCache(e="json"){const n=this.getCrashCache();if(!n)return;let i="",r="application/json",s=`geofs-efi-crash-logs-${n.timestamp}.${e}`;e==="json"?i=JSON.stringify(n,null,2):(r="text/plain",i=`GeoFS Flight Assistant - Crash / Shutdown Log Dump
+`,i+=`Timestamp: ${new Date(n.timestamp).toISOString()} (${n.timeStr})
+`,i+=`Reason: ${n.reason||"Unknown"}
+`,i+=`Total Logs Captured: ${n.logs.length}
+`,i+=`--------------------------------------------------------
+
+`,n.logs.forEach(a=>{i+=`[${a.timeStr}] [${a.level.toUpperCase()}] [${a.tag}] ${a.message}
+`}));try{const a=new Blob([i],{type:r}),l=URL.createObjectURL(a),o=document.createElement("a");o.href=l,o.download=s,document.body.appendChild(o),o.click(),document.body.removeChild(o),URL.revokeObjectURL(l)}catch(a){di.error("Failed to export crash cache:",a)}}static startPerformanceMonitoring(){const e=n=>{this.frameCount++;const i=n-this.lastFrameTime;if(this.lastFrameTime=n,i>85&&this.frameCount>10){this.frameDropCounter++;const r=Math.round(1e3/i),s={timestamp:Date.now(),timeStr:new Date().toTimeString().split(" ")[0],deltaMs:Math.round(i),fps:r,description:`Stutter spike: frame took ${Math.round(i)}ms (~${r} FPS)`};this.bottleneckIncidents.push(s),this.bottleneckIncidents.length>25&&this.bottleneckIncidents.shift()}if(n-this.lastFpsCheckTime>=500){const r=(n-this.lastFpsCheckTime)/1e3;this.currentFps=Math.round(this.frameCount/r),this.frameCount=0,this.lastFpsCheckTime=n,this.fpsSamples.push(this.currentFps),this.fpsSamples.length>60&&this.fpsSamples.shift(),this.currentFps>0&&this.currentFps<this.minFpsObserved&&(this.minFpsObserved=this.currentFps)}this.perfLoopHandle=requestAnimationFrame(e)};this.perfLoopHandle=requestAnimationFrame(e)}static getPerformanceStats(){const e=this.fpsSamples.length>0?Math.round(this.fpsSamples.reduce((n,i)=>n+i,0)/this.fpsSamples.length):this.currentFps;return{currentFps:this.currentFps,avgFps:e,minFps:this.minFpsObserved,frameDrops:this.frameDropCounter,bottleneckCount:this.bottleneckIncidents.length,lastBottlenecks:[...this.bottleneckIncidents].reverse().slice(0,10)}}static getActiveModulesInfo(){const e=qn.instance;if(!(e!=null&&e.modules))return[];try{return e.modules.getAll().map(i=>({id:i.id,name:i.name,version:i.version,enabled:e.modules.isEnabled(i.id)}))}catch{return[]}}static generateSnapshot(){var y,x,_,F,k,b,M,N,W,$,R,I;const e=typeof unsafeWindow<"u"?unsafeWindow:typeof window<"u"?window:globalThis,n=e==null?void 0:e.geofs,i=e==null?void 0:e.multiplayer,r=(y=n==null?void 0:n.aircraft)==null?void 0:y.instance,s=r!=null&&r.llaLocation?[...r.llaLocation]:void 0,a=qn.instance||(e==null?void 0:e.__efiCore),l=[],o=[];if((x=a==null?void 0:a.modules)!=null&&x.getAll)try{const B=a.modules.getAll();for(const O of B)l.push(O.id),a.modules.isEnabled(O.id)&&o.push(O.id)}catch{}let d=0,u=0;i!=null&&i.users&&(d=Object.keys(i.users).length),i!=null&&i.visibleUsers&&(u=Object.keys(i.visibleUsers).length);const g=((F=(_=n==null?void 0:n.animation)==null?void 0:_.values)==null?void 0:F.groundSpeed)||0,h=Math.round(g*1.94384),c=Math.round((((b=(k=n==null?void 0:n.animation)==null?void 0:k.values)==null?void 0:b.altitude)||0)*3.28084),p=Math.round(((N=(M=n==null?void 0:n.animation)==null?void 0:M.values)==null?void 0:N.heading)||0);return{meta:{appName:"GeoFS Enhanced Flight Interface",version:"1.0.0-beta.4",exportTime:new Date().toISOString(),userAgent:navigator.userAgent,url:window.location.href},environment:{geofsVersion:(n==null?void 0:n.version)||"v4",aircraft:{id:((W=r==null?void 0:r.aircraftRecord)==null?void 0:W.id)||(r==null?void 0:r.aircraftId),name:(($=r==null?void 0:r.aircraftRecord)==null?void 0:$.name)||((I=(R=n==null?void 0:n.aircraft)==null?void 0:R.instance)==null?void 0:I.name),lla:s,heading:p,groundSpeedKts:h,altitudeFt:c,fps:n==null?void 0:n.fps},multiplayer:{totalUsers:d,visibleUsers:u},display:{innerWidth:window.innerWidth,innerHeight:window.innerHeight,devicePixelRatio:window.devicePixelRatio}},performance:this.getPerformanceStats(),modules:{registered:l,enabled:o},recentLogs:this.getLogs()}}static getDiagnosticJson(e=!0){const n=this.generateSnapshot();return JSON.stringify(n,null,e?2:0)}static async copyDiagnosticJson(){try{const e=this.getDiagnosticJson(!0);return await navigator.clipboard.writeText(e),!0}catch(e){return di.error("Failed to copy diagnostic JSON:",e),!1}}static downloadDiagnosticDump(){try{const e=this.getDiagnosticJson(!0),n=new Blob([e],{type:"application/json"}),i=URL.createObjectURL(n),r=document.createElement("a"),s=new Date().toISOString().replace(/[:.]/g,"-");r.href=i,r.download=`geofs-efi-diagnostics-${s}.json`,document.body.appendChild(r),r.click(),document.body.removeChild(r),URL.revokeObjectURL(i)}catch(e){di.error("Failed to download diagnostic dump:",e)}}static destroy(){this.perfLoopHandle!==null&&(cancelAnimationFrame(this.perfLoopHandle),this.perfLoopHandle=null),this.unbindLoggerListener&&(this.unbindLoggerListener(),this.unbindLoggerListener=null),window.removeEventListener("error",this.handleGlobalError),window.removeEventListener("unhandledrejection",this.handleUnhandledRejection),window.removeEventListener("beforeunload",this.handleBeforeUnload),this.isInitialized=!1}};m(Je,"isInitialized",!1),m(Je,"debugMode",!1),m(Je,"maxLogs",500),m(Je,"recentLogs",[]),m(Je,"bottleneckIncidents",[]),m(Je,"listeners",new Set),m(Je,"frameCount",0),m(Je,"lastFrameTime",performance.now()),m(Je,"lastFpsCheckTime",performance.now()),m(Je,"currentFps",60),m(Je,"fpsSamples",[]),m(Je,"minFpsObserved",60),m(Je,"frameDropCounter",0),m(Je,"perfLoopHandle",null),m(Je,"unbindLoggerListener",null),m(Je,"moduleErrors",new Map),m(Je,"CRASH_CACHE_KEY","efi_crash_log_cache"),m(Je,"handleBeforeUnload",()=>{Je.saveCrashSnapshot("Window beforeunload (Normal Shutdown / Refresh)")}),m(Je,"handleGlobalError",e=>{var s;const n=new Date().toTimeString().split(" ")[0],i=((s=e.error)==null?void 0:s.stack)||e.message||"Unknown error",r=`${e.filename?`${e.filename}:${e.lineno}:${e.colno} - `:""}${i}`;Je.recordLog({id:Math.random().toString(36).substring(2,9),timestamp:Date.now(),timeStr:n,level:"error",tag:"GlobalRuntime",message:r}),Je.saveCrashSnapshot(`Runtime Exception: ${r}`)}),m(Je,"handleUnhandledRejection",e=>{const n=new Date().toTimeString().split(" ")[0],i=e.reason instanceof Error?`${e.reason.message}
+${e.reason.stack}`:String(e.reason);Je.recordLog({id:Math.random().toString(36).substring(2,9),timestamp:Date.now(),timeStr:n,level:"error",tag:"UnhandledPromise",message:i}),Je.saveCrashSnapshot(`Unhandled Promise Rejection: ${i}`)});let Ie=Je;var H0=w('<span class="bg-rose-950/80 text-rose-400 border border-rose-800 px-1.5 py-0.2 rounded text-[9px] font-bold">ERROR'),V0=w('<span class="bg-amber-950/80 text-amber-400 border border-amber-800 px-1.5 py-0.2 rounded text-[9px] font-bold">WARN'),z0=w('<span class="bg-blue-950/80 text-blue-400 border border-blue-800 px-1.5 py-0.2 rounded text-[9px] font-bold">INFO'),U0=w('<span class="bg-gray-800 text-gray-400 border border-gray-700 px-1.5 py-0.2 rounded text-[9px] font-bold">DEBUG'),J0=w('<span class="px-2 py-0.5 text-[10px] font-bold rounded bg-rose-900/60 text-rose-300 border border-rose-700/60 flex items-center gap-1 animate-pulse"><span>⚠️</span><span> Errors Logged'),Y0=w('<div class="fixed inset-0 z-[100000] flex items-center justify-center p-3 md:p-6 bg-black/80 backdrop-blur-md animate-fade-in font-sans"><div class="bg-gray-900 border border-gray-700/80 rounded-2xl w-[94vw] max-w-4xl h-[88vh] flex flex-col shadow-2xl overflow-hidden text-gray-100"><div class="flex items-center justify-between px-6 py-4 bg-gradient-to-r from-gray-950 via-gray-900 to-gray-950 border-b border-gray-800"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-indigo-950 border border-indigo-700/60 flex items-center justify-center text-xl shadow-lg">🔍</div><div><div class="flex items-center gap-2"><h3 class="font-bold text-white text-base">Module Diagnostics: </h3><span class="px-2 py-0.5 text-[10px] font-mono font-bold uppercase rounded bg-gray-800 text-gray-300 border border-gray-700"></span></div><p class="text-xs text-gray-400">Isolated runtime trace, exception stream and call stacks for this module</p></div></div><button type=button class="w-8 h-8 rounded-full bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white flex items-center justify-center transition-colors"title="Close Diagnostics">✕</button></div><div class="flex flex-wrap items-center justify-between gap-3 px-6 py-3 bg-gray-800/40 border-b border-gray-800 text-xs"><div class="flex items-center gap-1.5"><button type=button>All Logs (<!>)</button><button type=button>Errors Only (<!>)</button><button type=button>Warnings & Errors (<!>)</button></div><div class="flex items-center gap-2"><input type=text placeholder="Search module log text..."class="px-3 py-1 bg-gray-900 border border-gray-700 rounded-lg text-xs text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500 w-44"><button type=button class="px-2.5 py-1 rounded-lg bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-800/80 font-bold transition-all"title="Dispatches a synthetic mock exception for testing">🧪 Trigger Mock Error</button><button type=button class="px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 font-medium transition-all">Clear Errors</button><button type=button class="px-2.5 py-1 rounded-lg bg-indigo-950 hover:bg-indigo-900 text-indigo-300 border border-indigo-800 font-medium transition-all">Export JSON</button></div></div><div class="flex-1 overflow-y-auto p-4 space-y-2 bg-gray-950 font-mono text-xs"></div><div class="px-6 py-3 bg-gray-950 border-t border-gray-800 flex justify-between items-center text-xs text-gray-400"><span>Showing <!> of <!> module entries</span><button type=button class="px-4 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-200 rounded-lg font-semibold transition-colors">Close'),X0=w('<div class="text-center py-20 text-gray-500 space-y-2"><div class=text-3xl>🛡️</div><p class=font-medium>No log entries found matching criteria for module <!>.</p><p class="text-[11px] text-gray-600">The module is running without any isolated diagnostic incidents.'),Z0=w('<div><div class="flex items-center justify-between"><div class="flex items-center gap-2"><span class="text-gray-500 font-mono text-[10px]">[<!>]</span><span class="text-indigo-400 font-bold">[<!>]</span></div><span class="text-gray-600 text-[9px] font-mono"></span></div><div class="whitespace-pre-wrap break-all pl-1 leading-relaxed">');function Q0(t){const[e,n]=D("all"),[i,r]=D(""),[s,a]=D([]),[l,o]=D(0),d=()=>{a(Ie.getModuleLogs(t.moduleId)),o(Ie.getModuleErrorCount(t.moduleId))};pt(()=>{d();const y=Ie.addChangeListener(d);et(y)});const u=()=>{let y=s();e()==="errors"?y=y.filter(_=>_.level==="error"):e()==="warnings"&&(y=y.filter(_=>_.level==="warn"||_.level==="error"));const x=i().trim().toLowerCase();return x&&(y=y.filter(_=>_.message.toLowerCase().includes(x)||_.tag.toLowerCase().includes(x))),y},g=y=>{switch(y){case"error":return H0();case"warn":return V0();case"info":return z0();default:return U0()}},h=()=>{const y=JSON.stringify(u(),null,2),x=new Blob([y],{type:"application/json"}),_=URL.createObjectURL(x),F=document.createElement("a");F.href=_,F.download=`module_logs_${t.moduleId}_${Date.now()}.json`,F.click(),URL.revokeObjectURL(_),X.successNow(`Exported ${u().length} logs for ${t.moduleName}`)},c=()=>{Ie.triggerMockError(t.moduleId,`Manual diagnostic check on ${t.moduleName}`),X.warning(`Triggered mock exception in ${t.moduleName}`,"Diagnostics")},p=()=>{Ie.clearModuleErrors(t.moduleId),X.infoNow(`Cleared error counter for ${t.moduleName}`)};return(()=>{var y=Y0(),x=y.firstChild,_=x.firstChild,F=_.firstChild,k=F.firstChild,b=k.nextSibling,M=b.firstChild,N=M.firstChild;N.firstChild;var W=N.nextSibling,$=F.nextSibling,R=_.nextSibling,I=R.firstChild,B=I.firstChild,O=B.firstChild,C=O.nextSibling;C.nextSibling;var K=B.nextSibling,v=K.firstChild,L=v.nextSibling;L.nextSibling;var G=K.nextSibling,te=G.firstChild,E=te.nextSibling;E.nextSibling;var ee=I.nextSibling,P=ee.firstChild,j=P.nextSibling,J=j.nextSibling,T=J.nextSibling,H=R.nextSibling,ne=H.nextSibling,se=ne.firstChild,Te=se.firstChild,U=Te.nextSibling,xe=U.nextSibling,je=xe.nextSibling;je.nextSibling;var Ce=se.nextSibling;return f(N,()=>t.moduleName,null),f(W,()=>t.moduleId),f(M,S(le,{get when(){return l()>0},get children(){var ce=J0(),Re=ce.firstChild,Ge=Re.nextSibling,Ae=Ge.firstChild;return f(Ge,l,Ae),ce}}),null),Xt($,"click",t.onClose,!0),B.$$click=()=>n("all"),f(B,()=>s().length,C),K.$$click=()=>n("errors"),f(K,()=>s().filter(ce=>ce.level==="error").length,L),G.$$click=()=>n("warnings"),f(G,()=>s().filter(ce=>ce.level==="warn"||ce.level==="error").length,E),P.addEventListener("keypress",ce=>ce.stopPropagation()),P.$$keyup=ce=>ce.stopPropagation(),P.$$keydown=ce=>ce.stopPropagation(),P.$$input=ce=>r(ce.currentTarget.value),j.$$click=c,J.$$click=p,T.$$click=h,f(H,S(le,{get when(){return u().length>0},get fallback(){return(()=>{var ce=X0(),Re=ce.firstChild,Ge=Re.nextSibling,Ae=Ge.firstChild,We=Ae.nextSibling;return We.nextSibling,f(Ge,()=>t.moduleId,We),ce})()},get children(){return S(rt,{get each(){return u()},children:ce=>(()=>{var Re=Z0(),Ge=Re.firstChild,Ae=Ge.firstChild,We=Ae.firstChild,$e=We.firstChild,oe=$e.nextSibling;oe.nextSibling;var q=We.nextSibling,Z=q.firstChild,V=Z.nextSibling;V.nextSibling;var ae=Ae.nextSibling,ie=Ge.nextSibling;return f(We,()=>ce.timeStr,oe),f(Ae,()=>g(ce.level),q),f(q,()=>ce.tag,V),f(ae,()=>ce.id),f(ie,()=>ce.message),re(()=>ge(Re,`p-2.5 rounded-lg border text-[11px] space-y-1.5 transition-all ${ce.level==="error"?"bg-rose-950/20 border-rose-900/60 text-rose-200":ce.level==="warn"?"bg-amber-950/20 border-amber-900/60 text-amber-200":"bg-gray-900/70 border-gray-800 text-gray-300"}`)),Re})()})}})),f(se,()=>u().length,U),f(se,()=>s().length,je),Xt(Ce,"click",t.onClose,!0),re(ce=>{var Re=`px-2.5 py-1 rounded-lg font-bold transition-all ${e()==="all"?"bg-indigo-600 text-white":"bg-gray-800 text-gray-400 hover:text-white"}`,Ge=`px-2.5 py-1 rounded-lg font-bold transition-all ${e()==="errors"?"bg-rose-600 text-white":"bg-gray-800 text-gray-400 hover:text-white"}`,Ae=`px-2.5 py-1 rounded-lg font-bold transition-all ${e()==="warnings"?"bg-amber-600 text-white":"bg-gray-800 text-gray-400 hover:text-white"}`;return Re!==ce.e&&ge(B,ce.e=Re),Ge!==ce.t&&ge(K,ce.t=Ge),Ae!==ce.a&&ge(G,ce.a=Ae),ce},{e:void 0,t:void 0,a:void 0}),re(()=>P.value=i()),y})()}Ft(["click","input","keydown","keyup"]);var eg=w('<div class="p-2.5 rounded bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 text-xs text-rose-700 dark:text-rose-300 flex items-start gap-2"><span class="text-rose-500 font-bold">⚠️</span><div class="space-y-1 flex-1"><span class="font-semibold block"> performance spike(s) detected during this session:</span><ul class="list-disc pl-4 space-y-0.5 text-[11px]">'),tg=w('<div class="pt-2 border-t border-indigo-200/70 dark:border-indigo-900/50 space-y-2"><div class="flex items-center gap-2"><select class="px-2 py-1 text-xs rounded bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 text-gray-800 dark:text-gray-200 font-sans"><option value=all>All Levels</option><option value=error>Errors Only</option><option value=warn>Warnings</option><option value=info>Info</option><option value=debug>Debug</option></select><input type=text placeholder="Search logs..."class="flex-1 px-2.5 py-1 text-xs rounded bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 text-gray-800 dark:text-gray-200 placeholder-gray-400 font-sans focus:outline-none focus:border-indigo-500"></div><div class="h-64 overflow-y-auto rounded-lg bg-gray-950 p-2.5 text-[11px] font-mono border border-gray-800 space-y-1.5 shadow-inner select-text custom-scrollbar">'),ng=w('<div class="mt-4 space-y-4 font-sans text-gray-800 dark:text-gray-200"><h3 class="font-semibold text-gray-900 dark:text-white text-sm flex items-center gap-2"><span class=text-indigo-500>🛠️</span>Developer & Diagnostics</h3><div class="p-3.5 rounded-lg bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-200/60 dark:border-indigo-800/40 space-y-4"><div class="grid grid-cols-4 gap-2 pt-1"><div class="p-2 rounded bg-white/70 dark:bg-gray-800/60 border border-indigo-100 dark:border-gray-700/60 text-center"><span class="text-[10px] uppercase font-bold text-gray-500 dark:text-gray-400 block tracking-wider">Current FPS</span><span></span></div><div class="p-2 rounded bg-white/70 dark:bg-gray-800/60 border border-indigo-100 dark:border-gray-700/60 text-center"><span class="text-[10px] uppercase font-bold text-gray-500 dark:text-gray-400 block tracking-wider">Avg FPS</span><span></span></div><div class="p-2 rounded bg-white/70 dark:bg-gray-800/60 border border-indigo-100 dark:border-gray-700/60 text-center"><span class="text-[10px] uppercase font-bold text-gray-500 dark:text-gray-400 block tracking-wider">Min FPS</span><span></span></div><div class="p-2 rounded bg-white/70 dark:bg-gray-800/60 border border-indigo-100 dark:border-gray-700/60 text-center"><span class="text-[10px] uppercase font-bold text-gray-500 dark:text-gray-400 block tracking-wider">Frame Drops</span><span></span></div></div><div class="p-3 rounded-lg bg-gray-900/50 border border-indigo-900/40 space-y-2"><div class="flex items-center justify-between text-xs"><span class="font-bold text-gray-300 flex items-center gap-1.5"><span>📦</span> Active Engine Modules (<!>/<!>)</span></div><div class="grid grid-cols-2 gap-1.5"></div></div><div class="grid grid-cols-2 gap-2 pt-1"><button type=button class="px-3 py-2 text-xs bg-indigo-600 hover:bg-indigo-700 text-white rounded-md transition-colors font-medium flex items-center justify-center gap-1.5 shadow-sm active:scale-95"><span>📋</span> Copy Diagnostic JSON</button><button type=button class="px-3 py-2 text-xs bg-emerald-600 hover:bg-emerald-700 text-white rounded-md transition-colors font-medium flex items-center justify-center gap-1.5 shadow-sm active:scale-95"><span>💾</span> Download Dump (.json)</button><button type=button class="px-3 py-2 text-xs bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 rounded-md transition-colors font-medium flex items-center justify-center gap-1.5 border border-gray-300 dark:border-gray-700 active:scale-95"><span></span> </button><button type=button class="px-3 py-2 text-xs bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 rounded-md transition-colors font-medium flex items-center justify-center gap-1.5 border border-gray-300 dark:border-gray-700 active:scale-95"><span>🗑️</span> Clear Logs'),ig=w('<li><span class="font-mono text-gray-500 dark:text-gray-400">[<!>]</span> '),rg=w('<button type=button class="flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-700/80 text-[10px] font-bold animate-pulse transition-colors"><span>⚠️</span><span>'),ag=w('<div class="flex items-center justify-between px-2 py-1.5 rounded bg-gray-950/60 border border-gray-800 text-[11px] font-mono hover:border-gray-700 transition-colors"><div class="flex items-center gap-1.5 truncate"><span></span><span class="text-gray-200 truncate"></span></div><div class="flex items-center gap-1.5 shrink-0 ml-1"><button type=button class="text-[9px] text-gray-500 hover:text-indigo-300 font-mono transition-colors"title="View Module Diagnostic Logs">[Trace]</button><span class="text-[9px] text-gray-500">v'),sg=w('<div class="p-3 rounded-lg bg-amber-950/30 border border-amber-800/50 space-y-2 text-xs"><div class="flex items-center justify-between"><span class="font-bold text-amber-300 flex items-center gap-1.5"><span>🛡️</span> Crash/Shutdown Log Cache Available</span><span class="text-[10px] font-mono text-amber-400 bg-amber-900/50 px-2 py-0.5 rounded"> logs cached</span></div><p class="text-[11px] text-gray-400 truncate">Recorded at <!>: </p><div class="flex items-center gap-2 pt-1"><button type=button class="flex-1 px-2.5 py-1.5 rounded bg-amber-700 hover:bg-amber-600 text-white font-medium text-[11px] transition-colors flex items-center justify-center gap-1"><span>📥</span> Export JSON</button><button type=button class="flex-1 px-2.5 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-amber-200 border border-amber-700/60 font-medium text-[11px] transition-colors flex items-center justify-center gap-1"><span>📄</span> Export TXT</button><button type=button class="px-2.5 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-rose-300 border border-rose-800/60 font-medium text-[11px] transition-colors">Clear Cache'),og=w('<div class="text-gray-500 text-center py-10">No logs matching criteria'),lg=w('<div class="leading-relaxed hover:bg-gray-900/70 px-2 py-1.5 rounded-md flex items-start gap-2 border border-gray-900/40"><span class="text-gray-500 shrink-0 select-none text-[10px]">[<!>]</span><span></span><span class="text-indigo-400 font-semibold shrink-0">[<!>]</span><span class="text-gray-200 flex-1 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">');function cg(){const[t,e]=D(Ie.isDebugMode()),[n,i]=D(Ie.getMaxLogs()),[r,s]=D(Ie.getPerformanceStats()),[a,l]=D(Ie.getLogs()),[o,d]=D(Ie.getActiveModulesInfo()),[u,g]=D(Ie.getCrashCache()),[h,c]=D(!1),[p,y]=D("all"),[x,_]=D(""),[F,k]=D(null);let b=null;pt(()=>{b=window.setInterval(()=>{s(Ie.getPerformanceStats()),d(Ie.getActiveModulesInfo()),g(Ie.getCrashCache())},500);const K=Ie.addChangeListener(()=>{e(Ie.isDebugMode()),i(Ie.getMaxLogs()),s(Ie.getPerformanceStats()),l(Ie.getLogs()),d(Ie.getActiveModulesInfo()),g(Ie.getCrashCache())});et(()=>{b!==null&&clearInterval(b),K()})});const M=async()=>{await Ie.copyDiagnosticJson()?X.successNow("Diagnostic report copied to clipboard!"):X.errorNow("Failed to copy diagnostic report to clipboard.")},N=()=>{Ie.downloadDiagnosticDump(),X.successNow("Diagnostic JSON dump downloaded.")},W=()=>{Ie.clearLogs(),l([]),X.successNow("Watch logs and bottleneck history cleared.")},$=K=>{i(K),Ie.setMaxLogs(K)},R=()=>{Ie.exportCrashCache("json"),X.successNow("Crash cache exported as JSON.")},I=()=>{Ie.exportCrashCache("txt"),X.successNow("Crash cache exported as text.")},B=()=>{Ie.clearCrashCache(),g(null),X.successNow("Crash log cache cleared.")},O=()=>{let K=a();const v=p();v!=="all"&&(K=K.filter(G=>G.level===v));const L=x().trim().toLowerCase();return L&&(K=K.filter(G=>G.tag.toLowerCase().includes(L)||G.message.toLowerCase().includes(L)||G.timeStr.includes(L))),K.slice().reverse()},C=K=>K>=45?"text-emerald-500 dark:text-emerald-400":K>=25?"text-amber-500 dark:text-amber-400":"text-rose-500 dark:text-rose-400";return(()=>{var K=ng(),v=K.firstChild,L=v.nextSibling,G=L.firstChild,te=G.firstChild,E=te.firstChild,ee=E.nextSibling,P=te.nextSibling,j=P.firstChild,J=j.nextSibling,T=P.nextSibling,H=T.firstChild,ne=H.nextSibling,se=T.nextSibling,Te=se.firstChild,U=Te.nextSibling,xe=G.nextSibling,je=xe.firstChild,Ce=je.firstChild,ce=Ce.firstChild,Re=ce.nextSibling,Ge=Re.nextSibling,Ae=Ge.nextSibling,We=Ae.nextSibling;We.nextSibling;var $e=je.nextSibling,oe=xe.nextSibling,q=oe.firstChild,Z=q.nextSibling,V=Z.nextSibling,ae=V.firstChild;ae.nextSibling;var ie=V.nextSibling;return f(L,S(Ke,{type:"boolean",name:"dev_debug_mode",label:"Verbose Debug Logging",get value(){return t()},onChange:Q=>{e(Q),Ie.setDebugMode(Q)},notifyMode:"none",comment:"Enables high-resolution console debugging and real-time engine trace logs."}),G),f(ee,()=>r().currentFps),f(J,()=>r().avgFps),f(ne,()=>r().minFps),f(U,()=>r().frameDrops),f(L,S(le,{get when(){return r().bottleneckCount>0},get children(){var Q=eg(),ye=Q.firstChild,fe=ye.nextSibling,Se=fe.firstChild,_e=Se.firstChild,he=Se.nextSibling;return f(Se,()=>r().bottleneckCount,_e),f(he,S(rt,{get each(){return r().lastBottlenecks.slice(0,3)},children:Ne=>(()=>{var Le=ig(),Pe=Le.firstChild,me=Pe.firstChild,we=me.nextSibling;return we.nextSibling,Pe.nextSibling,f(Pe,()=>Ne.timeStr,we),f(Le,()=>Ne.description,null),Le})()})),Q}}),xe),f(Ce,()=>o().filter(Q=>Q.enabled).length,Ge),f(Ce,()=>o().length,We),f($e,S(rt,{get each(){return o()},children:Q=>{const ye=()=>Ie.getModuleErrorCount(Q.id);return(()=>{var fe=ag(),Se=fe.firstChild,_e=Se.firstChild,he=_e.nextSibling,Ne=Se.nextSibling,Le=Ne.firstChild,Pe=Le.nextSibling;return Pe.firstChild,f(he,()=>Q.name),f(Ne,S(le,{get when(){return ye()>0},get children(){var me=rg(),we=me.firstChild,Oe=we.nextSibling;return me.$$click=()=>k({id:Q.id,name:Q.name}),f(Oe,ye),re(()=>Y(me,"title",`Click to inspect ${ye()} error(s) in ${Q.name}`)),me}}),Le),Le.$$click=()=>k({id:Q.id,name:Q.name}),f(Pe,()=>Q.version,null),re(me=>{var we=`w-2 h-2 rounded-full shrink-0 ${Q.enabled?"bg-emerald-400 shadow-[0_0_6px_#34d399]":"bg-gray-600"}`,Oe=Q.name;return we!==me.e&&ge(_e,me.e=we),Oe!==me.t&&Y(he,"title",me.t=Oe),me},{e:void 0,t:void 0}),fe})()}})),f(L,S(Ke,{type:"range",name:"max_logs",label:"Log Buffer Limit",comment:"Maximum log entries retained in memory before rotating (100 - 10,000)",min:100,max:1e4,step:100,get value(){return n()},onChange:Q=>$(Q),notifyMode:"none",unit:"lines",showLimits:!0}),oe),f(L,S(le,{get when(){return u()},children:Q=>(()=>{var ye=sg(),fe=ye.firstChild,Se=fe.firstChild,_e=Se.nextSibling,he=_e.firstChild,Ne=fe.nextSibling,Le=Ne.firstChild,Pe=Le.nextSibling;Pe.nextSibling;var me=Ne.nextSibling,we=me.firstChild,Oe=we.nextSibling,Xe=Oe.nextSibling;return f(_e,()=>Q().logs.length,he),f(Ne,()=>Q().timeStr,Pe),f(Ne,()=>Q().reason||"Session termination",null),we.$$click=R,Oe.$$click=I,Xe.$$click=B,re(()=>Y(Ne,"title",Q().reason)),ye})()}),oe),q.$$click=M,Z.$$click=N,V.$$click=()=>c(!h()),f(ae,()=>h()?"🔼":"👁️"),f(V,(()=>{var Q=it(()=>!!h());return()=>Q()?"Hide Watch Logs":`Watch Logs (${a().length})`})(),null),ie.$$click=W,f(L,S(le,{get when(){return h()},get children(){var Q=tg(),ye=Q.firstChild,fe=ye.firstChild,Se=fe.nextSibling,_e=ye.nextSibling;return fe.$$keyup=he=>he.stopPropagation(),fe.$$keydown=he=>he.stopPropagation(),fe.addEventListener("change",he=>y(he.currentTarget.value)),Se.addEventListener("keypress",he=>he.stopPropagation()),Se.$$keyup=he=>he.stopPropagation(),Se.$$keydown=he=>he.stopPropagation(),Se.$$input=he=>_(he.currentTarget.value),f(_e,S(le,{get when(){return O().length>0},get fallback(){return og()},get children(){return S(rt,{get each(){return O()},children:he=>{const Ne=()=>{switch(he.level){case"error":return"bg-rose-950/80 text-rose-300 border border-rose-800/80 font-black";case"warn":return"bg-amber-950/80 text-amber-300 border border-amber-800/80 font-bold";case"info":return"bg-sky-950/80 text-sky-300 border border-sky-800/80";case"debug":return"bg-purple-950/80 text-purple-300 border border-purple-800/80";default:return"bg-gray-900 text-gray-300 border border-gray-700"}};return(()=>{var Le=lg(),Pe=Le.firstChild,me=Pe.firstChild,we=me.nextSibling;we.nextSibling;var Oe=Pe.nextSibling,Xe=Oe.nextSibling,He=Xe.firstChild,Ee=He.nextSibling;Ee.nextSibling;var de=Xe.nextSibling;return f(Pe,()=>he.timeStr,we),f(Oe,()=>he.level),f(Xe,()=>he.tag,Ee),f(de,()=>he.message),re(()=>ge(Oe,`uppercase shrink-0 w-14 text-center text-[9px] px-1.5 py-0.5 rounded ${Ne()}`)),Le})()}})}})),re(()=>fe.value=p()),re(()=>Se.value=x()),Q}}),null),f(K,S(le,{get when(){return F()},children:Q=>S(bn,{get mount(){return document.body},get children(){return S(Q0,{get moduleId(){return Q().id},get moduleName(){return Q().name},onClose:()=>k(null)})}})}),null),re(Q=>{var ye=`text-base font-mono font-extrabold ${C(r().currentFps)}`,fe=`text-base font-mono font-bold ${C(r().avgFps)}`,Se=`text-base font-mono font-bold ${C(r().minFps)}`,_e=`text-base font-mono font-bold ${r().frameDrops>0?"text-rose-500 dark:text-rose-400":"text-gray-600 dark:text-gray-300"}`;return ye!==Q.e&&ge(ee,Q.e=ye),fe!==Q.t&&ge(J,Q.t=fe),Se!==Q.a&&ge(ne,Q.a=Se),_e!==Q.o&&ge(U,Q.o=_e),Q},{e:void 0,t:void 0,a:void 0,o:void 0}),K})()}Ft(["click","keydown","keyup","input"]);var dg=w('<div class="mt-4 space-y-3"><h3 class="font-semibold text-gray-900 dark:text-white text-sm">Career & Navigation Settings'),ug=w('<div class="space-y-4 font-sans pb-4"><div class="p-3 bg-gradient-to-r from-gray-900 via-gray-850 to-gray-900 border border-gray-700/80 rounded-xl shadow-lg space-y-3"><div class="flex items-center justify-between"><div><h3 class="font-bold text-gray-900 dark:text-white text-sm flex items-center space-x-1.5"><span>⚙️</span><span>Configuration & Preset Hub</span></h3><p class="text-[11px] text-gray-400">Save and load individual aircraft setups or whole addon state snapshots</p></div><button type=button class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-lg shadow transition-all active:scale-95 flex items-center space-x-1.5"><span>📁</span><span>Browse Presets</span></button></div><div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs"><button type=button class="px-2.5 py-1.5 rounded-lg bg-emerald-700/80 hover:bg-emerald-600 text-white font-medium transition-colors flex items-center justify-center space-x-1"title="Quick save current aircraft physics/engines as an Aircraft Profile"><span>✈️</span><span>Save Aircraft</span></button><button type=button class="px-2.5 py-1.5 rounded-lg bg-indigo-700/80 hover:bg-indigo-600 text-white font-medium transition-colors flex items-center justify-center space-x-1"title="Quick save current addon module states and settings as a Global Profile"><span>🌐</span><span>Save Suite</span></button><button type=button class="px-2.5 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-750 text-gray-200 border border-gray-700 transition-colors flex items-center justify-center space-x-1"title="Quick load default slot for current aircraft"><span>⚡</span><span>Quick Load</span></button><button type=button class="px-2.5 py-1.5 rounded-lg bg-red-950/60 hover:bg-red-900 text-red-300 border border-red-800/60 transition-colors flex items-center justify-center space-x-1"title="Delete default slot for current aircraft"><span>🗑️</span><span>Clear Slot</span></button></div></div><div class=space-y-3><h3 class="font-semibold text-gray-900 dark:text-white text-sm">Core Modules'),fg=w('<div class="p-4 text-xs text-rose-500 font-sans">Failed to load Settings panel: ');const gg=ve.create("SettingsTab"),[vs,hg]=D(De.modules.isEnabled("fuel")),[ws,mg]=D(De.modules.isEnabled("markers")),[$s,pg]=D(De.modules.isEnabled("radar")),[mi,bg]=D(De.modules.isEnabled("career")),[xg,yg]=D(De.modules.isEnabled("definitions")),[vg,wg]=D(De.modules.isEnabled("engines")),[$g,Sg]=D(De.modules.isEnabled("market")),[Cg,_g]=D(De.modules.isEnabled("transport")),[Mg,Xs]=D(!0),[kg,Ss]=D(!1),Gi=async()=>{hg(De.modules.isEnabled("fuel")),mg(De.modules.isEnabled("markers")),pg(De.modules.isEnabled("radar")),bg(De.modules.isEnabled("career")),yg(De.modules.isEnabled("definitions")),wg(De.modules.isEnabled("engines")),Sg(De.modules.isEnabled("market")),_g(De.modules.isEnabled("transport"));const t=await z.get("cancel_mission_on_crash");Xs(t!==!1)},vn=async(t,e)=>{const n=De.modules.isEnabled(t);await De.modules.toggle(t),await Gi();const i=De.modules.isEnabled(t);i===n?X.errorNow(`Could not ${n?"disable":"enable"} ${e}. Check module diagnostics.`):X.successNow(`${e} ${i?"enabled":"disabled"}`),zs()},Cs=async(t,e)=>{if(!mi()){X.warning(`Cannot toggle ${e}: Career System is currently disabled!`,"Dependencies");return}await vn(t,e)},Fg=async()=>{try{return await Gi(),[(()=>{var t=ug(),e=t.firstChild,n=e.firstChild,i=n.firstChild,r=i.nextSibling,s=n.nextSibling,a=s.firstChild,l=a.nextSibling,o=l.nextSibling,d=o.nextSibling,u=e.nextSibling,g=u.firstChild;return r.$$click=()=>Ss(!0),a.$$click=async()=>{await Ot.saveAircraftProfile(),await Gi()},l.$$click=async()=>{await Ot.saveGlobalProfile(),await Gi()},o.$$click=()=>hs.load(),d.$$click=()=>hs.delete(),f(u,S(Ke,{type:"boolean",name:"mod_definitions",label:"Aircraft Definitions",comment:"Editable aerodynamic, mass, and performance parameters for active aircraft",get value(){return xg()},onChange:()=>vn("definitions","Aircraft Definitions"),notifyMode:"none"}),null),f(u,S(Ke,{type:"boolean",name:"mod_engines",label:"Aircraft Engines",comment:"Multi-engine thrust, RPM, and turbine tuning panel",get value(){return vg()},onChange:()=>vn("engines","Aircraft Engines"),notifyMode:"none"}),null),f(u,S(Ke,{type:"boolean",name:"mod_fuel",label:"Fuel Management System",comment:"Advanced fuel consumption simulation and cockpit gauge",get value(){return vs()},onChange:()=>vn("fuel","Fuel System"),notifyMode:"none"}),null),f(u,S(Ke,{type:"boolean",name:"mod_markers",label:"Aircraft Markers",comment:"Custom SVG 2D aircraft silhouettes on map and multiplayer traffic",get value(){return ws()},onChange:()=>vn("markers","Aircraft Markers"),notifyMode:"none"}),null),f(u,S(Ke,{type:"boolean",name:"mod_radar",label:"Multiplayer Radar",comment:"Cockpit radar tracking nearby multiplayer aircraft and runways",get value(){return $s()},onChange:()=>vn("radar","Aircraft Radar"),notifyMode:"none"}),null),f(u,S(Ke,{type:"boolean",name:"mod_career",label:"Career & Transport System",comment:"Aviation market contracts, flight scoring and pilot logbook",get value(){return mi()},onChange:()=>vn("career","Career System"),notifyMode:"none"}),null),f(u,S(Ke,{type:"boolean",name:"mod_market",get label(){return mi()?"Aviation Market Engine":"Aviation Market Engine 🔒 (Requires Career)"},comment:"Real-time passenger, cargo, and jet fuel rate indices",get value(){return $g()},onChange:()=>Cs("market","Market Engine"),notifyMode:"none"}),null),f(u,S(Ke,{type:"boolean",name:"mod_transport",get label(){return mi()?"Procedural Flight Transport":"Procedural Flight Transport 🔒 (Requires Career)"},comment:"Dynamic procedural transport mission generator and safe runway launcher",get value(){return Cg()},onChange:()=>Cs("transport","Transport Engine"),notifyMode:"none"}),null),f(t,S(le,{get when(){return mi()},get children(){var h=dg(),c=h.firstChild;return f(h,S(Ke,{type:"boolean",name:"career_cancel_crash",label:"Cancel Mission on Crash",comment:"Abort active contract and apply insurance penalty on destruction",get value(){return Mg()},onChange:p=>{Xs(p),z.write("cancel_mission_on_crash",p),X.successNow(`Crash Cancellation ${p?"enabled":"disabled"}`)},notifyMode:"none"}),null),h}}),null),f(t,S(le,{get when(){return vs()},get children(){return S(j0,{})}}),null),f(t,S(le,{get when(){return ws()},get children(){return S(K0,{})}}),null),f(t,S(le,{get when(){return $s()},get children(){return S(W0,{})}}),null),f(t,S(cg,{}),null),f(t,S(le,{get when(){return kg()},get children(){return S(D0,{onClose:()=>Ss(!1)})}}),null),t})()]}catch(t){return gg.error("Failed to load settings tab UI:",t),[(()=>{var e=fg();return e.firstChild,f(e,()=>String(t),null),e})()]}};Ft(["click"]);const Br=ve.create("SettingsModule");class Ag{constructor(){m(this,"id","settings");m(this,"name","Settings & Feature Management");m(this,"version","1.0.0");m(this,"description","Central configuration panel for enabling and tweaking modules");m(this,"defaultEnabled",!0);m(this,"core",null);m(this,"_isEnabled",!1)}isEnabled(){return this._isEnabled}async init(e){this.core=e,Br.info("SettingsModule initialized.")}async enable(){this._isEnabled||!this.core||(this._isEnabled=!0,this.core.ui.registerTab(this.getTabDefinition()),Br.info("SettingsModule enabled"))}async disable(){!this._isEnabled||!this.core||(this._isEnabled=!1,this.core.ui.unregisterTab("settings"),Br.info("SettingsModule disabled"))}getTabDefinition(){return{id:"settings",title:"Settings",icon:Xc,order:99,className:"bg-gray-300/50 dark:bg-gray-900/70",render:async()=>await Fg()}}}const Pg=new Ag,Kr=ve.create("DeveloperModule");class Lg{constructor(){m(this,"id","developer");m(this,"name","Developer & Diagnostics");m(this,"version","1.0.0");m(this,"description","Real-time performance profiler, watch logs, and diagnostic dump exports");m(this,"defaultEnabled",!0);m(this,"_isEnabled",!1)}isEnabled(){return this._isEnabled}async init(e){await Ie.init(),Kr.info("DeveloperModule initialized.")}async enable(){this._isEnabled||(this._isEnabled=!0,Kr.info("DeveloperModule enabled."))}async disable(){this._isEnabled&&(this._isEnabled=!1,Kr.info("DeveloperModule disabled."))}destroy(){Ie.destroy(),this._isEnabled=!1}}const Tg=new Lg;function Ng(t){t.modules.register(Od),t.modules.register(Qd),t.modules.register(ou),t.modules.register(Su),t.modules.register(gf),t.modules.register(bf),t.modules.register(h0),t.modules.register(p0),t.modules.register(x0),t.modules.register(Tg),t.modules.register(Pg)}const Ii=ve.create("App"),Rg=(t=6e4)=>new Promise((e,n)=>{let i=!1,r=null,s=null;const a=d=>{i||(i=!0,r!==null&&window.clearInterval(r),s!==null&&window.clearTimeout(s),d?n(d):e())},l=()=>{var u;const d=unsafeWindow.geofs;(d!=null&&d.isReady||(u=d==null?void 0:d.aircraft)!=null&&u.instance)&&a()};r=window.setInterval(l,200),s=window.setTimeout(()=>{a(new Error("GeoFS did not signal readiness within 60 seconds."))},t);const o=unsafeWindow.executeOnEventDone;if(typeof o=="function")try{o("geofsStarted",()=>a())}catch(d){Ii.warn("Could not subscribe to GeoFS startup event; continuing to poll readiness.",d)}l()}),Eg=async(t=15e3)=>{const e=Date.now();for(;Date.now()-e<t;){const n=ta();if(n.left&&n.bottom)return;await new Promise(i=>window.setTimeout(i,100))}throw new Error("GeoFS Assistant mount points (.geofs-ui-left and .geofs-ui-bottom) were not found.")},Gg=()=>{const[t,e]=qs({loading:!0,ready:!1,error:void 0}),n=async()=>{var i,r;try{await Rg(),await Eg(),Ii.info("Bootstrapping GeoFS Flight Assistant Core..."),unsafeWindow.flightAssistant={version:typeof GM<"u"&&((r=(i=GM.info)==null?void 0:i.script)!=null&&r.version)?GM.info.script.version:"0.8.1",core:De,refs:{},instance:{icons:{}},status:t,Storage:z},Ng(De),Sd(),Cd(),await De.start(),e({ready:!0,loading:!1,error:void 0}),X.successNow("Flight Assistant ready! ✈️"),Ii.info("Flight Assistant bootstrapped successfully!")}catch(s){const a=s instanceof Error?s.message:String(s);Ii.error("Bootstrap error:",s),e({loading:!1,ready:!1,error:a}),X.errorNow(`Error starting Assistant: ${a}`)}};return pt(()=>{n()}),[S(_d,{}),S(Gd,{})]},Ig=document.body;Zi(()=>S(Gg,{}),Ig);

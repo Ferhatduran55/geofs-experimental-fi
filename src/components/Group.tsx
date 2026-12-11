@@ -2,7 +2,7 @@ import { Switch, Match, Suspense, For, Show } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import GroupRotation from "../assets/icons/GroupRotation";
 import { Refresh } from "../assets/icons";
-import Logger from "../classes/Logger";
+import Logger from "../shared/Logger";
 
 const log = Logger.create("Group");
 
@@ -51,11 +51,14 @@ const Article = (props: any) => {
               <span>Error: {props.resource.error}</span>
             </Match>
             <Match when={props.resource()}>
-              <For each={props.resource()}>
-                {(i) => {
-                  return i;
-                }}
-              </For>
+              <Show
+                when={Array.isArray(props.resource())}
+                fallback={props.resource()}
+              >
+                <For each={props.resource() as any[]}>
+                  {(i) => i}
+                </For>
+              </Show>
             </Match>
           </Switch>
         </Suspense>

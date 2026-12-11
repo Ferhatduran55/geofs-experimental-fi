@@ -1,8 +1,22 @@
 {
   "name": "@ferhatduran55/geofs-experimental-fi",
-  "description": "Experimental flight interface for GeoFS Pilots.",
-  "version": "0.8.0",
+  "version": "0.8.1",
+  "description": "Experimental userscript adding fuel, radar, aircraft configuration, markers, and career tools to GeoFS.",
+  "author": "Ferhatduran55",
+  "homepage": "https://github.com/Ferhatduran55/geofs-experimental-fi#readme",
+  "bugs": {
+    "url": "https://github.com/Ferhatduran55/geofs-experimental-fi/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ferhatduran55/geofs-experimental-fi.git"
+  },
+  "license": "MIT",
+  "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "exports": {
     ".": {
       "types": "./src/types/index.d.ts",
@@ -23,14 +37,16 @@
     "interface",
     "experimental"
   ],
-  "license": "MIT",
   "scripts": {
     "test": "vitest",
-    "dev": "tsc && vite build --minify=false && userscript-builder --mode dev",
-    "build": "tsc && vite build --minify=false && userscript-builder --mode dev",
-    "release:patch": "tsc && vite build --minify=false && userscript-builder --mode bugfix",
-    "release:minor": "tsc && vite build --minify=false && userscript-builder --mode minor",
-    "release:major": "tsc && vite build --minify=false && userscript-builder --mode major",
+    "test:ci": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "dev": "npm run typecheck && vite build --minify=false && userscript-builder --mode dev",
+    "build": "npm run typecheck && vite build && userscript-builder --mode dev",
+    "release:patch": "npm version patch --no-git-tag-version && npm run build && npm run verify:release -- --sync-release",
+    "release:minor": "npm version minor --no-git-tag-version && npm run build && npm run verify:release -- --sync-release",
+    "release:major": "npm version major --no-git-tag-version && npm run build && npm run verify:release -- --sync-release",
+    "verify:release": "node scripts/verify-release.js",
     "fetch:geofs": "node scripts/fetch-geofs-version.js",
     "fetch:geofs:check": "node scripts/fetch-geofs-version.js --check-only"
   },
@@ -41,11 +57,14 @@
     "fileName": "index",
     "meta": {
       "name": "Experimental Flight Interface",
-      "description": "Improve your plane with the interface that offers experimental features.",
+      "description": "Experimental fuel, radar, aircraft, marker, career, transport, and market tools for GeoFS.",
       "namespace": "https://github.com/Ferhatduran55/geofs-experimental-fi",
       "homepage": "https://greasyfork.org/scripts/488227",
       "author": "Ferhatduran55",
-      "match": "https://www.geo-fs.com/geofs.php?v=3.9",
+      "match": [
+        "https://www.geo-fs.com/geofs.php?v=3.9",
+        "https://beta.geo-fs.com/geofs.php?v=4"
+      ],
       "supportURL": "https://greasyfork.org/scripts/488227/feedback",
       "downloadURL": "https://update.greasyfork.org/scripts/488227.user.js",
       "updateURL": "https://update.greasyfork.org/scripts/488227.meta.js",
@@ -73,7 +92,6 @@
     "vite": "^5.4.14",
     "vite-plugin-css-injected-by-js": "^3.5.2",
     "vite-plugin-solid": "^2.11.4",
-    "vite-plugin-worker": "^1.0.5",
     "vitest": "^1.6.1"
   },
   "dependencies": {

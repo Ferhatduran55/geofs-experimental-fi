@@ -1,143 +1,124 @@
 import { createStore } from "solid-js/store";
-import { createTimer } from "@solid-primitives/timer";
-import { raceTimeout } from "@solid-primitives/promise";
+import { onMount } from "solid-js";
 import type { Component } from "solid-js";
 
-import propsData from "./assets/json/Props";
-import Props from "./classes/Props";
-import Reactive from "./classes/Reactive";
-import Aircraft from "./classes/Aircraft";
-import Storage from "./classes/Storage";
-import Notify from "./classes/Notify";
-import Logger from "./classes/Logger";
-import { Container, Button, reloadUI } from "./layouts/Assistant";
-import { refreshMarker } from "./services/AircraftMarkers";
+import Storage from "./shared/Storage";
+import Logger from "./shared/Logger";
+import Notify from "./shared/Notify";
+import { Container, Button } from "./layouts/Assistant";
+import getAssistantMountPoints from "./assets/json/UserInterface";
 import Toaster from "./components/Toaster";
+import { ModalUI } from "./components/Modal";
+import { core } from "./core/CoreEngine";
+import { registerBuiltinModules } from "./modules";
 
 const log = Logger.create("App");
+
+const waitForGeoFSReady = (timeoutMs = 60_000): Promise<void> =>
+  new Promise((resolve, reject) => {
+    let settled = false;
+    let pollTimer: number | null = null;
+    let timeoutTimer: number | null = null;
+
+    const finish = (error?: Error) => {
+      if (settled) return;
+      settled = true;
+      if (pollTimer !== null) window.clearInterval(pollTimer);
+      if (timeoutTimer !== null) window.clearTimeout(timeoutTimer);
+      if (error) reject(error);
+      else resolve();
+    };
+
+    const checkState = () => {
+      const geofs = (unsafeWindow as any).geofs;
+      if (geofs?.isReady || geofs?.aircraft?.instance) finish();
+    };
+
+    pollTimer = window.setInterval(checkState, 200);
+    timeoutTimer = window.setTimeout(() => {
+      finish(new Error("GeoFS did not signal readiness within 60 seconds."));
+    }, timeoutMs);
+
+    const registerReadyCallback = (unsafeWindow as any).executeOnEventDone;
+    if (typeof registerReadyCallback === "function") {
+      try {
+        registerReadyCallback("geofsStarted", () => finish());
+      } catch (error) {
+        log.warn("Could not subscribe to GeoFS startup event; continuing to poll readiness.", error);
+      }
+    }
+
+    checkState();
+  });
+
+const waitForAssistantMountPoints = async (timeoutMs = 15_000): Promise<void> => {
+  const startedAt = Date.now();
+  while (Date.now() - startedAt < timeoutMs) {
+    const mounts = getAssistantMountPoints();
+    if (mounts.left && mounts.bottom) return;
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 100));
+  }
+
+  throw new Error(
+    "GeoFS Assistant mount points (.geofs-ui-left and .geofs-ui-bottom) were not found."
+  );
+};
 
 const App: Component = () => {
   const [status, setStatus] = createStore({
     loading: true,
     ready: false,
-    initDelay: 5000,
     error: undefined as string | undefined,
   });
 
-  const initializeApplication = (): void => {
-    Storage.config(GM.info.script.version, { prefix: "geofs_efi_" });
-    log.info(`Storage initialized v${GM.info.script.version} with prefix: "geofs_efi_"`);
+  const bootstrapApplication = async (): Promise<void> => {
+    try {
+      await waitForGeoFSReady();
+      await waitForAssistantMountPoints();
+      log.info("Bootstrapping GeoFS Flight Assistant Core...");
 
-    flightAssistant = {
-      version: GM.info.script.version,
-      refs: {},
-      instance: {},
-      status: status,
-      Storage: Storage as any,
-    };
-  };
+      // 1. Expose global namespace
+      (unsafeWindow as any).flightAssistant = {
+        version:
+          typeof GM !== "undefined" && GM.info?.script?.version
+            ? GM.info.script.version
+            : __EFI_VERSION__,
+        core,
+        refs: {},
+        instance: { icons: {} },
+        status,
+        Storage,
+      };
 
-  const initializeComponents = (): void => {
-    Props.load(propsData);
-    Container();
-    Button();
-    if (!flightAssistant.instance.icons) {
-      flightAssistant.instance.icons = {};
+      // 2. Register all built-in modules into CoreEngine
+      registerBuiltinModules(core);
+
+      // 3. Mount UI Frames
+      Container();
+      Button();
+
+      // 4. Start CoreEngine (initializes GeoFSAdapter, Storage and all Modules)
+      await core.start();
+
+      setStatus({ ready: true, loading: false, error: undefined });
+      Notify.successNow("Flight Assistant ready! ✈️");
+      log.info("Flight Assistant bootstrapped successfully!");
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      log.error("Bootstrap error:", error);
+      setStatus({ loading: false, ready: false, error: msg });
+      Notify.errorNow(`Error starting Assistant: ${msg}`);
     }
-
-    Aircraft.refresh();
-
-    setStatus({ ...status, ready: true, loading: false });
   };
 
-  const handleInitializationError = (error: unknown): void => {
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    setStatus({
-      ...status,
-      loading: false,
-      error: errorMessage,
-    });
-  };
-
-  const startApplication = async (): Promise<void> => {
-    const starter = new Promise<string>((resolve, reject) => {
-      createTimer(
-        () => {
-          try {
-            initializeComponents();
-            resolve("Flight Assistant started successfully!");
-          } catch (error) {
-            handleInitializationError(error);
-            reject(error);
-          }
-        },
-        () => status.initDelay,
-        setTimeout
-      );
-    });
-    const starterWithTimeout = raceTimeout(starter, status.initDelay * 2, true, "Initialization timeout");
-    await Notify.promise(starterWithTimeout, {
-      loading: "Flight Assistant is starting...",
-      success: (data: string) => data,
-      error: (err: Error) => `Error: ${err.message}`,
-    });
-  };
-
-  const setupAircraftMonitoring = (): void => {
-    let lastAircraftId: string | null = null;
-
-    const checkAircraftChange = (): void => {
-      const currentAircraftId = unsafeWindow.geofs?.aircraft?.instance?.id;
-
-      if (currentAircraftId && currentAircraftId !== lastAircraftId) {
-        if (lastAircraftId !== null) {
-          log.info("Aircraft changed, cleaning up and reloading reactive properties");
-          Props.cleanup();
-          Reactive.cleanup();
-          flightAssistant.instance.icons = {};
-          setTimeout(async () => {
-            try {
-              await Props.load(propsData);
-              log.info("Reactive properties reloaded");
-              setTimeout(() => {
-                log.debug("Triggering UI reload...");
-                reloadUI();
-                refreshMarker();
-                Notify.successNow("Aircraft changed, configuration reloaded!");
-              }, 500);
-            } catch (error) {
-              log.error("Error reloading reactive properties:", error);
-              Notify.errorNow("Error reloading configuration");
-            }
-          }, 1000);
-        }
-        lastAircraftId = currentAircraftId;
-      }
-    };
-
-    raceTimeout(
-      createTimer(
-        checkAircraftChange,
-        () => (status.ready ? 1000 : false),
-        setInterval
-      ),
-      1000
-    );
-  };
-
-  initializeApplication();
-
-  unsafeWindow.executeOnEventDone("geofsStarted", async (): Promise<void> => {
-    await startApplication();
+  onMount(() => {
+    void bootstrapApplication();
   });
-
-  unsafeWindow.flightAssistant = flightAssistant;
-
-  setupAircraftMonitoring();
 
   return (
     <>
       <Toaster />
+      <ModalUI />
     </>
   );
 };
