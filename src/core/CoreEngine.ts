@@ -19,7 +19,10 @@ export class CoreEngine implements ICoreEngine {
   private isStarted: boolean = false;
 
   private constructor() {
-    this.version = typeof GM !== "undefined" && GM.info?.script?.version ? GM.info.script.version : "0.8.1";
+    this.version =
+      typeof GM !== "undefined" && GM.info?.script?.version
+        ? GM.info.script.version
+        : __EFI_VERSION__;
     this.eventBus = new EventBus();
     this.ui = new UIRegistry();
     this.modules = new ModuleRunner(this, this.eventBus, this.ui);

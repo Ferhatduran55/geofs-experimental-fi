@@ -1,33 +1,68 @@
 name: Publish Userscript Release
 
 on:
-  release:
-    types: [published]
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
 
 jobs:
   build-and-publish:
+    name: Build and publish tagged userscript
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: write
 
     steps:
-      - name: Checkout code
+      - name: Check out tagged source
         uses: actions/checkout@v4
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v1
         with:
-          bun-version: latest
+          fetch-depth: 0
 
-      - name: Install dependencies
-        run: bun install
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
 
-      - name: Build Userscript
-        run: bun run build
-
-      - name: Upload Release Assets
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Confirm tag points to master
         run: |
-          gh release upload ${{ github.event.release.tag_name }} dist/index.user.js --clobber
-          gh release upload ${{ github.event.release.tag_name }} dist/index.meta.js --clobber
+          git fetch origin master --no-tags
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/master; then
+            echo "::error::Release tags must point to a commit reachable from master."
+            exit 1
+          fi
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Run tests
+        run: npm run test:ci
+
+      - name: Build the userscript
+        run: npm run build
+
+      - name: Verify tag, metadata, and bundle
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: npm run verify:release -- "$RELEASE_TAG"
+
+      - name: Create or update GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" dist/index.user.js --clobber
+          else
+            gh release create "$RELEASE_TAG" dist/index.user.js \
+              --title "Experimental Flight Interface $RELEASE_TAG" \
+              --generate-notes \
+              --verify-tag
+          fi

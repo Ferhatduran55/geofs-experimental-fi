@@ -1,42 +1,45 @@
 # Contributing to GeoFS Experimental Flight Interface
 
-Thank you for your interest in contributing to GeoFS Experimental Flight Interface! We welcome contributions from the community to help improve the project.
+Thanks for helping improve the project. The userscript interacts with a live simulator, so tests and a successful build are necessary but do not replace in-browser verification for GeoFS-facing changes.
 
-## Getting Started
+## Development setup
 
-To get started with contributing, please follow these steps:
+1. Install Node.js 22 and npm. The expected Node major version is recorded in `.nvmrc`.
+2. Clone the repository and install the locked dependencies:
 
-1. Fork the repository and clone it to your local machine.
-2. Ensure you have [Bun](https://bun.sh/) installed.
-3. Install the necessary dependencies with `bun install`.
-4. Run the development environment with `bun run dev` to test your changes.
-5. Make your changes or additions to the codebase.
-6. Commit your changes and push them to your forked repository.
-7. Submit a pull request to the main repository.
+   ```sh
+   npm ci
+   ```
 
-## Code Guidelines
+3. Run the checks before opening a pull request:
 
-Please adhere to the following guidelines when contributing code:
+   ```sh
+   npm run typecheck
+   npm run test:ci
+   npm run build
+   npm run verify:release
+   ```
 
-- Follow the existing code style and conventions (TypeScript/SolidJS).
-- Write clear and concise code with appropriate comments.
-- Ensure your code is well-tested and does not introduce any regressions.
-- Document any new features or changes in the project's documentation.
+   The userscript bundle is written to `dist/index.user.js`. `npm run dev` makes an unminified diagnostic build; it does not start a web server. Do not commit `dist/`.
 
-## Bug Reports and Feature Requests
+## Branch and pull-request flow
 
-If you encounter any bugs or have ideas for new features, please submit an issue on the project's GitHub repository. Be sure to provide as much detail as possible, including steps to reproduce the issue or a clear description of the feature request.
+- Feature and fix pull requests should normally target `dev`.
+- Promotion from `dev` to `master` is a release-candidate review. It must include passing CI and any required live GeoFS checks.
+- Keep pull requests focused. Include a summary, test results, and manual verification notes when simulator behavior or UI is affected.
+- Never claim beta-v4 compatibility based only on unit tests or a successful build; use the checklist in [`docs/GEOFS_BETA_V4_READINESS.md`](../docs/GEOFS_BETA_V4_READINESS.md).
 
-## Community Guidelines
+## Code guidelines
 
-When participating in the community, please be respectful and considerate of others. Follow these guidelines:
+- Follow existing TypeScript and SolidJS conventions.
+- Keep simulator calls behind the runtime adapter where practical; account for GeoFS API and DOM timing differences.
+- Add regression tests for behavior changes and document new user-visible features.
+- Do not commit generated `dist/`, local GeoFS downloads, credentials, or environment files.
 
-- Be kind and inclusive to all community members.
-- Provide constructive feedback and suggestions.
-- Avoid spamming or posting irrelevant content.
+## Release changes
 
-## Contact
+Do not bump a version for ordinary feature work. When maintainers approve a release version, use one of `npm run release:patch`, `npm run release:minor`, or `npm run release:major`. These commands update `package.json` and `package-lock.json`, build the bundle, and sync `release/index.user.js`. Review and commit all version/artifact changes together. See [`docs/RELEASE.md`](../docs/RELEASE.md) for the master/tag/Greasy Fork release steps.
 
-If you have any questions or need further assistance, feel free to reach out to the project maintainers via the GitHub repository.
+## Bug reports and feature requests
 
-We appreciate your contributions and look forward to working with you!
+Use the GitHub issue tracker or [Greasy Fork feedback](https://greasyfork.org/scripts/488227/feedback). Include the GeoFS version, browser/userscript manager, exact reproduction steps, and console output where relevant.

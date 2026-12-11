@@ -1,30 +1,48 @@
 # GeoFS Experimental Flight Interface
 
-An advanced experimental flight interface for [GeoFS](https://www.geo-fs.com/), designed to enhance your simulation experience with powerful new systems, modern UI, and deeper control over your aircraft.
+An experimental userscript that adds an enhanced flight interface and optional systems to [GeoFS](https://www.geo-fs.com/). It is designed for Tampermonkey-compatible userscript managers and stores user settings locally through the manager's storage API.
 
-## ✨ Features
+## Features
 
-- **Dynamic Fuel Management System:** Real-time fuel consumption based on engine thrust and RPM, with customizable capacities and burn rates.
-- **Advanced Aircraft Radar:** Monitor surrounding air traffic up to 100 NM, complete with altitude color-coding, sweep speeds, and callsign labels.
-- **Enhanced Aircraft Markers:** Easily identify yourself and other players with fully customizable marker colors and outlines.
-- **Modern User Interface:** A revamped, highly responsive UI with smooth animations, intuitive controls, and a dark/light mode adaptable design.
-- **Persistent Save System:** All your customizations, settings, and widget positions are safely stored locally and restored on every flight.
-- **Aircraft Configuration:** Deeper control and configuration capabilities over aircraft definitions and engines.
-- **Developer Options:** In-depth debugging tools and performance tracking capabilities.
+- **Fuel management:** configurable tank capacity and burn rate with live fuel tracking.
+- **Radar and markers:** nearby-aircraft radar, destination/aircraft markers, and appearance controls.
+- **Aircraft configuration:** aircraft definitions, engine settings, and saved aircraft profiles.
+- **Career, transport, and market:** flight logging, missions, transport offers, and related finances.
+- **Profiles and diagnostics:** saved configuration profiles, developer diagnostics, and a searchable watchlog.
+- **Persistent settings:** preferences and profiles are stored by the userscript manager and restored in later sessions.
 
-## 🚀 Installation & Usage
+## Installation
 
-To use this script, you will need a user script manager. We recommend [Tampermonkey](https://www.tampermonkey.net).
+1. Install a userscript manager such as [Tampermonkey](https://www.tampermonkey.net/).
+2. [Install from Greasy Fork](https://update.greasyfork.org/scripts/488227.user.js).
+3. Open GeoFS and use the **CONFIG** panel to enable and configure optional modules.
 
-1. Install the Tampermonkey extension for your browser.
-2. [Click here](https://update.greasyfork.org/scripts/488227.user.js) to install the GeoFS Experimental Flight Interface script.
-3. Open GeoFS and enjoy your enhanced flight experience!
+Versioned builds are attached to the [GitHub Releases](https://github.com/Ferhatduran55/geofs-experimental-fi/releases) page as an alternative download. The userscript's configured update channel remains Greasy Fork.
 
-*Note: Experimental features can be enabled/disabled from the new UI panel in the game.*
+The userscript metadata currently matches GeoFS 3.9 and GeoFS Beta v4. A match in the metadata is not proof of live compatibility: **Beta v4 has not yet completed the manual release verification checklist**. See [Beta v4 readiness](docs/GEOFS_BETA_V4_READINESS.md) before treating that target as release-ready.
 
-## 🤝 Contributing
+## Development
 
-Contributions are welcome! Please see our [Contributing Guidelines](.github/CONTRIBUTING.md) for details on how to get started, report bugs, or submit pull requests.
+Use Node.js 22 (see `.nvmrc`) and npm. `package-lock.json` is the lockfile used by CI.
 
-> [!WARNING]
-> This script is an experimental, actively developed project. The owner or distributor cannot be held responsible for any errors, performance issues, or damages caused by the code. Use at your own risk.
+```sh
+npm ci
+npm run typecheck
+npm run test:ci
+npm run build
+npm run verify:release
+```
+
+`npm run build` creates a bundled userscript at `dist/index.user.js`. `npm run dev` creates an unminified diagnostic build in the same directory; it is a build command, not a local web server. `dist/` is generated and ignored by Git.
+
+For a fuller release procedure—including versioning, GitHub Actions permissions, branch protection, and the separate Greasy Fork publishing step—see [Release and repository setup](docs/RELEASE.md).
+
+## Contributing
+
+Contributions are welcome. Start with the [contributing guide](.github/CONTRIBUTING.md). Feature work should normally target `dev`; promotion to `master` is a release-candidate review and should only happen after the CI checks and applicable live GeoFS checks pass.
+
+## Support and safety
+
+Report bugs through [Greasy Fork feedback](https://greasyfork.org/scripts/488227/feedback) or the [GitHub issue tracker](https://github.com/Ferhatduran55/geofs-experimental-fi/issues). Include the GeoFS version, userscript manager, reproduction steps, and relevant console output.
+
+This project is experimental and is provided as-is. Simulator APIs and DOM structures can change without notice. Use it at your own risk, and disable the script if it causes unexpected behavior.
