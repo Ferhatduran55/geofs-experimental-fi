@@ -39,6 +39,11 @@ jobs:
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Audit shipped dependencies
+        run: |
+          # Release artifacts must never ship a vulnerable runtime dependency.
+          npm audit --omit=dev --audit-level=moderate
+
       - name: Type-check
         run: npm run typecheck
 
