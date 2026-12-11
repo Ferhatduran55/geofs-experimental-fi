@@ -115,7 +115,7 @@ export default (props: PresetBrowserModalProps) => {
     <Portal mount={document.body}>
       <div class="fixed inset-0 z-[100000] flex items-center justify-center p-3 md:p-6 bg-black/85 backdrop-blur-md animate-fade-in font-sans select-none">
         <div class="bg-gray-900 border border-gray-700/80 rounded-2xl w-[95vw] max-w-5xl h-[88vh] flex flex-col shadow-2xl overflow-hidden text-gray-100">
-          
+
           {/* Header Bar */}
           <div class="px-6 py-4 border-b border-gray-800 flex items-center justify-between bg-gradient-to-r from-gray-950 via-gray-900 to-gray-950 shrink-0">
             <div class="flex items-center space-x-3">

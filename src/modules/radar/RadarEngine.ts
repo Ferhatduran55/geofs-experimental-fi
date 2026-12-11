@@ -884,7 +884,7 @@ export class RadarEngine {
         const timeSinceSweep = (now - entry.lastSweptTime) / 1000;
         const decayDuration = this.settings.sweepSpeed * 0.95;
         const progress = Math.min(1.0, timeSinceSweep / decayDuration);
-        
+
         // Peak intensity reaches user's configured blimpOpacity
         const maxAlpha = targetOpacity;
         const minAlpha = maxAlpha * 0.15;

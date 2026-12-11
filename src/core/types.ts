@@ -144,7 +144,7 @@ export interface ICoreEngine {
   readonly eventBus: IEventBus;
   readonly modules: IModuleRunner;
   readonly ui: IUIRegistry;
-  
+
   start(): Promise<void>;
   reload(): void;
 }

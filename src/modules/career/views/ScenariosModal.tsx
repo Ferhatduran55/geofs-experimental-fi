@@ -197,7 +197,7 @@ export default (props: ScenariosModalProps) => {
   return (
     <div class="fixed inset-0 z-[999999] flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-fadeIn font-sans select-none">
       <div class="relative w-full max-w-6xl h-[90vh] bg-gray-900 border border-gray-700/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-gray-100">
-        
+
         {/* Header Bar */}
         <div class="flex items-center justify-between px-6 py-4 bg-gray-800/90 border-b border-gray-700/80">
           <div class="flex items-center gap-3">
