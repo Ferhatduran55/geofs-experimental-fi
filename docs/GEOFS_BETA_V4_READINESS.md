@@ -16,21 +16,26 @@ This report records the compatibility review and the remaining acceptance work f
 - **Global profiles used stale setting names:** profile capture/apply now uses fuel/radar/marker/career storage keys, applies settings to live engines, validates known values, and migrates older `fuel_multiplier`, `radar_range_nm`, and `radar_show_runways` aliases. Legacy `fuel_infinite` is not supported by the current fuel engine and is ignored with a warning.
 - **Dispatch could continue with the previous aircraft or wait forever:** invalid aircraft IDs are rejected; model/physics readiness is required; a non-settling loader promise cannot bypass the readiness timeout; failures do not refuel or place the previous aircraft.
 - **Module-toggle UI could report success after failure:** notifications now reflect actual module state.
-- **Distribution targeting lagged source metadata:** regenerated the 0.8.1 release userscript with both the GeoFS 3.9 and beta v4 matches, and updated the version-fetch helper to target beta v4.
+- **Distribution targeting lagged source metadata:** regenerated the 0.8.1 userscript with both the GeoFS 3.9 and beta v4 matches, and updated the version-fetch helper to target beta v4.
+- **Release packaging could fail after publishing:** replaced the Bun-based release job with an npm-lockfile build triggered by `v*` tags, added tag/version/master-ancestry checks, and stopped uploading a nonexistent `index.meta.js` asset. The workflow creates or updates a GitHub release only after tests and bundle metadata validation pass.
+- **Version/config drift was easy to introduce:** runtime fallback versions now come from `package.json`; package, lockfile, generated userscript metadata, and tag versions are checked by the release verifier.
 
 ## Automated validation
 
 Run these again after any further edits:
 
-- `npm ci --ignore-scripts --no-audit --no-fund`
-- `npm test -- --run`
+- `npm ci --no-audit --no-fund`
+- `npm run typecheck`
+- `npm run test:ci`
 - `npm run build`
+- `npm run verify:release -- v0.8.1`
 - `node --check scripts/fetch-geofs-version.js`
+- `node --check scripts/verify-release.js`
 - `git diff --check`
 
-Latest run on 2026-12-10: clean install added 299 packages; **12 test files / 78 tests passed**; TypeScript checking and production/userscript builds passed; fetch-helper and release scripts passed `node --check`; and `git diff --check` passed. The Vite build reports stale Browserslist data (22 months old), which is a maintenance warning rather than a build failure.
+Latest validation on 2026-12-10: clean install added 299 packages; **14 test files / 101 tests passed**; type-check, production/userscript build, release metadata verification, script syntax checks, and `git diff --check` passed. The stale Browserslist data was refreshed. The minified single-file userscript is about 541 KB, below the configured 600 KB warning threshold.
 
-The current source-level test suite covers profile migration/application, fuel slider bounds, module dependencies/toggle failure, pause API variants, adapter cleanup/telemetry, delayed UI mount discovery, and dispatch timeout safety.
+The source-level suite covers profile migration/application, fuel slider bounds, module dependencies/toggle failure, pause API variants, adapter cleanup/telemetry, delayed UI mount discovery, dispatch timeout safety, and the Career/Transport/Storage regressions.
 
 ## Remaining beta-v4 verification
 

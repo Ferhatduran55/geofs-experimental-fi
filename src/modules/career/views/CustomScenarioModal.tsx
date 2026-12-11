@@ -438,7 +438,7 @@ export default (props: CustomScenarioModalProps) => {
       }}
     >
       <div class="relative w-full max-w-6xl h-[90vh] bg-gray-900 border border-gray-700/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-        
+
         {/* Header Bar */}
         <div class="flex items-center justify-between px-6 py-4 bg-gray-800/90 border-b border-gray-700/80">
           <div class="flex items-center gap-3">
@@ -468,10 +468,10 @@ export default (props: CustomScenarioModalProps) => {
 
         {/* Editor Body Grid: Left = Form, Right = Saved Library */}
         <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
-          
+
           {/* Left: Scenario Configuration Parameters (7 cols) */}
           <div class="lg:col-span-7 p-6 overflow-y-auto custom-scrollbar border-r border-gray-700/60 space-y-4">
-            
+
             {/* Scenario Name */}
             <div class="space-y-1">
               <label class="text-xs font-bold text-gray-300">Scenario Title</label>

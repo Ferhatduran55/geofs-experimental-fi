@@ -79,7 +79,10 @@ const App: Component = () => {
 
       // 1. Expose global namespace
       (unsafeWindow as any).flightAssistant = {
-        version: typeof GM !== "undefined" && GM.info?.script?.version ? GM.info.script.version : "0.8.1",
+        version:
+          typeof GM !== "undefined" && GM.info?.script?.version
+            ? GM.info.script.version
+            : __EFI_VERSION__,
         core,
         refs: {},
         instance: { icons: {} },
