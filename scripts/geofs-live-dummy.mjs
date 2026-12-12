@@ -30,6 +30,10 @@
  *
  * Other flags:
  *   --with-pilot              also run GeoFSTestPilot scenarios (quick mode)
+ *   --aircraft <spec>         run the aircraft matrix (this extension's career,
+ *                             fuel, instruments and definitions checks) across
+ *                             aircraft: 'all' (every official aircraft) or a
+ *                             comma list of ids/names (e.g. 1,2,3 or cub,f16)
  *   --out <dir>               artifact directory (default artifacts/live-dummy/<ts>)
  *
  * Every module test and pilot scenario runs in its own evaluate (isolated), so
@@ -71,6 +75,7 @@ export function parseArgs(argv) {
     headed: false,
     sound: false,
     verbose: false,
+    aircraft: null,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -95,6 +100,7 @@ export function parseArgs(argv) {
       case "--headed": opts.headed = true; break;
       case "--sound": opts.sound = true; break;
       case "--verbose": opts.verbose = true; break;
+      case "--aircraft": opts.aircraft = next(); break;
       default:
         if (a.startsWith("--")) throw new Error("unknown flag: " + a);
     }
@@ -116,6 +122,7 @@ export function buildInjectionPlan(options) {
   }
   plan.push({ name: "module tests", source: "file", path: "scripts/geofs-module-tests.js" });
   if (opts.withPilot) plan.push({ name: "test pilot", source: "file", path: "scripts/geofs-test-pilot.js" });
+  if (opts.withMatrix) plan.push({ name: "aircraft matrix", source: "file", path: "scripts/geofs-aircraft-matrix.js" });
   return plan;
 }
 
@@ -627,6 +634,7 @@ async function main() {
     let report = null;
     let summary = null;
     let pilotReport = null;
+    let aircraftMatrix = null;
     try {
 
     // Wait for the page to settle before injecting: fresh launches still
@@ -657,6 +665,7 @@ async function main() {
 
     const plan = buildInjectionPlan({
       withPilot: opts.withPilot,
+      withMatrix: !!opts.aircraft,
       injectExtension,
     });
     validatePlan(plan);
@@ -749,6 +758,47 @@ async function main() {
         const ps = summarizeReport(pilotReport);
         log(`pilot scenarios: ${ps.pass} pass / ${ps.warn} warn / ${ps.fail} fail / ${ps.skip} skip`);
       }
+
+      // 6b. Aircraft matrix: sweep the requested aircraft and verify this
+      // extension's career/fuel/instruments/definitions behavior on each one.
+      if (opts.aircraft) {
+        const targets = await evaluate(
+          cdp,
+          sessionId,
+          `window.GeoFSAircraftMatrix.resolveAircraft(${JSON.stringify(opts.aircraft)})`
+        );
+        const label = targets
+          .slice(0, 8)
+          .map((t) => `${t.name || "?"} (${t.id})`)
+          .join(", ");
+        log(`running aircraft matrix… (${targets.length} aircraft: ${label}${targets.length > 8 ? ", …" : ""})`);
+        const matrixResults = [];
+        for (const target of targets) {
+          try {
+            const rep = await evaluate(
+              cdp,
+              sessionId,
+              `window.GeoFSAircraftMatrix.run({
+                aircraft: [${JSON.stringify(target)}],
+                onResult: function (r) {
+                  var checks = (r.checks || []).map(function (c) { return c.check + "=" + c.status; }).join(" ");
+                  console.info("[EFI:dummy] aircraft " + r.id + " (" + (r.name || "?") + "): " + r.status +
+                    (checks ? " — " + checks : "") +
+                    (r.errors && r.errors.length ? " — " + r.errors.join("; ") : ""));
+                },
+              })`,
+              { awaitPromise: true, timeoutMs: 180000 }
+            );
+            for (const r of (rep && rep.results) || []) matrixResults.push(r);
+          } catch (e) {
+            log(`aircraft ${target.id} (${target.name || "?"}): fail — ${e.message}`);
+            matrixResults.push({ id: target.id, name: target.name, status: "fail", errors: [e.message], notes: [], checks: [] });
+          }
+        }
+        aircraftMatrix = { results: matrixResults };
+        const am = summarizeReport(aircraftMatrix);
+        log(`aircraft matrix: ${am.pass} pass / ${am.warn} warn / ${am.fail} fail / ${am.skip} skip (${am.total} aircraft)`);
+      }
     } catch (e) {
       failure = e;
       log("failed:", e.message);
@@ -766,6 +816,7 @@ async function main() {
           error: failure ? failure.message : null,
           moduleTests: report,
           pilot: pilotReport,
+          aircraftMatrix,
         },
         null,
         2
@@ -783,7 +834,8 @@ async function main() {
     log("artifacts:", outDir);
     cdp.close();
     if (failure) return 1;
-    return summary && summary.fail > 0 ? 1 : 0;
+    const matrixFail = aircraftMatrix ? summarizeReport(aircraftMatrix).fail : 0;
+    return (summary && summary.fail > 0) || matrixFail > 0 ? 1 : 0;
   } finally {
     if (child) child.kill("SIGTERM");
     if (mockHandle) mockHandle.server.close();

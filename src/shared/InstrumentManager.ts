@@ -389,6 +389,8 @@ export class InstrumentManager {
   }
 
   static registerDefinition(definition: InstrumentDef): boolean {
+    // Observability hook for live diagnostics and the test kits.
+    (unsafeWindow as any).__efiInstrumentManager = InstrumentManager;
     const instruments = (unsafeWindow as any).instruments;
     if (!instruments?.definitions) {
       log.error("instruments.definitions not available");

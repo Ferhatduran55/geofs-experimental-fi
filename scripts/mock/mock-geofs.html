@@ -69,6 +69,14 @@
         absolutePause: false,
         animation: { values: { kias: 0, altitude: 304.8, verticalSpeed: 0, accZ: 9.8 } },
         aircraft: {
+          list: (function () {
+            if (window.location.search.indexOf("broken-list") !== -1) return {};
+            return {
+              1: { name: "Piper Cub", mass: 500, engines: 1 },
+              8: { name: "Mock Aircraft", mass: 1500, engines: 2 },
+              43: { name: "Glider Mock", mass: 400, engines: 0 },
+            };
+          })(),
           instance: {
             id: 8,
             name: "Mock Aircraft",
@@ -145,8 +153,16 @@
           return Promise.resolve(true);
         },
         setAircraft: function (id) {
-          window.geofs.aircraft.instance.id = Number(id);
-          return Promise.resolve(Number(id));
+          var num = Number(id);
+          var entry = window.geofs.aircraft.list[num] || { name: "Aircraft " + num, mass: 1000, engines: 1 };
+          var inst = window.geofs.aircraft.instance;
+          inst.id = num;
+          inst.name = entry.name;
+          inst.aircraftRecord = { name: entry.name };
+          inst.definition = { mass: entry.mass, name: entry.name };
+          inst.engines = [];
+          for (var i = 0; i < (entry.engines || 0); i++) inst.engines.push({ rpm: 0, on: false });
+          return Promise.resolve(num);
         },
         gui: {
           Indicator: class {
@@ -163,6 +179,7 @@
               var root = document.createElement("div");
               root.className = (def && def.overlay && def.overlay.class) || "geofs-instrument-background";
               root.setAttribute("data-instrument", String(name));
+              if (window.instruments && window.instruments.list) window.instruments.list[name] = this;
               var overlays = (def && def.overlay && def.overlay.overlays) || [];
               overlays.forEach(function (o) {
                 var el = document.createElement("div");
@@ -319,6 +336,7 @@
         update: function () {},
         toggle: function () {},
       };
+      window.geofs.instruments = window.instruments;
       window.multiplayer = { getServerTime: function () { return Date.now(); } };
       window.utils = window.geofs.utils;
 

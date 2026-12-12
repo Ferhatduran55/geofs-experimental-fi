@@ -389,6 +389,10 @@ export class FuelEngine {
 
     const currentId = aircraft.id || 0;
     if (currentId !== this.currentAircraftId && this.currentAircraftId !== -1) {
+      // Re-bind identity immediately so state never reports a stale aircraft,
+      // then run the full re-initialize (preset, capacity, saved fuel) once
+      // GeoFS has settled the new instance.
+      this.currentAircraftId = currentId;
       setTimeout(() => this.initialize(), 500);
       return;
     }
