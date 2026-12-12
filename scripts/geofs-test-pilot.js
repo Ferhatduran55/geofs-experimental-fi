@@ -1073,10 +1073,6 @@
       })
     );
     window.__GEOFS_TEST_PILOT_REPORT__ = report;
-    // Publish into the live-check harness report when it is around.
-    if (window.__GEOFS_LIVE_REPORT__) {
-      window.__GEOFS_LIVE_REPORT__.scenarios = report;
-    }
     renderPanel(report);
     return report;
   }

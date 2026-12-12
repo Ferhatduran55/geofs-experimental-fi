@@ -81,7 +81,7 @@ describe("FrameCapture (game + extension test frame)", () => {
     expect(result.warnings.join(" ")).toContain("no game canvas");
   });
 
-  it("exposes the module API used by geofs-efi and the live harness", () => {
+  it("exposes the module API used by geofs-efi live checks", () => {
     expect(typeof FrameCapture.capture).toBe("function");
     expect(typeof FrameCapture.download).toBe("function");
     expect(FrameCapture.BANNER_HEIGHT).toBeGreaterThan(0);

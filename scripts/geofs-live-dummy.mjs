@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * GeoFS Live Dummy — a REAL test client that connects to a live GeoFS session
  * and dynamically runs the geofs-efi module test kit (and optionally the AI
@@ -22,7 +21,6 @@
  *                             headless — no window needs to be opened)
  *   --force-extension         always inject dist/index.user.js even when an
  *                             up-to-date extension is already installed
- *   --no-harness              skip injecting scripts/geofs-live-check.js
  *   --mock                    serve scripts/mock/mock-geofs.html locally and run
  *                             against it (offline smoke target)
  *   --serve-only              only serve the mock page (manual use)
@@ -55,7 +53,6 @@ export function parseArgs(argv) {
     open: null,
     launch: null,
     forceExtension: false,
-    withHarness: true,
     mock: false,
     serveOnly: false,
     withPilot: false,
@@ -78,7 +75,6 @@ export function parseArgs(argv) {
         break;
       }
       case "--force-extension": opts.forceExtension = true; break;
-      case "--no-harness": opts.withHarness = false; break;
       case "--mock": opts.mock = true; break;
       case "--serve-only": opts.serveOnly = true; opts.mock = true; break;
       case "--with-pilot": opts.withPilot = true; break;
@@ -107,9 +103,6 @@ export function buildInjectionPlan(options) {
     plan.push({ name: "geofs-efi userscript", source: "file", path: "dist/index.user.js" });
   }
   plan.push({ name: "module tests", source: "file", path: "scripts/geofs-module-tests.js" });
-  if (opts.withHarness !== false) {
-    plan.push({ name: "live-check harness", source: "file", path: "scripts/geofs-live-check.js" });
-  }
   if (opts.withPilot) plan.push({ name: "test pilot", source: "file", path: "scripts/geofs-test-pilot.js" });
   return plan;
 }
@@ -365,7 +358,6 @@ async function main() {
   if (opts.dryRun) {
     const plan = buildInjectionPlan({
       withPilot: opts.withPilot,
-      withHarness: opts.withHarness,
       injectExtension: true,
     });
     validatePlan(plan);
@@ -454,7 +446,6 @@ async function main() {
 
     const plan = buildInjectionPlan({
       withPilot: opts.withPilot,
-      withHarness: opts.withHarness,
       injectExtension,
     });
     validatePlan(plan);

@@ -1,0 +1,20 @@
+# Keep every text file LF in the working tree, on every platform.
+# Windows checkouts (core.autocrlf) otherwise produce CRLF, which breaks
+# tooling that compares generated content (api-surface embed, registry sync)
+# and vitest's module transform (a CRLF hashbang survives into module bodies).
+* text eol=lf
+
+# Binary assets stay untouched
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary
+*.pdf binary
+*.zip binary
+*.gz binary

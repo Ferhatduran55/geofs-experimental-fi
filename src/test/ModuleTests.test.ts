@@ -134,7 +134,6 @@ function makeStubDeps(overrides: any = {}) {
         },
       },
     },
-    liveCheck: null,
     efiCore: null,
     now: () => Date.now(),
     wait: (ms: number) => new Promise((r) => setTimeout(r, Math.min(ms, 1))),
@@ -170,10 +169,10 @@ describe("GeoFS-EFI module tests — executor against a stub extension", () => {
       const executor = kit.createModuleExecutor(deps);
       const report = await executor.runModuleTests({});
       expect(report.summary.total).toBe(kit.MODULE_TESTS.length);
-      // everything passes except the harness bridge (harness not loaded in stubs)
+      // everything passes against the stubs
       expect(report.summary.fail).toBe(0);
       expect(report.summary.pass).toBeGreaterThanOrEqual(9);
-      expect(report.summary.skip).toBe(1);
+      expect(report.summary.skip).toBe(0);
       const telemetry = report.results.find((r: any) => r.id === "live-telemetry");
       expect(telemetry.status).toBe("pass");
       expect(telemetry.notes.join(" ")).toContain("ticks");
