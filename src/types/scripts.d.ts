@@ -1,5 +1,6 @@
 declare module "*live-dummy.mjs" {
   export function parseArgs(argv: string[]): Record<string, any>;
+  export function filterIds(ids: string[], only: string | null, skip: string | null, what?: string): string[];
   export function pickTarget(
     targets: Array<Record<string, any>> | undefined,
     urlPattern: string

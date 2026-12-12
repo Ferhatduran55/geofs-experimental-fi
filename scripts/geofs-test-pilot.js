@@ -643,6 +643,157 @@
   });
 
   feature({
+    id: "mission-transport-e2e",
+    title: "Transport contract end-to-end: accept, fly it, deliver",
+    group: "transport",
+    covers: ["transport", "career", "fuel", "aircraft-config"],
+    timeoutMs: 60000,
+    steps: {
+      "take a contract from the dispatch board": async (t) => {
+        const transport = t.module("transport");
+        t.expect(typeof transport.getMissionOffers === "function", "transport.getMissionOffers API missing");
+        const offers = transport.getMissionOffers();
+        t.expect(Array.isArray(offers) && offers.length >= 1, "dispatch board produced no offers");
+        const mission = (t.__state.mission = transport.acceptMission(offers[0]));
+        t.expect(mission.acceptedAt, "acceptMission did not stamp acceptedAt");
+        const tst = t.state("transport");
+        const cst = t.state("career");
+        t.expect(tst.currentMission, "transport state has no active mission after accept");
+        t.expect(cst.currentMission, "career state has no active mission after accept");
+        t.equal(tst.currentMission.id, mission.id, "transport/career mission mismatch");
+        const saved = await t.storage.get("career_current_mission");
+        t.expect(saved && saved.id === mission.id, "mission not persisted to career_current_mission");
+        t.__state.balanceBefore = cst.balance;
+        t.note(
+          "contract accepted: " + mission.originIcao + " → " + mission.destinationIcao +
+            " (aircraft " + mission.aircraftId + ", payout $" + mission.grossRevenue + ")"
+        );
+      },
+      "fly to the mission origin with the mission aircraft": async (t) => {
+        const mission = t.__state.mission;
+        const win =
+          typeof unsafeWindow !== "undefined"
+            ? unsafeWindow
+            : typeof window !== "undefined"
+              ? window
+              : globalThis;
+        const launcher = win.__efiSafeFlightLauncher;
+        t.expect(launcher && typeof launcher.launchFlight === "function", "SafeFlightLauncher not exposed (__efiSafeFlightLauncher)");
+        let launchError = null;
+        const ok = await launcher.launchFlight({
+          aircraftId: mission.aircraftId,
+          originAirport: mission.originAirport,
+          fuelPercent: 80,
+          onError: (err) => {
+            launchError = err;
+          },
+        });
+        t.expect(
+          ok === true,
+          "launchFlight failed" + (launchError ? ": " + String((launchError && launchError.message) || launchError) : "")
+        );
+        const inst = t.geofs.aircraft.instance;
+        t.equal(Number(inst.id), Number(mission.aircraftId), "mission aircraft not loaded (still " + inst.id + ")");
+        // every system must dynamically re-bind to the mission aircraft
+        const cfg = t.state("aircraft-config");
+        t.equal(String(cfg.capturedAircraftId), String(mission.aircraftId), "definitions not re-captured for the mission aircraft");
+        const fuel = t.state("fuel");
+        t.equal(Number(fuel.currentAircraftId), Number(mission.aircraftId), "fuel did not rebind to the mission aircraft");
+        t.expect(Math.abs(fuel.fuelPercentage - 80) <= 5, "fuel not at mission load (" + fuel.fuelPercentage + "%)");
+        const mgr = win.__efiInstrumentManager;
+        if (mgr && typeof mgr.getActiveInstruments === "function") {
+          const gauge = mgr.getActiveInstruments().filter((i) => i.name === "efiFuelGauge")[0];
+          t.expect(gauge && gauge.isActive && gauge.attached, "fuel gauge not attached on the mission aircraft");
+        }
+        const mk = t.state("markers");
+        t.expect(mk && mk.markersEnabled, "markers engine not active on the mission aircraft");
+        t.note(
+          "spawned at " + mission.originAirport.icao + " in aircraft " + inst.id +
+            " — definitions (" + cfg.definitionCount + " props), fuel (" + fuel.fuelPercentage + "%) and instruments rebound"
+        );
+      },
+      "mission tracking reacts to the flight": async (t) => {
+        const mission = t.__state.mission;
+        const dest = mission.destinationAirport;
+        for (let i = 0; i < 3; i++) {
+          const f = 0.3 + i * 0.2;
+          t.tick({
+            deltaTime: 1,
+            kias: 120,
+            altitudeFt: 5000,
+            verticalSpeedFpm: 0,
+            gForce: 1,
+            groundContact: false,
+            lla: [
+              mission.originAirport.lat + (dest.lat - mission.originAirport.lat) * f,
+              mission.originAirport.lon + (dest.lon - mission.originAirport.lon) * f,
+              1500,
+            ],
+          });
+          await t.wait(50);
+        }
+        const st = t.state("career").currentMission;
+        t.expect(st, "mission vanished mid-flight");
+        t.expect(
+          (st.elapsedFlightMs || 0) > 0 || (st.cumulativeFlownNm || 0) > 0,
+          "mission tracking did not advance (elapsed " + st.elapsedFlightMs + ", flown " + st.cumulativeFlownNm + ")"
+        );
+        t.note("tracking live: " + (st.elapsedFlightMs || 0) + " ms elapsed, " + (st.cumulativeFlownNm || 0) + " NM flown");
+      },
+      "deliver at the destination and close the contract": async (t) => {
+        const mission = t.__state.mission;
+        const dest = mission.destinationAirport;
+        // 1 NM destination radius rule: on ground at stopped speed for 3s.
+        // One authoritative tick with a large delta reaches the 3s gate even
+        // when the host's ambient sim ticks interleave and reset the counter.
+        t.tick({
+          deltaTime: 3.5,
+          kias: 10,
+          altitudeFt: dest.elevationFt || 0,
+          verticalSpeedFpm: 0,
+          gForce: 1,
+          groundContact: true,
+          lla: [dest.lat, dest.lon, (dest.elevationFt || 0) / 3.28084],
+        });
+        await t.wait(150);
+        t.tick({
+          deltaTime: 1,
+          kias: 5,
+          altitudeFt: dest.elevationFt || 0,
+          verticalSpeedFpm: 0,
+          gForce: 1,
+          groundContact: true,
+          lla: [dest.lat, dest.lon, (dest.elevationFt || 0) / 3.28084],
+        });
+        await t.wait(150);
+        const cst = t.state("career");
+        let devNote = "";
+        try {
+          const dev = t.module("developer");
+          if (dev && typeof dev.getModuleErrorCount === "function") {
+            devNote = " | module errors: " + dev.getModuleErrorCount();
+          }
+        } catch (e) {
+          /* host without developer module */
+        }
+        t.expect(!cst.currentMission, "contract still active after sustained arrival at " + dest.icao + devNote);
+        t.expect(
+          cst.balance > t.__state.balanceBefore,
+          "payout not credited (balance " + t.__state.balanceBefore + " → " + cst.balance + ")"
+        );
+        t.note(
+          "delivered at " + dest.icao + ": contract closed, payout credited (balance " +
+            t.__state.balanceBefore + " → " + cst.balance + ")"
+        );
+        // belt-and-braces cleanup for interrupted or degraded runs
+        const transport = t.module("transport");
+        if (t.state("transport").currentMission) transport.abortCurrentMission();
+        await t.storage.remove("career_current_mission");
+      },
+    },
+  });
+
+  feature({
     id: "developer-diagnostics",
     title: "Developer diagnostics: module error tracking and logs",
     group: "developer",

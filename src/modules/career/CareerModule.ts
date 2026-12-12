@@ -1,4 +1,5 @@
 import Logger from "../../shared/Logger";
+import SafeFlightLauncher from "./SafeFlightLauncher";
 import Storage from "../../shared/Storage";
 import Notify from "../../shared/Notify";
 import Modal from "../../components/Modal";
@@ -124,7 +125,12 @@ export class CareerModule implements IModule {
         aircraft.aircraftRecord?.name || aircraft.definition?.name || "Unknown Aircraft";
       this.currentAircraftMassKg = Number(aircraft.definition?.mass) || 1500;
     }
-    if (typeof unsafeWindow !== "undefined") (unsafeWindow as any).__efiCareerModule = this;
+    if (typeof unsafeWindow !== "undefined") {
+      (unsafeWindow as any).__efiCareerModule = this;
+      // The mission flow's flight launcher — exposed for live diagnostics and
+      // the e2e test kits (same entry the custom-scenario launcher uses).
+      (unsafeWindow as any).__efiSafeFlightLauncher = SafeFlightLauncher;
+    }
     this.stateMachine = new FlightStateMachine(core.eventBus);
     MarketEngine.init();
 

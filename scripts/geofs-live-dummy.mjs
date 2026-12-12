@@ -77,6 +77,8 @@ export function parseArgs(argv) {
     sound: false,
     verbose: false,
     aircraft: null,
+    only: null,
+    skip: null,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -102,6 +104,8 @@ export function parseArgs(argv) {
       case "--sound": opts.sound = true; break;
       case "--verbose": opts.verbose = true; break;
       case "--aircraft": opts.aircraft = next(); break;
+      case "--only": opts.only = next(); break;
+      case "--skip": opts.skip = next(); break;
       default:
         if (a.startsWith("--")) throw new Error("unknown flag: " + a);
     }
@@ -167,6 +171,21 @@ export function findBrowserPath({ platform, env, existsSync }) {
     if (path && existsSync(path)) return path;
   }
   return null;
+}
+
+/**
+ * Filter test/scenario ids by --only/--skip comma lists (pure, unit-tested).
+ * main() reports the combined miss when --only matches nothing at all.
+ */
+export function filterIds(ids, only, skip, what) {
+  const split = (s) =>
+    String(s)
+      .split(",")
+      .map((x) => x.trim())
+      .filter(Boolean);
+  const onlySet = only ? split(only) : null;
+  const skipSet = skip ? split(skip) : [];
+  return ids.filter((id) => (!onlySet || onlySet.indexOf(id) !== -1) && skipSet.indexOf(id) === -1);
 }
 
 export function summarizeReport(report) {
@@ -299,7 +318,7 @@ async function evaluate(cdp, sessionId, expression, { awaitPromise = false, time
 // entry can never take the remaining entries down with it. Returns a result
 // entry shaped like the kits' own results; a timeout/error becomes a "fail"
 // entry so it is kept in the report and printed like any other result.
-async function runOneEntry(cdp, sessionId, kit, label, id) {
+async function runOneEntry(cdp, sessionId, kit, label, id, prefix) {
   const cbName = label === "module-test" ? "onTest" : "onScenario";
   const pilotOpts = kit === "GeoFSTestPilot" ? "quick: true, frames: false," : "";
   try {
@@ -310,7 +329,7 @@ async function runOneEntry(cdp, sessionId, kit, label, id) {
         only: [${JSON.stringify(id)}],
         ${pilotOpts}
         ${cbName}: function (result) {
-          console.info("[EFI:dummy] ${label} " + result.id + ": " + result.status +
+          console.info("[EFI:dummy] ${label} ${prefix || ""}" + result.id + ": " + result.status +
             (result.errors && result.errors.length ? " — " + result.errors.join("; ") : "") +
             (result.notes && result.notes.length && result.status !== "pass" ? " — " + result.notes.join("; ") : ""));
         },
@@ -329,7 +348,7 @@ async function runOneEntry(cdp, sessionId, kit, label, id) {
       }
     );
   } catch (e) {
-    log(`${label} ${id}: fail — ${e.message}`);
+    log(`${label} ${prefix || ""}${id}: fail — ${e.message}`);
     return { id, title: id, status: "fail", errors: [e.message], notes: [], warnings: [] };
   }
 }
@@ -387,6 +406,53 @@ function startMockServer() {
 
 function log(...args) {
   console.log("[live-dummy]", ...args);
+}
+
+// Shared artifact state so an interrupt (Ctrl+C) can still save whatever ran.
+const artifactState = {
+  outDir: null,
+  failure: null,
+  report: null,
+  summary: null,
+  pilotReport: null,
+  aircraftMatrix: null,
+  interrupted: false,
+};
+
+function writeArtifacts(opts, cdp, sessionId) {
+  const st = artifactState;
+  if (!st.outDir) return;
+  try {
+    mkdirSync(st.outDir, { recursive: true });
+    writeFileSync(
+      join(st.outDir, "report.json"),
+      JSON.stringify(
+        {
+          when: new Date().toISOString(),
+          interrupted: st.interrupted,
+          error: st.failure ? st.failure.message : null,
+          moduleTests: st.report,
+          pilot: st.pilotReport,
+          aircraftMatrix: st.aircraftMatrix,
+        },
+        null,
+        2
+      )
+    );
+    log("report saved:", join(st.outDir, "report.json"));
+  } catch (e) {
+    log("report write failed:", e.message);
+  }
+  if (cdp && sessionId && opts && opts.screenshot) {
+    cdp
+      .send("Page.captureScreenshot", { format: "png" }, sessionId)
+      .then((shot) => {
+        writeFileSync(join(st.outDir, "frame.png"), Buffer.from(shot.data, "base64"));
+        log("screenshot saved");
+      })
+      .catch((e) => log("screenshot failed:", e.message));
+  }
+  log("artifacts:", st.outDir);
 }
 
 async function waitForPageLoad(cdp, sessionId, timeoutMs = 60000) {
@@ -595,6 +661,19 @@ async function main() {
   let attachHost = opts.attach;
   let child = null;
 
+  // Artifacts dir is decided up-front so a Ctrl+C can still save partial
+  // results from any point of the run (report.json + best-effort screenshot).
+  artifactState.outDir = opts.out || join(ROOT, "artifacts", "live-dummy", new Date().toISOString().replace(/[:.]/g, "-"));
+  process.on("SIGINT", () => {
+    if (artifactState.interrupted) process.exit(130);
+    artifactState.interrupted = true;
+    log("interrupted — writing partial artifacts…");
+    writeArtifacts(opts, null, null);
+    if (child) child.kill("SIGTERM");
+    if (mockHandle) mockHandle.server.close();
+    process.exit(130);
+  });
+
   if (opts.mock || opts.serveOnly) {
     mockHandle = await startMockServer();
     log("mock GeoFS served at", mockHandle.url);
@@ -754,32 +833,50 @@ async function main() {
     // 5–6. Run the dynamic module tests and pilot scenarios. Each entry runs in
     // its own evaluate (isolated): one slow or hung entry can never take the
     // rest down with it, and every result reaches the log as it lands.
-      const testIds = await evaluate(
+      const allTestIds = await evaluate(
         cdp,
         sessionId,
         `window.GeoFSModuleTests.MODULE_TESTS.map(function (t) { return t.id; })`
       );
-      log(`running module tests… (${testIds.length} tests, isolated)`);
-      const testResults = [];
-      for (const id of testIds) {
-        testResults.push(await runOneEntry(cdp, sessionId, "GeoFSModuleTests", "module-test", id));
-      }
-      report = { results: testResults };
-      summary = summarizeReport(report);
-      log(`module tests: ${summary.pass} pass / ${summary.warn} warn / ${summary.fail} fail / ${summary.skip} skip`);
-
+      const testIds = filterIds(allTestIds, opts.only, opts.skip, "module tests");
+      let scenarioIds = [];
+      let allScenarioIds = [];
       if (opts.withPilot) {
-        const scenarioIds = await evaluate(
+        allScenarioIds = await evaluate(
           cdp,
           sessionId,
           `window.GeoFSTestPilot.SCENARIOS.map(function (s) { return s.id; })`
         );
-        log(`running test pilot scenarios (quick)… (${scenarioIds.length} scenarios, isolated)`);
+        scenarioIds = filterIds(allScenarioIds, opts.only, opts.skip, "scenarios");
+      }
+      if (opts.only && testIds.length + scenarioIds.length === 0) {
+        throw new Error(
+          "--only matched no module tests or scenarios; module tests: " +
+            allTestIds.join(", ") +
+            " | scenarios: " +
+            allScenarioIds.join(", ")
+        );
+      }
+      log(`running module tests… (${testIds.length} of ${allTestIds.length} tests, isolated)`);
+      const testResults = [];
+      for (let i = 0; i < testIds.length; i++) {
+        testResults.push(
+          await runOneEntry(cdp, sessionId, "GeoFSModuleTests", "module-test", testIds[i], `${i + 1}/${testIds.length} `)
+        );
+      }
+      report = artifactState.report = { results: testResults };
+      summary = artifactState.summary = summarizeReport(report);
+      log(`module tests: ${summary.pass} pass / ${summary.warn} warn / ${summary.fail} fail / ${summary.skip} skip`);
+
+      if (opts.withPilot) {
+        log(`running test pilot scenarios (quick)… (${scenarioIds.length} of ${allScenarioIds.length} scenarios, isolated)`);
         const scenarioResults = [];
-        for (const id of scenarioIds) {
-          scenarioResults.push(await runOneEntry(cdp, sessionId, "GeoFSTestPilot", "scenario", id));
+        for (let i = 0; i < scenarioIds.length; i++) {
+          scenarioResults.push(
+            await runOneEntry(cdp, sessionId, "GeoFSTestPilot", "scenario", scenarioIds[i], `${i + 1}/${scenarioIds.length} `)
+          );
         }
-        pilotReport = { results: scenarioResults };
+        pilotReport = artifactState.pilotReport = { results: scenarioResults };
         const ps = summarizeReport(pilotReport);
         log(`pilot scenarios: ${ps.pass} pass / ${ps.warn} warn / ${ps.fail} fail / ${ps.skip} skip`);
       }
@@ -820,43 +917,21 @@ async function main() {
             matrixResults.push({ id: target.id, name: target.name, status: "fail", errors: [e.message], notes: [], checks: [] });
           }
         }
-        aircraftMatrix = { results: matrixResults };
+        aircraftMatrix = artifactState.aircraftMatrix = { results: matrixResults };
         const am = summarizeReport(aircraftMatrix);
         log(`aircraft matrix: ${am.pass} pass / ${am.warn} warn / ${am.fail} fail / ${am.skip} skip (${am.total} aircraft)`);
       }
     } catch (e) {
-      failure = e;
+      failure = artifactState.failure = e;
       log("failed:", e.message);
     }
 
     // 7. Artifacts are ALWAYS written — even when a phase fails, whatever ran
-    // so far is kept (report.json + screenshot) for inspection.
-    const outDir = opts.out || join(ROOT, "artifacts", "live-dummy", new Date().toISOString().replace(/[:.]/g, "-"));
-    mkdirSync(outDir, { recursive: true });
-    writeFileSync(
-      join(outDir, "report.json"),
-      JSON.stringify(
-        {
-          when: new Date().toISOString(),
-          error: failure ? failure.message : null,
-          moduleTests: report,
-          pilot: pilotReport,
-          aircraftMatrix,
-        },
-        null,
-        2
-      )
-    );
-    if (opts.screenshot) {
-      try {
-        const shot = await cdp.send("Page.captureScreenshot", { format: "png" }, sessionId);
-        writeFileSync(join(outDir, "frame.png"), Buffer.from(shot.data, "base64"));
-        log("screenshot saved");
-      } catch (e) {
-        log("screenshot failed:", e.message);
-      }
-    }
-    log("artifacts:", outDir);
+    // so far is kept (report.json + screenshot) for inspection. The same
+    // writer runs from the SIGINT handler, so Ctrl+C keeps partial results too.
+    writeArtifacts(opts, cdp, sessionId);
+    // let the async screenshot promise settle before closing the session
+    await new Promise((r) => setTimeout(r, 300));
     cdp.close();
     if (failure) return 1;
     const matrixFail = aircraftMatrix ? summarizeReport(aircraftMatrix).fail : 0;

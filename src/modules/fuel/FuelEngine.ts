@@ -255,8 +255,12 @@ export class FuelEngine {
 
   static saveFuelState(): void {
     try {
+      // Prefer the live instance id: right after an aircraft switch the static
+      // id can still be stale, and a refuel must never save under the old id
+      // (the deferred initialize would treat it as foreign and reset to 100%).
+      const liveId = (unsafeWindow as any).geofs?.aircraft?.instance?.id;
       Storage.write(this.STORAGE_KEYS.fuelPercentage, this.fuelPercentage);
-      Storage.write(this.STORAGE_KEYS.aircraftId, this.currentAircraftId);
+      Storage.write(this.STORAGE_KEYS.aircraftId, liveId !== undefined && liveId !== null ? liveId : this.currentAircraftId);
       Storage.write(this.STORAGE_KEYS.isActive, this.isActive);
     } catch (error) {
       log.error("Failed to save fuel state:", error);

@@ -296,13 +296,41 @@
           cloudManager: { setCloudsBrightness: function () {} },
         },
         runways: {
+          // Real nav data around the Marmara region so the mission generator
+          // (which reads GeoFS's runway registry, exactly like live) has
+          // destinations to offer. Live-faithful host data, not extension logic.
+          runways: [
+            { icao: "LTFM", name: "Istanbul Airport", location: [41.2753, 28.7519, 99], heading: 34, lengthFeet: 13500, widthFeet: 197 },
+            { icao: "LTBA", name: "Ataturk", location: [40.9769, 28.8146, 50], heading: 5, lengthFeet: 11400, widthFeet: 197 },
+            { icao: "LTFJ", name: "Sabiha Gokcen", location: [40.8986, 29.3092, 95], heading: 6, lengthFeet: 9800, widthFeet: 157 },
+            { icao: "LTAC", name: "Esenboga", location: [40.1281, 32.9951, 953], heading: 3, lengthFeet: 12300, widthFeet: 197 },
+            { icao: "LTFE", name: "Bodrum-Milas", location: [37.2506, 27.6643, 6], heading: 10, lengthFeet: 9800, widthFeet: 148 },
+            { icao: "LTBS", name: "Dalaman", location: [36.7131, 28.7925, 20], heading: 1, lengthFeet: 9800, widthFeet: 148 },
+          ],
           getNearestRunway: function (lla) {
             if (!lla || !lla[0]) throw new Error("Cannot read properties of undefined (reading '0')");
-            return { name: "MOCK-34R" };
+            let best = null;
+            let bestD = Infinity;
+            for (const rw of window.geofs.runways.runways) {
+              const dLat = rw.location[0] - lla[0];
+              const dLon = rw.location[1] - lla[1];
+              const d = dLat * dLat + dLon * dLon;
+              if (d < bestD) {
+                bestD = d;
+                best = rw;
+              }
+            }
+            return best
+              ? { icao: best.icao, name: best.name, threshold: best.location, location: best.location, heading: best.heading, lengthFeet: best.lengthFeet }
+              : { name: "MOCK-34R" };
           },
           getNearRunways: function (lla) {
             if (!lla || !lla[0]) throw new Error("Cannot read properties of undefined (reading '0')");
-            return [];
+            return window.geofs.runways.runways.filter(function (rw) {
+              const dLat = rw.location[0] - lla[0];
+              const dLon = rw.location[1] - lla[1];
+              return dLat * dLat + dLon * dLon < 25;
+            });
           },
         },
       };
