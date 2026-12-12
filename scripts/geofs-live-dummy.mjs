@@ -31,6 +31,11 @@
  * Other flags:
  *   --with-pilot              also run GeoFSTestPilot scenarios (quick mode)
  *   --out <dir>               artifact directory (default artifacts/live-dummy/<ts>)
+ *
+ * Every module test and pilot scenario runs in its own evaluate (isolated), so
+ * one slow entry cannot take down the rest; each result is printed to the
+ * terminal as it lands. Artifacts (report.json + frame.png screenshot) are
+ * written on EVERY run — including failed ones, keeping the partial results.
  *   --timeout <ms>            overall budget (default 300000)
  *   --dry-run                 validate files/plan without connecting
  *
@@ -246,14 +251,14 @@ function createCdpClient(wsUrl, onNotification) {
       } catch {}
     }
   });
-  async function send(method, params = {}, sessionId) {
+  async function send(method, params = {}, sessionId, timeoutMs = 60000) {
     await ready;
     const id = ++nextId;
     return new Promise((resolvePromise, rejectPromise) => {
       const timer = setTimeout(() => {
         pending.delete(id);
-        rejectPromise(new Error("CDP timeout: " + method));
-      }, 60000);
+        rejectPromise(new Error("CDP timeout: " + method + " (" + timeoutMs + "ms)"));
+      }, timeoutMs);
       pending.set(id, (msg) => {
         clearTimeout(timer);
         if (msg.error) rejectPromise(new Error(method + ": " + msg.error.message));
@@ -265,11 +270,12 @@ function createCdpClient(wsUrl, onNotification) {
   return { send, close: () => ws.close() };
 }
 
-async function evaluate(cdp, sessionId, expression, { awaitPromise = false } = {}) {
+async function evaluate(cdp, sessionId, expression, { awaitPromise = false, timeoutMs = 60000 } = {}) {
   const res = await cdp.send(
     "Runtime.evaluate",
     { expression, awaitPromise, returnByValue: true, userGesture: true },
-    sessionId
+    sessionId,
+    timeoutMs
   );
   if (res.exceptionDetails) {
     const desc =
@@ -279,6 +285,45 @@ async function evaluate(cdp, sessionId, expression, { awaitPromise = false } = {
     throw new Error(desc);
   }
   return res.result ? res.result.value : undefined;
+}
+
+// Run one module test or pilot scenario in its own evaluate so a slow or hung
+// entry can never take the remaining entries down with it. Returns a result
+// entry shaped like the kits' own results; a timeout/error becomes a "fail"
+// entry so it is kept in the report and printed like any other result.
+async function runOneEntry(cdp, sessionId, kit, label, id) {
+  const cbName = label === "module-test" ? "onTest" : "onScenario";
+  const pilotOpts = kit === "GeoFSTestPilot" ? "quick: true, frames: false," : "";
+  try {
+    const rep = await evaluate(
+      cdp,
+      sessionId,
+      `window.${kit}.run({
+        only: [${JSON.stringify(id)}],
+        ${pilotOpts}
+        ${cbName}: function (result) {
+          console.info("[EFI:dummy] ${label} " + result.id + ": " + result.status +
+            (result.errors && result.errors.length ? " — " + result.errors.join("; ") : "") +
+            (result.notes && result.notes.length && result.status !== "pass" ? " — " + result.notes.join("; ") : ""));
+        },
+      })`,
+      { awaitPromise: true, timeoutMs: 180000 }
+    );
+    const results = (rep && (rep.results || rep.scenarios)) || [];
+    return (
+      results[0] || {
+        id,
+        title: id,
+        status: "fail",
+        errors: ["no result returned"],
+        notes: [],
+        warnings: [],
+      }
+    );
+  } catch (e) {
+    log(`${label} ${id}: fail — ${e.message}`);
+    return { id, title: id, status: "fail", errors: [e.message], notes: [], warnings: [] };
+  }
 }
 
 // ---------------------------------------------------------------------
@@ -576,6 +621,14 @@ async function main() {
     await cdp.send("Runtime.enable", {}, sessionId);
     await cdp.send("Page.enable", {}, sessionId);
 
+    // From here on, a failure must still leave artifacts behind: wrap the whole
+    // session flow (navigate, inject, boot, tests) and record the error.
+    let failure = null;
+    let report = null;
+    let summary = null;
+    let pilotReport = null;
+    try {
+
     // Wait for the page to settle before injecting: fresh launches still
     // stream in assets here, and scripts injected into a not-yet-settled
     // context get wiped by the next navigation commit.
@@ -664,49 +717,60 @@ async function main() {
       await new Promise((r) => setTimeout(r, 500));
     }
 
-    // 5. Run the dynamic module tests against the live connection
-    log("running module tests…");
-    const report = await evaluate(
-      cdp,
-      sessionId,
-      `window.GeoFSModuleTests.run({
-        onTest: function (result) {
-          console.info("[EFI:dummy] module-test " + result.id + ": " + result.status +
-            (result.errors && result.errors.length ? " — " + result.errors.join("; ") : "") +
-            (result.notes && result.notes.length && result.status !== "pass" ? " — " + result.notes.join("; ") : ""));
-        },
-      })`,
-      { awaitPromise: true }
-    );
-    const summary = summarizeReport(report);
-    log(`module tests: ${summary.pass} pass / ${summary.warn} warn / ${summary.fail} fail / ${summary.skip} skip`);
-
-    // 6. Optional AI pilot scenarios
-    let pilotReport = null;
-    if (opts.withPilot) {
-      log("running test pilot scenarios (quick)…");
-      pilotReport = await evaluate(
+    // 5–6. Run the dynamic module tests and pilot scenarios. Each entry runs in
+    // its own evaluate (isolated): one slow or hung entry can never take the
+    // rest down with it, and every result reaches the log as it lands.
+      const testIds = await evaluate(
         cdp,
         sessionId,
-        `window.GeoFSTestPilot.run({
-          quick: true,
-          frames: false,
-          onScenario: function (result) {
-            console.info("[EFI:dummy] scenario " + result.id + ": " + result.status +
-              (result.errors && result.errors.length ? " — " + result.errors.join("; ") : "") +
-              (result.notes && result.notes.length && result.status !== "pass" ? " — " + result.notes.join("; ") : ""));
-          },
-        })`,
-        { awaitPromise: true }
+        `window.GeoFSModuleTests.MODULE_TESTS.map(function (t) { return t.id; })`
       );
-      const ps = summarizeReport(pilotReport);
-      log(`pilot scenarios: ${ps.pass} pass / ${ps.warn} warn / ${ps.fail} fail / ${ps.skip} skip`);
+      log(`running module tests… (${testIds.length} tests, isolated)`);
+      const testResults = [];
+      for (const id of testIds) {
+        testResults.push(await runOneEntry(cdp, sessionId, "GeoFSModuleTests", "module-test", id));
+      }
+      report = { results: testResults };
+      summary = summarizeReport(report);
+      log(`module tests: ${summary.pass} pass / ${summary.warn} warn / ${summary.fail} fail / ${summary.skip} skip`);
+
+      if (opts.withPilot) {
+        const scenarioIds = await evaluate(
+          cdp,
+          sessionId,
+          `window.GeoFSTestPilot.SCENARIOS.map(function (s) { return s.id; })`
+        );
+        log(`running test pilot scenarios (quick)… (${scenarioIds.length} scenarios, isolated)`);
+        const scenarioResults = [];
+        for (const id of scenarioIds) {
+          scenarioResults.push(await runOneEntry(cdp, sessionId, "GeoFSTestPilot", "scenario", id));
+        }
+        pilotReport = { results: scenarioResults };
+        const ps = summarizeReport(pilotReport);
+        log(`pilot scenarios: ${ps.pass} pass / ${ps.warn} warn / ${ps.fail} fail / ${ps.skip} skip`);
+      }
+    } catch (e) {
+      failure = e;
+      log("failed:", e.message);
     }
 
-    // 7. Artifacts: report + screenshot
+    // 7. Artifacts are ALWAYS written — even when a phase fails, whatever ran
+    // so far is kept (report.json + screenshot) for inspection.
     const outDir = opts.out || join(ROOT, "artifacts", "live-dummy", new Date().toISOString().replace(/[:.]/g, "-"));
     mkdirSync(outDir, { recursive: true });
-    writeFileSync(join(outDir, "report.json"), JSON.stringify({ when: new Date().toISOString(), moduleTests: report, pilot: pilotReport }, null, 2));
+    writeFileSync(
+      join(outDir, "report.json"),
+      JSON.stringify(
+        {
+          when: new Date().toISOString(),
+          error: failure ? failure.message : null,
+          moduleTests: report,
+          pilot: pilotReport,
+        },
+        null,
+        2
+      )
+    );
     if (opts.screenshot) {
       try {
         const shot = await cdp.send("Page.captureScreenshot", { format: "png" }, sessionId);
@@ -718,7 +782,8 @@ async function main() {
     }
     log("artifacts:", outDir);
     cdp.close();
-    return summary.fail > 0 ? 1 : 0;
+    if (failure) return 1;
+    return summary && summary.fail > 0 ? 1 : 0;
   } finally {
     if (child) child.kill("SIGTERM");
     if (mockHandle) mockHandle.server.close();
