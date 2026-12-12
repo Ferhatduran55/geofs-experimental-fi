@@ -1,4 +1,6 @@
-// type designations from Build-398
+// type designations from Build-398, refreshed against the GeoFS v4 beta simulator
+// (https://beta.geo-fs.com/geofs.php?v=4 / js/geofs.js): AI ATC + ATC audio, radio/nav/
+// flight-plan extensions, weather thermals & sun occlusion, trees SSE quality, GT globe.
 declare const GRAVITY: number;
 declare const DEGREES_TO_RAD: number;
 declare const RAD_TO_DEGREES: number;
@@ -483,6 +485,15 @@ declare namespace geofs {
     let waterIsSea: boolean;
     let frameNumber: number;
     let pause: boolean;
+    let COMFrequencies: Record<string, Record<string, number>>;
+    let frameCallbackStack: Record<string, {
+        callbacks: Record<number, (time: number) => void>;
+        lastId: number;
+        maxExecutionTime?: number;
+        lastIndex: number;
+    }>;
+    let treeServerExtension: string;
+    let treeTileset: string;
     let WGS84TileSize: number;
     let includes: Record<string, any>;
     let initialRunways: number[][];
@@ -556,14 +567,22 @@ declare namespace geofs {
     interface PreferencesCamera {
         headMotion: boolean;
         followMotion: boolean;
+        smooth: boolean;
     }
 
     interface PreferencesWeatherAdvanced {
         clouds: number;
         fog: number;
         windSpeed: number;
+        windSpeedMS?: number;
+        windSpeedKts?: number;
         windDirection: number;
         turbulences: number;
+        cloudBase?: number;
+        cloudThickness?: number;
+        fogCeiling?: number;
+        precipitationAmount?: number;
+        thermals?: number;
     }
 
     interface PreferencesWeather {
@@ -588,6 +607,7 @@ declare namespace geofs {
         dropShadow: boolean;
         softShadows: boolean;
         cloudDensity: number;
+        screenEffects: boolean;
     }
 
     interface PreferencesGraphics {
@@ -617,6 +637,12 @@ declare namespace geofs {
         showYokeCursor: boolean;
         drawFlightPath: boolean;
         recenterMap: boolean;
+        largeMap?: boolean;
+    }
+
+    interface PreferencesATC {
+        level: number;
+        volume: number;
     }
 
     interface PreferencesCopilot {
@@ -641,6 +667,7 @@ declare namespace geofs {
         audio: PreferencesAudio;
         interface: PreferencesInterface;
         copilot: PreferencesCopilot;
+        atc?: PreferencesATC;
         simBriefUsername?: string;
         crashDetection: boolean;
         showPapi: boolean;
@@ -681,6 +708,8 @@ declare namespace geofs {
     let userRecord: {
         id: number | string;
         sessionId: string;
+        callsign?: string;
+        muteList?: any;
         muteListMap: Record<string, any>;
         licenseid?: string;
     };
@@ -706,12 +735,16 @@ declare namespace geofs {
     let probbingTimeout: number;
     let terrainProbingDuration: number;
     let forcePreferenceResetOnVersionChange: boolean;
+    let splashVisible: boolean;
+    let splashReadyListener: Function | null;
 
     function init(): void;
     function start(e?: any, t?: any): void;
     function unload(): void;
     function showSplash(): void;
     function hideSplash(): void;
+    function armSplashTimeout(): void;
+    function hideSplashWhenReady(): void;
     function initLoggedInUser(): void;
     function terrainProbbingDone(): void;
     function probeTerrain(): void;
@@ -741,6 +774,9 @@ declare namespace geofs {
     function preferencesTestJoystick(): boolean;
     function preferencesTestOrientation(): boolean;
     function preferencesStartFeedback(): void;
+    function preferencesStopFeedback(): void;
+    function destroyPreferencePanel(): void;
+    function cancelPreferencesPanel(): void;
     function setPreferenceFromInput(e: any): void;
     function setPreferenceValues(e?: any, t?: boolean): void;
     function WGS84Coord2tile(e: number, t: number, a: number): { x: number; y: number };
@@ -876,6 +912,10 @@ declare namespace geofs {
         let models: any;
         let waterMask: any;
         let precisionTime: number;
+        let gts: any;
+        let cachedImageryProviders: Record<string, any>;
+        let buildingModels: any;
+        let shadowDarkness: number;
 
         function initWorld(e: string, t?: any): any;
         function destroyWorld(): void;
@@ -894,6 +934,11 @@ declare namespace geofs {
         function setVegetation(e: boolean): void;
         function setBuildings(e: boolean): void;
         function setHD(e: boolean): void;
+        function setGT(e: boolean): Promise<void>;
+        function updateGT(e: number[]): void;
+        function updateLegacyFog(): void;
+        function setShadowDarkness(e: number): void;
+        function currentSunOcclusion(): number;
         function setDataProvider(e: string): void;
         function setTerrainProvider(e: any, t?: string): void;
         function setImageryProvider(e: any, t?: boolean, a?: number, o?: number, n?: number, r?: string): any;
@@ -1300,10 +1345,18 @@ declare namespace geofs {
 
     namespace trees {
         let qualityLevels: any;
+        let screenSpaceErrorLevels: any;
+        let maxLevels: number;
+        let alphaCutoutShadows: boolean;
         let simple3DTileProvider: any;
+        let tileset: any;
         let shader: any;
         let seasonChangeHandlerSet: any;
         function init(): void;
+        function getScreenSpaceError(e: number[]): number;
+        function updateScreenSpaceError(e: number[]): void;
+        function updateQuality(e?: number): void;
+        function addTrees3DTiles(e?: any): Promise<void>;
         function makeTextureURL(): string;
         function updateSeasonTextures(season: string): void;
         function update(e: number[]): void;
@@ -1620,6 +1673,14 @@ declare namespace geofs {
 
     namespace camera {
         let cam: any;
+        let animations: Record<string, { active: boolean; [key: string]: any }>;
+        let stationModes: string[];
+        let modes: any[];
+        let definitions: Record<string, any>;
+        let minFOV: number;
+        let maxFOV: number;
+        let FOVIncrement: number;
+        let FOVSmallIncrement: number;
         let lla: number[];
         let htr: number[];
         let hasMoved: boolean;
@@ -1666,7 +1727,7 @@ declare namespace geofs {
         let mode: string;
         let speedMode: string;
         let PIDs: Record<string, any>;
-        let values: { course: number; altitude: number; speed: number; verticalSpeed: number };
+        let values: { course: number; altitude: number; speed: number; IAS: number; verticalSpeed: number };
         let defaults: any;
         let definition: any;
         let currentNAVUnit: any;
@@ -1697,15 +1758,32 @@ declare namespace geofs {
         isInitialized: boolean;
         isOpen: boolean;
         trackedWaypoint: any;
+        departure: any;
+        destination: any;
         totalDistance: number;
         totalTime: number;
+        DMEMargin: number;
+        legColor: string;
+        activeLegColor: string;
         init(): void;
         toggle(): void;
+        open(): void;
+        close(): void;
         gotoWaypoint(e: number): void;
         selectWaypoint(e: number): void;
         moveWaypoint(e: number, t: number): void;
         deleteWaypoint(e: number): void;
         refreshWaypoints(): void;
+        searchWaypoint(e: any): void;
+        closeWaypointDropdown(): void;
+        generateWaypointDropdown(e: string, t: any[], a?: string): void;
+        createWaypointHTML(e: any): void;
+        setWaypointAltitude(e: any, t: number): void;
+        setWaypointSpeed(e: any, t: number): void;
+        setFixDistance(e: number, t: any[]): void;
+        addNavaidAsWaypoint(e: any, t: string, a?: any): void;
+        addFixAsWaypoint(e: string, t: number[], a?: string): void;
+        update(e: number): void;
         paste(e?: any): Promise<void>;
         copy(): Promise<void>;
         importSimBrief(): void;
@@ -1719,6 +1797,9 @@ declare namespace geofs {
     namespace nav {
         let navaidsAndRunwaysLoaded: boolean;
         let fixesLoaded: boolean;
+        let FixesLoaded: boolean;
+        let fixes: Record<string, any>;
+        let allRunways: any[];
         let navaids: any[];
         let navaidsICAOMap: Record<string, any[]>;
         let frequencies: any[];
@@ -1756,17 +1837,27 @@ declare namespace geofs {
         let pushToTalk: boolean;
         let units: Record<string, any>;
         let frequencyScanInterval: number;
+        let COMFrequencyRange: number[];
         let NAVFrequencyRange: number[];
         let ADFFrequencyRange: number[];
+        let tunableCOMFrequencies: any[];
+        let activeCOMFrequency: any;
+        let identSequencer: any;
         let navKnob: any;
         let adfKnob: any;
         let OBSKnob: any;
+        let comKnob: any;
         function init(): void;
+        function loadCOMFrequencies(): void;
         function scanUnitFrequency(e: string): any;
         function scanFrequenciesAround(): void;
+        function tuneCOMFrequency(e: number | null, t: number | null, a?: string): void;
         function tuneNAVFrequency(e: number | null, t: number | null, a: string): void;
         function tuneADFFrequency(e: number | null, t?: number | null): void;
         function displayNAVFrequency(e: string | null, t?: string): void;
+        function displayCOMFrequency(e: number | null, t?: string): void;
+        function toggleCOM(e?: string): void;
+        function isCOMOn(e?: string): boolean;
         function displayADFFrequency(e?: string): void;
         function displayOBS(e: number | string): void;
         function clear(e?: string): void;
@@ -1789,6 +1880,15 @@ declare namespace geofs {
 
     namespace map {
         let dontMoveTimeoutValue: number;
+        let dontMove: boolean;
+        let dontMoveTimeout: any;
+        let lastMapUpdate: number;
+        let standalone: boolean;
+        let exported: boolean;
+        let externalWindow: any;
+        let ownerDocument: Document;
+        let tooltipVisibility: boolean;
+        let weatherOverlay: any;
         let mapUpdateInterval: number;
         let minimumPanRatio: number;
         let cloudLayerUpdatePeriod: number;
@@ -1810,7 +1910,13 @@ declare namespace geofs {
         function stopMap(): void;
         function startMap(): void;
         function stopMovingMap(e?: boolean): void;
-        function updateMap(e: number[], t?: boolean): void;
+        function setMapSize(): void;
+        function exportMap(): void;
+        function reImportMap(): void;
+        function openExternalWindow(e: Function, t: Function): any;
+        function closeExternalWindow(): void;
+        function updateMap(e: number[], t?: number, a?: boolean): void;
+        function moveTo(e: number[], t: number, a?: any, o?: any): void;
         function updatePlaneMarker(e: number, t: number, a: number): void;
         function addPlayerMarker(e: string, t: string, a: string): any;
         function updatePlayerMarker(e: string, t: number[], a: string, o: string, n: string, r: string | number): void;
@@ -1897,7 +2003,10 @@ declare namespace geofs {
         namespace precipitation {
             let type: string;
             let amount: number;
+            let speed: number;
             let visible: boolean;
+            let model: string;
+            let customShader: any;
             let apiModel: api.Model | null;
             let motionOffset: number;
             function init(): void;
@@ -1905,6 +2014,24 @@ declare namespace geofs {
             function update(e: number[], t: number): void;
             function show(): void;
             function hide(): void;
+            function destroy(): void;
+        }
+
+        namespace globe {
+            let material: any;
+            let postProcessingStage: any;
+            let waterFX: boolean;
+            let waterSSR: boolean;
+            let cityLights: boolean;
+            let quality: number;
+            let dayHorizonColors: any[];
+            let dayAzimutColors: any[];
+            let timeRatio: number;
+            function create(e?: boolean, t?: boolean, a?: boolean, o?: boolean): void;
+            function loadWaterTexture(e: string, t: string): void;
+            function setConditions(e: number, t?: any): void;
+            function setColours(e: any, t: any): void;
+            function update(e: number[]): void;
             function destroy(): void;
         }
 
@@ -1986,6 +2113,12 @@ declare namespace geofs {
     namespace speech {
         let initialized: boolean;
         let synthesis: SpeechSynthesis;
+        let recognitionListeners: Function[];
+        let availableVoices: SpeechSynthesisVoice[];
+        let selectedVoice: any;
+        let pitch: number;
+        let rate: number;
+        let volume: number;
         let recognition: any;
         let textSpoken: string | null;
         let wordsSpoken: string[] | null;
@@ -2014,7 +2147,7 @@ declare namespace flight {
     let arrestingHookDiscardLength: number;
     let minPenetrationThreshold: number;
     function setAnimationValues(e: number, t: number): void;
-    function terrainElevationManagement(): void;
+    function terrainElevationManagement(e?: number): void;
     function reset(e: number): void;
     function tick(a: number, t: number, e: number): void;
 
@@ -2080,8 +2213,6 @@ declare namespace controls {
     let mouse: any;
     let keyboard: any;
     let touch: any;
-    let orientation: any;
-    let joystick: any;
     let multiplier: any;
     let mixYawRoll: boolean;
     let exponential: number;
@@ -2147,6 +2278,12 @@ declare namespace controls {
     let steering: number;
     let rawYaw: number;
     let throttleAsReverse: number;
+    let shiftKeyPressed: boolean;
+    let controlKeyPressed: boolean;
+    let altKeyPressed: boolean;
+    let mouseOnHold: boolean;
+    let manipulator: any;
+    let wheelManipulator: any;
     let axisSetters: Record<string, any>;
     let setters: Record<string, any>;
     let manipulatorSetters: Record<string, any>;
@@ -2167,6 +2304,8 @@ declare namespace controls {
     function updateJoystick(e: number): void;
     function updateOrientation(e: number): void;
     function updateTouch(e: number): void;
+    function setEngineThrottles(e?: number, t?: number): void;
+    function mouseDownHandler(e: any): void;
     function recenter(): void;
     function keyDown(e: any): void;
     function keyUp(e: any): void;
@@ -2240,6 +2379,132 @@ declare namespace controls {
     }
 }
 
+declare namespace geofs {
+    namespace ATC {
+        let initialized: boolean;
+        let enabled: boolean;
+        let dataProvider: any;
+        let f: any;
+        let plan: any;
+        let planKey: string | null;
+        let arrivedKey: string | null;
+        let ac: any;
+        let cat: any;
+        let wind: { direction: number; speed: number; gust?: number };
+        let traffic: any[];
+        let queue: any[];
+        let lastMessage: any;
+        let busyUntil: number;
+        let lastSpokeAt: number;
+        let lastTick: number;
+        let now: number;
+        let maxIas: number;
+        let paused: boolean;
+        let pauseWatch: any;
+        let resumeMessage: any;
+        let lastOnLevel: number;
+        let atis: any;
+        let atisKey: string | null;
+        let atisOnly: boolean;
+        let terrainSampler: ((lat: number, lon: number) => number | null) | null;
+        let terrainCells: Record<string, number | null>;
+        let terrainQueue: any[] | undefined;
+        let terrainBusy: boolean;
+        let terrainDeferred: number;
+        let terrainMissing: number;
+        let budgetLeft: number;
+        let LEVELS: string[];
+        let LEVEL: { OFF: number; VECTORS: number; ALARMS: number; TRAFFIC: number; ALL: number };
+        let messageLevels: Record<string, number>;
+        let preferenceDefaults: { level: number; volume: number };
+        let categories: Record<string, any>;
+        let tickMS: number;
+        let routineGapMS: number;
+        let callsignSpeech: string;
+        let debug: boolean;
+        let autoStart: boolean;
+        function init(e?: any): any;
+        function start(): any;
+        function stop(): any;
+        function toggle(): any;
+        function setEnabled(e: boolean): any;
+        function level(): number;
+        function setLevel(e: number): number;
+        function prefs(): any;
+        function savePreference(e: string, a: any): void;
+        function setupPreferences(): void;
+        function setDataProvider(e: any): any;
+        function defaultProvider(): any;
+        function reset(): void;
+        function onRelocate(): void;
+        function newFlight(e?: any): void;
+        function update(e: number): void;
+        function tick(e: any, a: number): void;
+        function surfaceWind(): any;
+        function normalize(e: any): any;
+        function loadRunwayDatabase(): void;
+        function frequencyData(): Record<string, any> | null;
+        function statusItems(): any;
+        function getSpeechInventory(): any;
+        function sayAgain(): void;
+        function canTalk(e?: boolean): boolean;
+        function send(e: string, a: any[], n?: any): any;
+        function compose(e: string, a: any): any[];
+        function buildMessage(e: any[]): any;
+        function fAlt(e: number): any;
+        function fHeading(e: number): any;
+        function fSpeed(e: number): any;
+        function fRunway(e: string): any;
+        function fFrequency(e: number): any;
+        function fWind(e?: any): any;
+        function fCallsign(e?: boolean): any;
+        function sampleHeight(e: number, t: number): number | null;
+        function terrainAt(e: number, t: number): number | null;
+        function minimumAltitude(e: any, t: number, a: number, o?: number): number;
+        function checkTerrain(e: any, a: number): boolean;
+        function checkTerrainClearance(e: any, a: number): boolean;
+        function prefetchTerrain(e: number): void;
+
+        namespace ui {
+            let views: any[];
+            let mapList: HTMLElement | null;
+            let subtitle: HTMLElement | null;
+            let showMapPanel: boolean;
+            let maxSubtitles: number;
+            let subtitleMS: number;
+            function init(e?: any): void;
+            function initMap(): void;
+            function createView(e: string, t?: number): any;
+            function ensureStyles(): void;
+            function injectPreferences(): void;
+            function syncPreferences(e?: boolean): void;
+            function levelLabel(): void;
+            function setEnabled(e: boolean): void;
+            function message(e: any): void;
+            function showSubtitle(e: any): void;
+            function status(e: any): void;
+        }
+    }
+
+    let ATCAudio: {
+        current: any;
+        token: number;
+        sources: any[];
+        timer: any;
+        clipGap: number;
+        pauseGap: number;
+        radioEffect: boolean;
+        install(): void;
+        speak(e: any): Promise<void>;
+        willPlay(): boolean;
+        stop(): void;
+        loadClip(e: any, t: string): Promise<any>;
+        playClips(e: any[], t?: any): Promise<void>;
+        outputVolume(): number;
+        context(): any;
+    };
+}
+
 declare namespace weather {
     let METARProxy: string;
     let realTimeCloudTexture: string;
@@ -2262,6 +2527,20 @@ declare namespace weather {
     let currentWindSpeed: number;
     let currentWindSpeedMs: number;
     let activeWindLayer: number;
+    let METARCloudCover: Record<string, number>;
+    let animationRate: number;
+    let animate: boolean;
+    let thermalsFollowSun: boolean;
+    let thermals: any;
+    let sunOcclusion: { value: number; [key: string]: any };
+    let belowCloudsBrightness: number;
+    let roundedLatitude: number;
+    let manualQuality: number;
+    let manualSeason: number;
+    let manualTimeOfDay: number;
+    let manualDefinition: any;
+    let localTime: number;
+    let localSeason: number;
     let windLayers: Wind[];
     let isSnowable: boolean;
     let windActive: boolean;
@@ -2269,7 +2548,11 @@ declare namespace weather {
     function init(e?: any): void;
     function reset(e?: any): void;
     function refresh(e?: any): void;
+    function adaptMETAR(e: any): any;
+    function METARThermalPotential(e: any, t: string): number;
     function sanitizedDefinition(e: any): any;
+    function setManual(): void;
+    function manualClimate(e: number, t: number, a: number, o: any): any;
     function generateDefinition(e?: any, t?: any): any;
     function setAdvanced(): void;
     function set(e: any, t?: any): void;
@@ -2278,7 +2561,10 @@ declare namespace weather {
     function setDateAndTime(e?: any): void;
     function getLocalTurbulence(e: any): number[];
     function setThermals(e: any): void;
-    function getLocalThermal(e: any): number[];
+    function getLocalThermal(e: any, t?: number): number[];
+    function getThermalColumn(e: number, t: number, a: number, o: any): any;
+    function getThermalStrength(): number;
+    function getSunOcclusion(e: any): number;
     function initWind(e: number, t: number): void;
     function windOff(): void;
 
@@ -2298,6 +2584,22 @@ declare namespace weather {
         randomize(): void;
         computeAndSet(e?: any): void;
         computeTerrainLift(e?: any): any;
+    }
+
+    namespace clouds {
+        let NOISE_SIZE: number;
+        let SCALE: number;
+        let HEAP_FREQ: number;
+        let TOWER_MAX_TOP: number;
+        let TOWER_CEILING_KNEE: number;
+        let TOWER_VERTICAL: number;
+        let windOffset: any;
+        let r: Float32Array | null;
+        let g: Float32Array | null;
+        function init(): void;
+        function smoothstep(e: number, t: number, a: number): number;
+        function noise(e: number, t: number, a: number): number;
+        function sample(e: any, t?: any): any;
     }
 
     namespace atmosphere {
@@ -2449,6 +2751,11 @@ declare namespace ui {
 
     namespace panel {
         function toggle(selector: string): void;
+        function show(selector: string): void;
+    }
+
+    namespace hud {
+        function autopilotIndicator(): void;
     }
 
     namespace notification {

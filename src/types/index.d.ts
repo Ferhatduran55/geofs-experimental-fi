@@ -1,4 +1,6 @@
 /// <reference path="./geofs.d.ts" />
+import type { Signal } from "solid-js";
+
 declare global {
 
   interface Observer<T = any> {
@@ -19,11 +21,8 @@ declare global {
     size: number[];
   }
 
-  declare class Aircraft {
-    static aircrafts: typeof geofs.aircraftList;
-    static _instance: typeof geofs.aircraft.instance;
-    get instance(): any;
-    set instance(value: any);
+  class Aircraft {
+    static get instance(): geofs.aircraft.Aircraft | undefined;
     static refresh(): void;
     static getAllowed(group: string): any[];
     static isAllowed(group: string, itemName: string): any;
@@ -31,7 +30,7 @@ declare global {
     static engines(): any[];
   }
 
-  declare class Marker {
+  class Marker {
     props: any;
     plane: any;
     constructor(props: any);
@@ -49,13 +48,11 @@ declare global {
     reset: boolean;
   }
 
-  declare class Props {
-    static reactive: any;
-    static _reactive: Reactive;
-    static _data: any;
-    static get reactive(): Reactive;
-    static set reactive(value: Reactive);
-    static async load(...arr: any[]): void;
+  class Props {
+    static _reactive: typeof Reactive;
+    static _data: Record<string, PropOptions>;
+    static reactive: typeof Reactive;
+    static load(...arr: any[]): Promise<boolean>;
     static cleanup(): void;
     [key: string]: PropOptions;
   }
@@ -64,16 +61,16 @@ declare global {
     [key: string]: boolean;
   };
 
-  declare class Reactive {
+  class Reactive {
     static _cache: ReactiveCache;
-    static get cache(): any;
-    static set cache(value: any);
-    static parse(obj: any, propName: string): Signal<T> | void;
-    static smartParse(target: string | object, propName: string): Signal<T> | void;
+    static cache: ReactiveCache;
+    static parse<T extends object, K extends keyof T & string>(obj: T, propName: K): Signal<T[K]>;
+    static smartParse<T extends object, K extends keyof T & string>(target: T, propName: K): Signal<T[K]>;
+    static smartParse(target: string, propName: string): Signal<unknown>;
     static cleanup(): void;
   }
 
-  declare class FlightStorage {
+  class FlightStorage {
     static _version: string;
     static _options: {
       prefix: string;
@@ -113,8 +110,8 @@ declare global {
   var flightAssistant: ExperimentalFlightInterface.APP;
 
   interface UserInterface {
-    left: MountableElement<HTMLElement>;
-    bottom: MountableElement<HTMLElement>;
+    left: HTMLElement | null;
+    bottom: HTMLElement | null;
   }
 
   type ServiceItem = [string, any];
@@ -127,7 +124,6 @@ declare global {
 
   interface Window {
     flightAssistant: ExperimentalFlightInterface.APP;
-    executeOnEventDone: (a: any, b: any) => any;
     [key: string]: any;
   }
 
@@ -301,7 +297,7 @@ declare global {
     rates: MarketRates;
   }
 
-  declare class Market {
+  class Market {
     static seed: string;
     static init(seed?: string): void;
     static getCurrentRates(): MarketRates;
@@ -326,7 +322,7 @@ declare global {
     callsign?: string;
   }
 
-  declare class Career {
+  class Career {
     static balance: number;
     static logbook: Record<string, FlightRecord[]>;
     static currentFlight: FlightRecord | null;
@@ -378,7 +374,7 @@ interface AppStatus extends ExperimentalFlightInterface.Status { }
 
 declare module "solid-js" {
   namespace JSX {
-    interface CoreSVGAttributes {
+    interface CoreSVGAttributes<T> {
       name?: string;
       filters?: number[];
     }
