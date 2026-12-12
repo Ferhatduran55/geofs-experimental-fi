@@ -1,5 +1,7 @@
 import Logger, { type LogEntry } from "../../shared/Logger";
 import Storage from "../../shared/Storage";
+import FrameCapture from "../../shared/FrameCapture";
+import type { FrameCaptureResult } from "../../shared/FrameCapture";
 import { CoreEngine } from "../../core/CoreEngine";
 
 const log = Logger.create("DeveloperEngine");
@@ -63,6 +65,14 @@ export interface DiagnosticSnapshot {
     enabled: string[];
   };
   recentLogs: LogEntry[];
+  frame?: {
+    mode: string;
+    width: number;
+    height: number;
+    dataUrl: string | null;
+    warnings: string[];
+    capturedAt: string;
+  } | null;
 }
 
 export interface CrashCacheData {
@@ -501,6 +511,23 @@ export class DeveloperEngine {
     };
   }
 
+  /** Capture a game + extension test frame (never throws). */
+  static async captureFrame(): Promise<FrameCaptureResult | null> {
+    try {
+      return await FrameCapture.capture();
+    } catch (e) {
+      log.error("Failed to capture test frame:", e);
+      return null;
+    }
+  }
+
+  /** Capture and download a PNG test frame. */
+  static async downloadFrame(): Promise<boolean> {
+    const result = await this.captureFrame();
+    if (!result || !result.dataUrl) return false;
+    return FrameCapture.download(result);
+  }
+
   static getDiagnosticJson(pretty: boolean = true): string {
     const snap = this.generateSnapshot();
     return JSON.stringify(snap, null, pretty ? 2 : 0);
@@ -517,9 +544,21 @@ export class DeveloperEngine {
     }
   }
 
-  static downloadDiagnosticDump(): void {
+  static async downloadDiagnosticDump(): Promise<void> {
     try {
-      const json = this.getDiagnosticJson(true);
+      const frame = await this.captureFrame();
+      const snap = this.generateSnapshot();
+      snap.frame = frame
+        ? {
+            mode: frame.mode,
+            width: frame.width,
+            height: frame.height,
+            dataUrl: frame.dataUrl,
+            warnings: frame.warnings,
+            capturedAt: frame.capturedAt,
+          }
+        : null;
+      const json = JSON.stringify(snap, null, 2);
       const blob = new Blob([json], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
