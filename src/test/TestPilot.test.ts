@@ -24,6 +24,7 @@ interface PilotApi {
     outMax: number
   ) => { output: number; state: { integral: number; prevError: number } };
   pilotCommands: (target: any, telemetry: any, state: any, dt: number) => any;
+  pickUnitId: (deps: any, kind: string) => string | null;
   readTelemetryFrom: (instance: any) => any;
   createReport: (meta?: any) => any;
   recordExercise: (coverage: any, path: string, status: string, ms?: number) => any;
@@ -66,6 +67,7 @@ function makeStubDeps(overrides: any = {}) {
     },
     api: { getFOV: () => 60, viewer: { render: record("geofs.api.viewer.render") } },
     nav: {
+      units: { nav1: {}, nav2: {} },
       getNavaid: () => ({ icao: "TP", ident: "TP" }),
       computeBearingToNavaid: () => 90,
       setHDG: record("geofs.nav.setHDG"),
@@ -74,6 +76,7 @@ function makeStubDeps(overrides: any = {}) {
       addGPSFIX: () => ({ name: "TPFIX2" }),
     },
     radio: {
+      units: { com1: {}, com2: {}, nav1: {}, nav2: {} },
       tuneCOMFrequency: record("geofs.radio.tuneCOMFrequency"),
       displayCOMFrequency: record("geofs.radio.displayCOMFrequency"),
       isCOMOn: () => true,
@@ -96,6 +99,7 @@ function makeStubDeps(overrides: any = {}) {
       turnOff: record("geofs.autopilot.turnOff"),
     },
     ATC: {
+      getSpeechInventory: () => ({ reportAltitude: "report {alt}" }),
       fAlt: (v: number) => "ALT " + v,
       fHeading: (v: number) => "HDG " + v,
       fSpeed: (v: number) => "SPD " + v,
@@ -107,7 +111,10 @@ function makeStubDeps(overrides: any = {}) {
       buildMessage: () => ({ text: "msg" }),
       surfaceWind: () => ({ speed: 2 }),
     },
-    fx: { atmosphere: { setCloudsBrightness: record("geofs.fx.atmosphere.setCloudsBrightness") } },
+    fx: {
+      atmosphere: {},
+      cloudManager: { setCloudsBrightness: record("geofs.fx.cloudManager.setCloudsBrightness") },
+    },
     flightPlan: {
       addFixAsWaypoint: record("geofs.flightPlan.addFixAsWaypoint"),
       export: () => "PLAN",
@@ -258,6 +265,18 @@ describe("GeoFS Test Pilot — pilot math", () => {
     const cmds = pilot.pilotCommands({ headingDeg: 270, altitudeFt: 2000 }, telemetry, null, 0.1);
     expect(cmds.roll).toBeGreaterThan(0); // turn right toward 270
     expect(cmds.pitch).toBeGreaterThan(0); // climb toward 2000
+  });
+
+  it("pickUnitId discovers live radio unit ids and returns null without maps", () => {
+    const deps = {
+      geofs: {
+        radio: { units: { COM1: {}, NAV2: {} } },
+        nav: { units: { adf1: {} } },
+      },
+    };
+    expect(pilot.pickUnitId(deps, "com")).toBe("COM1");
+    expect(pilot.pickUnitId(deps, "nav")).toBe("NAV2");
+    expect(pilot.pickUnitId({ geofs: {} }, "nav")).toBeNull();
   });
 
   it("readTelemetryFrom maps an aircraft instance defensively", () => {

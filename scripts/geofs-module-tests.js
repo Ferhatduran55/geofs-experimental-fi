@@ -118,13 +118,15 @@
       run: function (ctx) {
         var fa = ctx.deps.flightAssistant;
         ctx.assert(fa, "flightAssistant namespace missing (userscript not injected?)");
-        ctx.assert(typeof fa.version === "string" && fa.version.length > 0, "version missing");
-        ctx.assert(fa.core && fa.core.modules && fa.core.eventBus, "core engine not exposed");
-        ctx.assert(fa.Storage && typeof fa.Storage.set === "function", "Storage not exposed");
-        ctx.assert(
-          typeof fa.captureTestFrame === "function",
-          "captureTestFrame improvement not exposed"
-        );
+        var missing = [];
+        if (!(typeof fa.version === "string" && fa.version.length > 0)) missing.push("version");
+        if (!(fa.core && fa.core.modules && fa.core.eventBus)) missing.push("core engine");
+        if (!(fa.Storage && typeof fa.Storage.set === "function")) missing.push("Storage");
+        if (typeof fa.captureTestFrame !== "function") {
+          missing.push("captureTestFrame (improvement)");
+          ctx.note("this build is missing captureTestFrame — the installed userscript may be outdated; reinstall dist/index.user.js");
+        }
+        ctx.assert(missing.length === 0, "missing from namespace: " + missing.join(", "));
         ctx.note("version " + fa.version);
       },
     },
@@ -291,6 +293,9 @@
       timeoutMs: 15000,
       run: async function (ctx) {
         var fa = ctx.deps.flightAssistant;
+        if (typeof fa.captureTestFrame !== "function") {
+          ctx.skip("captureTestFrame not present in this build (outdated userscript?) — see namespace-shape");
+        }
         var r = await fa.captureTestFrame({ includeDomOverlay: true });
         ctx.assert(r && typeof r === "object", "capture returned no result object");
         ctx.assert(typeof r.ok === "boolean", "result.ok missing");

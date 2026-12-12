@@ -74,11 +74,15 @@ Two layers test the **geofs-efi modules and improvements themselves** against a 
 - `scripts/geofs-live-dummy.mjs` — a **real dummy client** that connects to GeoFS externally over the Chrome DevTools Protocol: it attaches to a running browser tab (or launches headless Chromium), injects the built `dist/index.user.js` plus the test kits, waits for the extension to boot against the live simulator, runs the dynamic module tests (and optionally the Test Pilot scenarios), captures screenshots and downloads the JSON report. Exit code 1 when any module test fails.
 
 ```sh
-# attach to your own browser started with --remote-debugging-port=9222
+# effortless: the dummy finds your browser (Brave/Chrome/Edge) and runs headless
+# — no window to open, no path to copy
+npm run live:dummy -- --launch auto --with-pilot
+
+# or attach to your own browser started with --remote-debugging-port=9222
 npm run live:dummy -- --url geo-fs.com
 
-# or let the dummy launch a Chromium-family browser (Brave, Chrome, Edge, …)
-npm run live:dummy -- --launch "C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe" --headed
+# show the browser window while it runs
+npm run live:dummy -- --launch auto --headed
 ```
 
 Attaching to an already-installed browser (e.g. Brave on Windows): close **all** browser windows and background processes first, then start it with the debugging port and a dedicated profile (Chromium 136+ blocks the port on the default profile):
@@ -101,7 +105,9 @@ npm run live:dummy:check   # validate the injection plan without connecting
 npm run mock:serve         # serve the mock GeoFS page for manual testing
 ```
 
-Artifacts (report + screenshots) land in `artifacts/live-dummy/<timestamp>/` (gitignored). The dummy prologue provides the userscript-manager APIs (`GM.getValue/setValue`, `unsafeWindow`) the extension expects, so the same built file runs unchanged under Tampermonkey or the dummy.
+Artifacts (report + screenshots) land in `artifacts/live-dummy/<timestamp>/` (gitignored). The dummy prologue provides the userscript-manager APIs (`GM.getValue/setValue`, `unsafeWindow`) the extension expects, so the same built file runs unchanged under Tampermonkey or the dummy — with an in-memory fallback when the browser blocks `localStorage` (e.g. Brave shields).
+
+When the extension is already installed (Tampermonkey), the dummy tests **that installed build** and only injects `dist/index.user.js` when it is missing or outdated (`--force-extension` always injects). The live-check harness is included by default (`--no-harness` to skip).
 
 The API surface embedded in the harness is generated from `src/types/geofs.d.ts`:
 

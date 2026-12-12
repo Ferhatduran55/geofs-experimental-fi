@@ -52,6 +52,26 @@
     return { output: output, state: { integral: integral, prevError: error } };
   }
 
+  /**
+   * Discover a radio/nav unit id from the live sim (unit maps differ across
+   * GeoFS versions). Falls back to conventional ids.
+   */
+  function pickUnitId(deps, kind) {
+    var pools = [];
+    try {
+      if (deps.geofs && deps.geofs.radio && deps.geofs.radio.units) pools.push(deps.geofs.radio.units);
+      if (deps.geofs && deps.geofs.nav && deps.geofs.nav.units) pools.push(deps.geofs.nav.units);
+    } catch (e) { /* defensive */ }
+    var want = kind === "com" ? /com/i : /nav/i;
+    for (var i = 0; i < pools.length; i++) {
+      var keys = Object.keys(pools[i] || {});
+      for (var j = 0; j < keys.length; j++) {
+        if (want.test(keys[j])) return keys[j];
+      }
+    }
+    return null;
+  }
+
   var GROUPS = [
     "controls",
     "autopilot",
@@ -409,6 +429,7 @@
             }
             var targetHeading = start.headingDeg;
             var targetGain = ctx.quick ? 250 : 500;
+            var ROTATE_IAS = 45;
             var airborne = !start.groundContact;
             var deadline = ctx.now() + 30000;
             var pitchState = null;
@@ -419,8 +440,8 @@
               if (!t) break;
               best = t;
               if (t.crashed) throw new Error("aircraft crashed during takeoff/climb");
-              if (t.groundContact && t.ias > 55) airborne = false;
-              var climbing = !t.groundContact || t.ias > 55;
+              if (t.groundContact && t.ias > ROTATE_IAS) airborne = false;
+              var climbing = !t.groundContact || t.ias > ROTATE_IAS;
               if (climbing) {
                 var cmds = pilotCommands(
                   { headingDeg: targetHeading, altitudeFt: start.altitudeFt + 500 },
@@ -522,8 +543,11 @@
         {
           name: "COM handling",
           run: function (ctx) {
+            var comUnit = pickUnitId(ctx.deps, "com");
             ctx.call("geofs.radio.tuneCOMFrequency", function () {
-              ctx.deps.geofs.radio.tuneCOMFrequency(118500, null);
+              return comUnit
+                ? ctx.deps.geofs.radio.tuneCOMFrequency(118500, null, comUnit)
+                : ctx.deps.geofs.radio.tuneCOMFrequency(118500, null);
             });
             ctx.call("geofs.radio.displayCOMFrequency", function () {
               ctx.deps.geofs.radio.displayCOMFrequency(118.5);
@@ -536,8 +560,9 @@
         {
           name: "NAV handling",
           run: function (ctx) {
+            var navUnit = pickUnitId(ctx.deps, "nav") || "nav1";
             ctx.call("geofs.radio.tuneNAVFrequency", function () {
-              ctx.deps.geofs.radio.tuneNAVFrequency(110500, null, "nav1");
+              ctx.deps.geofs.radio.tuneNAVFrequency(110500, null, navUnit);
             });
             ctx.call("geofs.radio.displayOBS", function () {
               ctx.deps.geofs.radio.displayOBS(270);
@@ -561,11 +586,12 @@
         {
           name: "ident tones",
           run: function (ctx) {
+            var navUnit = pickUnitId(ctx.deps, "nav") || "nav1";
             ctx.call("geofs.radio.startIdent", function () {
-              ctx.deps.geofs.radio.startIdent("nav1");
+              ctx.deps.geofs.radio.startIdent(navUnit);
             });
             ctx.call("geofs.radio.stopIdent", function () {
-              ctx.deps.geofs.radio.stopIdent("nav1");
+              ctx.deps.geofs.radio.stopIdent(navUnit);
             });
           },
         },
@@ -631,10 +657,11 @@
         "geofs.ATC.fFrequency",
         "geofs.ATC.fWind",
         "geofs.ATC.fCallsign",
+        "geofs.ATC.getSpeechInventory",
         "geofs.ATC.compose",
         "geofs.ATC.buildMessage",
         "geofs.ATC.surfaceWind",
-        "geofs.fx.atmosphere.setCloudsBrightness",
+        "geofs.fx.cloudManager.setCloudsBrightness",
       ],
       steps: [
         {
@@ -666,9 +693,21 @@
         {
           name: "compose a message and read surface wind",
           run: function (ctx) {
-            var parts = ctx.call("geofs.ATC.compose", function () {
-              return ctx.deps.geofs.ATC.compose("report {alt}", { alt: 3500 });
+            // compose() expects a phrase key from the live speech inventory
+            var inventory = ctx.call("geofs.ATC.getSpeechInventory", function () {
+              return ctx.deps.geofs.ATC.getSpeechInventory();
             });
+            var key = null;
+            if (inventory && typeof inventory === "object") {
+              var keys = Object.keys(inventory);
+              if (keys.length) key = keys[0];
+            }
+            if (!key) ctx.note("speech inventory empty — skipping compose");
+            var parts = key
+              ? ctx.call("geofs.ATC.compose", function () {
+                  return ctx.deps.geofs.ATC.compose(key, { alt: 3500, heading: 270 });
+                })
+              : undefined;
             if (parts) {
               ctx.call("geofs.ATC.buildMessage", function () {
                 return ctx.deps.geofs.ATC.buildMessage(parts);
@@ -682,8 +721,8 @@
         {
           name: "cloud brightness nudge (restored)",
           run: function (ctx) {
-            ctx.call("geofs.fx.atmosphere.setCloudsBrightness", function () {
-              ctx.deps.geofs.fx.atmosphere.setCloudsBrightness(1);
+            ctx.call("geofs.fx.cloudManager.setCloudsBrightness", function () {
+              ctx.deps.geofs.fx.cloudManager.setCloudsBrightness(1);
             });
           },
         },
@@ -761,11 +800,13 @@
         {
           name: "runway queries and runtime reads",
           run: function (ctx) {
+            var t = ctx.telemetry();
+            var lla = t ? [t.lat, t.lon, t.altitudeFt / 3.28084] : [41.25, 29.0, 0];
             ctx.call("geofs.runways.getNearestRunway", function () {
-              return ctx.deps.geofs.runways.getNearestRunway();
+              return ctx.deps.geofs.runways.getNearestRunway(lla);
             });
             ctx.call("geofs.runways.getNearRunways", function () {
-              return ctx.deps.geofs.runways.getNearRunways();
+              return ctx.deps.geofs.runways.getNearRunways(lla);
             });
             ctx.call("geofs.api.getFOV", function () {
               return ctx.deps.geofs.api.getFOV();
@@ -853,7 +894,12 @@
         durationMs: 0,
         frame: null,
       };
-      var timeoutMs = options && options.quick ? Math.min(scenario.timeoutMs, 12000) : scenario.timeoutMs;
+      // quick mode shortens waiting, not flight physics: scenarios with long
+      // budgets (takeoff/climb against real aerodynamics) keep their full time.
+      var timeoutMs =
+        options && options.quick && scenario.timeoutMs <= 30000
+          ? Math.min(scenario.timeoutMs, 12000)
+          : scenario.timeoutMs;
       try {
         for (var i = 0; i < scenario.steps.length; i++) {
           var step = scenario.steps[i];
@@ -1094,6 +1140,7 @@
     headingDelta: headingDelta,
     pidStep: pidStep,
     pilotCommands: pilotCommands,
+    pickUnitId: pickUnitId,
     readTelemetryFrom: readTelemetryFrom,
     createReport: createReport,
     recordExercise: recordExercise,

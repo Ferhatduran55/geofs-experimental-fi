@@ -127,6 +127,7 @@
           setOffsets: function () {},
         },
         nav: {
+          units: { nav1: {}, nav2: {} },
           getNavaid: function () { return null; },
           setHDG: function () {},
           setOBS: function () {},
@@ -135,15 +136,22 @@
           computeBearingToNavaid: function () { return 0; },
         },
         radio: {
+          units: { com1: {}, com2: {}, nav1: {}, nav2: {} },
           tuneCOMFrequency: function () {},
-          tuneNAVFrequency: function () {},
+          tuneNAVFrequency: function (e, t, unit) {
+            if (!unit) throw new Error("Cannot set properties of undefined (setting 'rawFrequency')");
+          },
           isCOMOn: function () { return true; },
           toggleCOM: function () {},
           displayCOMFrequency: function () {},
           displayNAVFrequency: function () {},
           displayOBS: function () {},
-          startIdent: function () {},
-          stopIdent: function () {},
+          startIdent: function (unit) {
+            if (!unit) throw new Error("Cannot read properties of undefined (reading 'identEnabled')");
+          },
+          stopIdent: function (unit) {
+            if (!unit) throw new Error("Cannot read properties of undefined (reading 'identEnabled')");
+          },
         },
         autopilot: {
           turnOn: function () { this.on = true; },
@@ -157,6 +165,13 @@
           resetPIDs: function () {},
         },
         ATC: {
+          _inventory: { reportAltitude: "report {alt}", taxiInstructions: "taxi {dir}" },
+          getSpeechInventory: function () { return this._inventory; },
+          compose: function (key) {
+            if (!(key in this._inventory)) throw new Error("Cannot read properties of undefined (reading 'length')");
+            return [key];
+          },
+          buildMessage: function (p) { return p; },
           fAlt: function (v) { return String(v); },
           fHeading: function (v) { return String(v); },
           fSpeed: function (v) { return String(v); },
@@ -164,8 +179,6 @@
           fFrequency: function (v) { return String(v); },
           fWind: function () { return "calm"; },
           fCallsign: function () { return "MOCK1"; },
-          compose: function () { return ["mock"]; },
-          buildMessage: function (p) { return p; },
           surfaceWind: function () { return { speed: 2 }; },
         },
         flightPlan: {
@@ -179,10 +192,19 @@
           showWeather: function () {},
           hideWeather: function () {},
         },
-        fx: { atmosphere: { setCloudsBrightness: function () {} } },
+        fx: {
+          atmosphere: {},
+          cloudManager: { setCloudsBrightness: function () {} },
+        },
         runways: {
-          getNearestRunway: function () { return null; },
-          getNearRunways: function () { return []; },
+          getNearestRunway: function (lla) {
+            if (!lla || !lla[0]) throw new Error("Cannot read properties of undefined (reading '0')");
+            return { name: "MOCK-34R" };
+          },
+          getNearRunways: function (lla) {
+            if (!lla || !lla[0]) throw new Error("Cannot read properties of undefined (reading '0')");
+            return [];
+          },
         },
       };
 

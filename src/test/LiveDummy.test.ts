@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildInjectionPlan,
+  findBrowserPath,
   parseArgs,
   pickTarget,
   summarizeReport,
@@ -22,6 +23,9 @@ describe("GeoFS live dummy client — CLI plan", () => {
       "--timeout", "1234",
       "--dry-run",
     ]);
+    expect(parseArgs(["--launch"]).launch).toBe("auto");
+    expect(parseArgs(["--launch", "/usr/bin/chromium"]).launch).toBe("/usr/bin/chromium");
+    expect(parseArgs(["--launch", "--headed"]).launch).toBe("auto");
     expect(custom.attach).toBe("127.0.0.1:9333");
     expect(custom.mock).toBe(true);
     expect(custom.withPilot).toBe(true);
@@ -36,16 +40,34 @@ describe("GeoFS live dummy client — CLI plan", () => {
     expect(() => parseArgs(["--nope"])).toThrow("unknown flag");
   });
 
-  it("builds the injection plan in boot order", () => {
-    const plan = buildInjectionPlan(false);
+  it("builds the injection plan in boot order with sensible defaults", () => {
+    const plan = buildInjectionPlan({});
     expect(plan.map((p: any) => p.name)).toEqual([
       "prologue",
       "geofs-efi userscript",
       "module tests",
+      "live-check harness",
     ]);
     expect(plan[1].path).toBe("dist/index.user.js");
-    const withPilot = buildInjectionPlan(true);
+    const withPilot = buildInjectionPlan({ withPilot: true });
     expect(withPilot[withPilot.length - 1].path).toBe("scripts/geofs-test-pilot.js");
+    const installed = buildInjectionPlan({ injectExtension: false, withHarness: false });
+    expect(installed.map((p: any) => p.name)).toEqual(["prologue", "module tests"]);
+  });
+
+  it("finds an installed Chromium-family browser per OS", () => {
+    const env = { PROGRAMFILES: "C:\\Program Files", "PROGRAMFILES(X86)": "C:\\Program Files (x86)", LOCALAPPDATA: "C:\\Users\\x\\AppData\\Local" };
+    const existsSync = (p: string) => p.includes("brave.exe");
+    const win = findBrowserPath({ platform: "win32", env, existsSync });
+    expect(win).toContain("BraveSoftware");
+    expect(win).toContain("brave.exe");
+    expect(findBrowserPath({ platform: "linux", env: {}, existsSync: () => false })).toBeNull();
+    const linux = findBrowserPath({
+      platform: "linux",
+      env: {},
+      existsSync: (p: string) => p === "/usr/bin/chromium",
+    });
+    expect(linux).toBe("/usr/bin/chromium");
   });
 });
 
