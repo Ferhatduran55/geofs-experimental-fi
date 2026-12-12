@@ -38,7 +38,7 @@ If `npm run check` is green, the repository is healthy and you can start working
 - `src/types/geofs.d.ts` — complete GeoFS v4 beta declarations (~1770 names). `src/types/index.d.ts` — extension types.
 - `scripts/` — standalone browser-loadable test kits (UMD, unit-tested) and Node tooling:
   - `geofs-live-check.js` — live verification harness (datasets, aircraft classification, smoke tests, two-way API audit, deployment checks, frame capture) → `window.__GEOFS_LIVE_REPORT__`
-  - `geofs-test-pilot.js` — AI Test Pilot: automated flight scenarios with a PID dummy-aircraft pilot + per-call coverage → `window.__GEOFS_TEST_PILOT_REPORT__`
+  - `geofs-test-pilot.js` — live feature scenarios for the extension itself (UI shell, fuel ticks, settings, session watchdog, persistence, capture/version) → `window.__GEOFS_TEST_PILOT_REPORT__`
   - `geofs-module-tests.js` — dynamic tests of the extension's own modules against a live session → `window.__GEOFS_MODULE_TEST_REPORT__`
   - `geofs-live-dummy.mjs` — zero-dep CDP dummy client that really connects to GeoFS (attach / launch / `--mock`); saves gitignored `artifacts/live-dummy/<ts>/`
   - `gen-api-surface.mjs` — API surface generator (`live:surface` / `live:check`)
