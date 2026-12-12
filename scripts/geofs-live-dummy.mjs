@@ -19,6 +19,9 @@
  *                             opens the GeoFS v4 beta unless --open is set
  *   --headed                  with --launch: show the browser window (default is
  *                             headless — no window needs to be opened)
+ *   --sound                   let the launched browser play audio (default muted)
+ *   --verbose                 forward ALL page console output to the terminal
+ *                             (default: errors/warnings plus [EFI:] logs)
  *   --force-extension         always inject dist/index.user.js even when an
  *                             up-to-date extension is already installed
  *   --mock                    serve scripts/mock/mock-geofs.html locally and run
@@ -61,6 +64,8 @@ export function parseArgs(argv) {
     dryRun: false,
     screenshot: true,
     headed: false,
+    sound: false,
+    verbose: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -83,6 +88,8 @@ export function parseArgs(argv) {
       case "--dry-run": opts.dryRun = true; break;
       case "--no-screenshot": opts.screenshot = false; break;
       case "--headed": opts.headed = true; break;
+      case "--sound": opts.sound = true; break;
+      case "--verbose": opts.verbose = true; break;
       default:
         if (a.startsWith("--")) throw new Error("unknown flag: " + a);
     }
@@ -365,7 +372,7 @@ async function waitForGeoFSRuntime(cdp, sessionId, timeoutMs = 90000) {
 
 // Forward interesting page console output and exceptions to the terminal so
 // live runs are visible (the extension logs with an [EFI:...] prefix).
-function makeConsoleForwarder() {
+function makeConsoleForwarder(verbose) {
   return (msg) => {
     if (msg.method === "Runtime.consoleAPICalled") {
       const type = msg.params.type;
@@ -375,7 +382,7 @@ function makeConsoleForwarder() {
         .join(" ")
         .replace(/%c/g, "");
       if (!text) return;
-      if (type === "error" || type === "warn" || type === "assert" || /\[EFI:/.test(text)) {
+      if (verbose || type === "error" || type === "warn" || type === "assert" || /\[EFI:/.test(text)) {
         log("console." + type + ":", text);
       }
     } else if (msg.method === "Runtime.exceptionThrown") {
@@ -550,6 +557,7 @@ async function main() {
       "--no-default-browser-check",
     ];
     if (!opts.headed) args.push("--headless=new", "--disable-gpu");
+    if (!opts.sound) args.push("--mute-audio");
     args.push(launchUrl);
     child = spawn(opts.launch, args, { stdio: "ignore" });
     child.on("error", (err) => log("failed to launch browser:", err.message));
@@ -560,7 +568,7 @@ async function main() {
   try {
     const target = await waitForTarget(attachHost, opts.url, Math.min(opts.timeout, 60000));
     log("connected to tab:", target.url);
-    const cdp = createCdpClient(target.webSocketDebuggerUrl, makeConsoleForwarder());
+    const cdp = createCdpClient(target.webSocketDebuggerUrl, makeConsoleForwarder(opts.verbose));
     const { sessionId } = await cdp.send("Target.attachToTarget", {
       targetId: target.id,
       flatten: true,
@@ -661,7 +669,13 @@ async function main() {
     const report = await evaluate(
       cdp,
       sessionId,
-      `window.GeoFSModuleTests.run({})`,
+      `window.GeoFSModuleTests.run({
+        onTest: function (result) {
+          console.info("[EFI:dummy] module-test " + result.id + ": " + result.status +
+            (result.errors && result.errors.length ? " — " + result.errors.join("; ") : "") +
+            (result.notes && result.notes.length && result.status !== "pass" ? " — " + result.notes.join("; ") : ""));
+        },
+      })`,
       { awaitPromise: true }
     );
     const summary = summarizeReport(report);
@@ -674,7 +688,15 @@ async function main() {
       pilotReport = await evaluate(
         cdp,
         sessionId,
-        `window.GeoFSTestPilot.run({ quick: true, frames: false })`,
+        `window.GeoFSTestPilot.run({
+          quick: true,
+          frames: false,
+          onScenario: function (result) {
+            console.info("[EFI:dummy] scenario " + result.id + ": " + result.status +
+              (result.errors && result.errors.length ? " — " + result.errors.join("; ") : "") +
+              (result.notes && result.notes.length && result.status !== "pass" ? " — " + result.notes.join("; ") : ""));
+          },
+        })`,
         { awaitPromise: true }
       );
       const ps = summarizeReport(pilotReport);

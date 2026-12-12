@@ -46,6 +46,12 @@ export default defineConfig({
       output: {
         entryFileNames: "[name].js",
         inlineDynamicImports: true,
+        // Wrap the whole bundle in one IIFE. Without this, the bundled top-level
+        // names (L, Ve, Ke, …) leak into the page's global scope where GeoFS's
+        // own mangled script globals clobber them — the live-only boot crash
+        // "L is not a function or its return value is not iterable".
+        format: "iife",
+        name: "GeoFsEfiBundle",
       },
     },
   },

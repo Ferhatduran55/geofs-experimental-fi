@@ -289,6 +289,18 @@
       // loads (before the map panel is ever opened).
       window.geofs.map.planeMarker = new window.geofs.api.map.marker({});
 
+      // Emulate the live GeoFS page's mangled script globals: lazy geofs.js
+      // chunks re-assign short global names (L, Ve, Ke, …) after the userscript
+      // is injected. The bundle must be immune to this (wrapped in one IIFE);
+      // if a build ever leaks its top-level names again, the live failure
+      // ("L is not a function or its return value is not iterable") reproduces
+      // right here in the mock run.
+      setInterval(function () {
+        window.L = function () { return {}; };
+        window.Ve = 12345;
+        window.Ke = { clobbered: true };
+      }, 25);
+
       window.weather = {
         setWindIndicatorVisibility: function () {},
         getThermalStrength: function () { return 1; },

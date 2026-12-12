@@ -110,8 +110,14 @@ const App: Component = () => {
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       log.error("Bootstrap error:", error);
-      setStatus({ loading: false, ready: false, error: msg });
-      Notify.errorNow(`Error starting Assistant: ${msg}`);
+      // The failing render may have broken the UI system as well — never let
+      // that swallow the boot error itself (the live runner reads status.error).
+      try {
+        setStatus({ loading: false, ready: false, error: msg });
+      } catch {}
+      try {
+        Notify.errorNow(`Error starting Assistant: ${msg}`);
+      } catch {}
     }
   };
 
