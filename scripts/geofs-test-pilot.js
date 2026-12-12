@@ -206,6 +206,7 @@
   //     id: "my-module",
   //     title: "My module works on the live sim",
   //     group: "my-module",
+  //     covers: ["my-module"],   // modules this test owns (registry contract)
   //     steps: {
   //       "does its job": async (t) => {
   //         await t.ensureEnabled("my-module");
@@ -285,6 +286,7 @@
       id: def.id,
       title: def.title || def.id,
       group: def.group || "misc",
+      covers: def.covers || [],
       timeoutMs: def.timeoutMs || 20000,
       functions: def.functions || [],
       steps: [],
@@ -309,6 +311,7 @@
     id: "ui-shell",
     title: "Extension UI: config button, panel and module tabs",
     group: "ui",
+    covers: [], // core UI, not a module
     steps: {
       "button and panel are mounted": (t) => {
         t.expect(t.dom, "no document");
@@ -337,6 +340,7 @@
     id: "fuel-live",
     title: "Fuel system: live state updates from flight ticks",
     group: "fuel",
+    covers: ["fuel"],
     steps: {
       "fuel state is readable and enabled": async (t) => {
         await t.ensureEnabled("fuel");
@@ -377,6 +381,7 @@
     id: "settings-definitions",
     title: "Settings: module definitions and the settings tab",
     group: "settings",
+    covers: ["settings"],
     steps: {
       "settings definitions validate": (t) => {
         const withDefs = t.modules.getAll().filter((m) => typeof m.getSettingsDefinition === "function");
@@ -400,6 +405,7 @@
     id: "markers-icons",
     title: "Navigation icons: aircraft marker SVG set on the map",
     group: "markers",
+    covers: ["markers"],
     steps: {
       "marker icons registered": async (t) => {
         await t.ensureEnabled("markers");
@@ -426,6 +432,7 @@
     id: "radar-instrument",
     title: "Radar instrument: registration, DOM render and live state",
     group: "radar",
+    covers: ["radar"],
     steps: {
       "radar engine active with named instrument": async (t) => {
         await t.ensureEnabled("radar");
@@ -466,6 +473,7 @@
     id: "config-tabs",
     title: "Aircraft config: definitions/engines tabs, restore and save round-trip",
     group: "config",
+    covers: ["aircraft-config", "definitions", "engines"],
     steps: {
       "definitions and engines tabs registered": (t) => {
         const ids = t.fa.core.ui.getTabs().map((tab) => tab.id);
@@ -509,6 +517,7 @@
     id: "career-flight-state",
     title: "Career system: balance, market rates and flight state machine",
     group: "career",
+    covers: ["career", "market"],
     steps: {
       "career state readable": (t) => {
         t.expect(t.modules.isEnabled("career"), "career module is disabled — enable it in the settings tab first");
@@ -555,6 +564,7 @@
     id: "scenario-launch",
     title: "Custom scenario: save, launch and see the mission",
     group: "career",
+    covers: ["career"],
     timeoutMs: 40000,
     steps: {
       "scenario saves and lists": async (t) => {
@@ -616,6 +626,7 @@
     id: "transport-ops",
     title: "Transport operations: dispatch state and mission loading",
     group: "transport",
+    covers: ["transport"],
     steps: {
       "transport state loads cleanly": async (t) => {
         const transport = t.module("transport");
@@ -635,6 +646,7 @@
     id: "developer-diagnostics",
     title: "Developer diagnostics: module error tracking and logs",
     group: "developer",
+    covers: ["developer"],
     steps: {
       "error map covers every module": (t) => {
         const st = t.state("developer");
@@ -646,7 +658,7 @@
           t.expect(typeof st.moduleErrors[id] === "number" && st.moduleErrors[id] >= 0, "bad error count for " + id);
           total += st.moduleErrors[id];
         }
-        t.expect(keys >= 11, "error map covers " + keys + " modules, expected 11");
+        t.expect(keys >= t.modules.getAll().length, "error map covers " + keys + " of " + t.modules.getAll().length + " registered modules");
         t.note(keys + " modules tracked, " + total + " recorded error(s)");
       },
       "module logs readable and clearable": (t) => {
@@ -664,6 +676,7 @@
     id: "session-watchdog",
     title: "Live session: telemetry flows and no module errors",
     group: "telemetry",
+    covers: [], // infrastructure
     steps: {
       "observe a live telemetry window": async (t) => {
         const bus = t.fa.core.eventBus;
@@ -694,6 +707,7 @@
     id: "persistence-keys",
     title: "Module enable-state persists through Storage",
     group: "storage",
+    covers: [], // infrastructure
     steps: {
       "toggle writes the module_enabled key": async (t) => {
         const id = "markers";
@@ -715,6 +729,7 @@
     id: "improvements",
     title: "Improvements: test-frame capture and version coherence",
     group: "improvements",
+    covers: [], // infrastructure
     steps: {
       "namespace versions agree": (t) => {
         t.expect(

@@ -54,7 +54,27 @@ The harness can also grab a **test frame** (`GeoFSLiveCheck.captureFrame()`, or 
 
 `scripts/geofs-test-pilot.js` runs **feature scenarios for this extension on the live simulator** — GeoFS is the environment, not the subject: the suite verifies what *geofs-efi* brings module by module (UI, fuel, markers/navigation icons, radar, aircraft config, career + custom scenarios, market, transport, developer diagnostics, lifecycle, persistence, capture), not GeoFS's own API surface. Paste it into the console on a `geo-fs.com` page (or install as a userscript) — it auto-runs once GeoFS is ready and shows an on-page panel.
 
-Thirteen scenarios cover **every module of the extension**, each asserting on real surfaces: `ui-shell` (config button + panel + tab icons), `fuel-live` (fuel module state + the `flight:tick` → FuelEngine binding), `settings-definitions`, `markers-icons` (navigation icons: `flightAssistant.instance.icons` registry, marker lookup/grouping), `radar-instrument` (instrument registration in `instruments.definitions` + sweep/blip DOM render), `config-tabs` (definitions/engines tabs, `AircraftSetupStore` capture/restore, setup save round-trip), `career-flight-state` (balance, logbook, flight state machine + market economy rates), `scenario-launch` (custom scenario save → launch → visible mission, then cleanup), `transport-ops`, `developer-diagnostics` (module error map + logs), `session-watchdog` (telemetry flow + zero `module:error`), `persistence-keys` (`module_enabled_*`) and `improvements` (test-frame capture + version coherence). Every result lands in a report (`window.__GEOFS_TEST_PILOT_REPORT__`) and each scenario can capture a test frame (uses the EFI capture when the userscript is injected).
+Every module of the extension is owned by at least one feature test — a contract enforced by `npm run registries:check`. The catalog below is auto-generated from `scripts/geofs-test-pilot.js` (`npm run registries:sync`):
+
+<!-- efisync:features -->
+| Feature test | Covers | What it verifies |
+|---|---|---|
+| `ui-shell` | — | Extension UI: config button, panel and module tabs |
+| `fuel-live` | `fuel` | Fuel system: live state updates from flight ticks |
+| `settings-definitions` | `settings` | Settings: module definitions and the settings tab |
+| `markers-icons` | `markers` | Navigation icons: aircraft marker SVG set on the map |
+| `radar-instrument` | `radar` | Radar instrument: registration, DOM render and live state |
+| `config-tabs` | `aircraft-config`, `definitions`, `engines` | Aircraft config: definitions/engines tabs, restore and save round-trip |
+| `career-flight-state` | `career`, `market` | Career system: balance, market rates and flight state machine |
+| `scenario-launch` | `career` | Custom scenario: save, launch and see the mission |
+| `transport-ops` | `transport` | Transport operations: dispatch state and mission loading |
+| `developer-diagnostics` | `developer` | Developer diagnostics: module error tracking and logs |
+| `session-watchdog` | — | Live session: telemetry flows and no module errors |
+| `persistence-keys` | — | Module enable-state persists through Storage |
+| `improvements` | — | Improvements: test-frame capture and version coherence |
+<!-- efisync:end -->
+
+Every result lands in a report (`window.__GEOFS_TEST_PILOT_REPORT__`) and each scenario can capture a test frame (uses the EFI capture when the userscript is injected).
 
 ```js
 GeoFSTestPilot.run()                    // run all scenarios
