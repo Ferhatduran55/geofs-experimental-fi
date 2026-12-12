@@ -53,7 +53,9 @@
     "live:check": "node scripts/gen-api-surface.mjs --check",
     "live:dummy": "node scripts/geofs-live-dummy.mjs",
     "live:dummy:check": "node scripts/geofs-live-dummy.mjs --dry-run",
-    "mock:serve": "node scripts/geofs-live-dummy.mjs --serve-only"
+    "mock:serve": "node scripts/geofs-live-dummy.mjs --serve-only",
+    "check": "npm run typecheck && npx tsc --noEmit --skipLibCheck false && npm run test:ci && npm run build && npm run verify:release && npm run live:check && git diff --check",
+    "check:quick": "npm run typecheck && npm run test:ci"
   },
   "userscript": {
     "entry": "./dist/index.js",

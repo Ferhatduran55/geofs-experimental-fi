@@ -1,80 +1,78 @@
-# AGENTS.md — Guide for AI Agents
+# AGENTS.md — Agent Onboarding Guide
 
-Instructions for any AI agent or automated tooling working in this repository. Follow them exactly.
+For any AI agent or automated tooling working in this repository. Designed so a new agent can be productive in under a minute — no exploration needed.
 
-## Project
-
-**GeoFS Experimental Flight Interface (geofs-efi)** — a Tampermonkey userscript that extends the GeoFS flight simulator (geo-fs.com, v3.9 and beta v4) with fuel, radar, career, markers, aircraft configuration, and developer tooling.
-
-Stack: TypeScript (strict), SolidJS, Vite, `userscript-builder`, Tailwind CSS, vitest. Node >= 22.
-
-## Language policy
-
-**Everything in the repository is English**: code, comments, identifiers, UI strings, test names, reports, documentation, commit messages, PR titles/bodies. Talk to the user in their language, but never commit non-English text.
-
-## Commands
+## 60-second quick start
 
 ```sh
-npm ci                      # install (lockfile respected)
-npm run typecheck           # tsc --noEmit (project config)
-npx tsc --noEmit --skipLibCheck false   # strictest gate — also type-checks the declaration files
-npm run test:ci             # vitest run (all unit tests)
-npm run build               # typecheck + vite build + userscript-builder -> dist/index.user.js
-npm run verify:release      # validate dist/index.user.js userscript bundle
-npm run live:surface        # regenerate API surface from src/types/geofs.d.ts + re-embed in harness
-npm run live:check          # CI guard: fails if the harness surface embed is stale
-npm run live:dummy:check    # validate the live dummy injection plan (no browser needed)
+npm ci            # 1. install (Node >= 22)
+npm run check     # 2. full gate: types, tests, build, release bundle, API-surface sync
 ```
 
-**Definition of done for any change**: strict `tsc` at 0 errors, `npm run typecheck`, `npm run test:ci`, `npm run build`, `npm run verify:release`, `npm run live:check`, `git diff --check` — all green before committing.
+If `npm run check` is green, the repository is healthy and you can start working immediately. There is no other setup: no external services, no API keys, no docker, no database. Use `npm run check:quick` (types + tests, ~15 s) while iterating; run the full `npm run check` before you finish.
+
+**Definition of done for any change: `npm run check` is green.**
+
+## What this project is
+
+**geofs-efi (GeoFS Experimental Flight Interface)** — a Tampermonkey userscript extending the GeoFS flight simulator (geo-fs.com, v3.9 + beta v4) with fuel, radar, career, markers, aircraft configuration, and developer tooling. Stack: TypeScript (strict), SolidJS, Vite, `userscript-builder`, Tailwind, vitest.
+
+## Task playbooks — "I want to…"
+
+| Task | Do this |
+| --- | --- |
+| Fix or extend the extension | Edit `src/`, run `npm run check:quick`, then `npm run check`, commit, open PR to `dev` |
+| Add or fix a test | Add/extend `src/test/*.test.ts`, run `npm run test:ci`. Standalone `scripts/*.js` are loaded in tests via `new Function("module","exports", src + "\nreturn module.exports;")` |
+| Add a module | Create `src/modules/<name>/` implementing `IModule` (`id`, `name`, `version`, `init/enable/disable`), register it in `src/modules/index.ts`, add its id to `EXPECTED_MODULE_IDS` in `scripts/geofs-module-tests.js`, add a unit test |
+| Update GeoFS API declarations | Edit `src/types/geofs.d.ts`, then **always** `npm run live:surface` (re-embeds the surface into the harness) and `npm run live:check`. Read the pitfalls below first — the parser is easy to break |
+| Verify against the real simulator | You cannot reach geo-fs.com from the build sandbox. Give the user one of: paste `scripts/geofs-live-check.js` in the browser console, or `npm run live:dummy` (attaches to their browser tab), or the kit auto-runs (`geofs-test-pilot.js`, `geofs-module-tests.js`) on `geo-fs.com` pages |
+| Smoke-test the live tooling offline | `node scripts/geofs-live-dummy.mjs --mock --launch <chromium> --with-pilot` (uses `scripts/mock/mock-geofs.html`) |
+| Release | `npm run release:patch\|minor\|major` (bumps version, builds, verifies bundle) |
 
 ## Architecture map
 
-- `src/App.tsx` — bootstrap; exposes the runtime namespace `unsafeWindow.flightAssistant` (`version`, `core`, `refs`, `instance`, `status`, `Storage`, `frameCapture`, `captureTestFrame`). Waits for GeoFS readiness (`geofs.isReady` / `aircraft.instance` / `executeOnEventDone("geofsStarted")`) and for mount points `.geofs-ui-left` / `.geofs-ui-bottom`.
-- `src/core/` — `CoreEngine` (singleton, `start()`), `ModuleRunner` (register/enable/disable/toggle + persisted enabled state), `EventBus` (`on/off/once/emit`, events: `geofs:ready`, `aircraft:changed`, `flight:tick`, `flight:frame`, `module:registered`, `module:error`, `ui:reload`), `GeoFSAdapter` (hooks `flight.tick`, registers `geofs.api.addFrameCallback`, emits tick telemetry `{deltaTime, kias, altitudeFt, verticalSpeedFpm, gForce, groundContact, lla}`), `UIRegistry` (tabs).
-- `src/modules/` — 11 built-in modules: `aircraft-config`, `definitions`, `engines`, `fuel`, `markers`, `radar`, `career`, `transport`, `market`, `developer`, `settings` (registered in `src/modules/index.ts`). Each module: `id`, `name`, `version`, `init/enable/disable`, optional `isActive`, `requires`, `defaultEnabled`.
-- `src/shared/` — `Logger`, `Storage` (GM.getValue/setValue-backed, prefixed keys, caching), `Notify`, `FrameCapture` (test-frame compositor).
-- `src/types/geofs.d.ts` — complete GeoFS v4 beta API declarations (~1770 names). `src/types/index.d.ts` — extension types + `ExperimentalFlightInterface.APP`.
-- `scripts/` — standalone, browser/console-loadable test kits and Node tooling (UMD pattern with `module.exports` for unit testing).
+- `src/App.tsx` — bootstrap; exposes `unsafeWindow.flightAssistant` (`version`, `core`, `refs`, `instance`, `status`, `Storage`, `frameCapture`, `captureTestFrame`). Waits for GeoFS readiness and mount points `.geofs-ui-left` / `.geofs-ui-bottom`.
+- `src/core/` — `CoreEngine` (singleton + `start()`), `ModuleRunner` (register/enable/disable/toggle, persisted state), `EventBus` (`geofs:ready`, `aircraft:changed`, `flight:tick`, `flight:frame`, `module:*`, `ui:reload`), `GeoFSAdapter` (hooks `flight.tick`; tick payload `{deltaTime, kias, altitudeFt, verticalSpeedFpm, gForce, groundContact, lla}`), `UIRegistry` (tabs).
+- `src/modules/` — 11 built-in modules: `aircraft-config`, `definitions`, `engines`, `fuel`, `markers`, `radar`, `career`, `transport`, `market`, `developer`, `settings`.
+- `src/shared/` — `Logger`, `Storage` (GM-backed, prefixed, cached), `Notify`, `FrameCapture`.
+- `src/types/geofs.d.ts` — complete GeoFS v4 beta declarations (~1770 names). `src/types/index.d.ts` — extension types.
+- `scripts/` — standalone browser-loadable test kits (UMD, unit-tested) and Node tooling:
+  - `geofs-live-check.js` — live verification harness (datasets, aircraft classification, smoke tests, two-way API audit, deployment checks, frame capture) → `window.__GEOFS_LIVE_REPORT__`
+  - `geofs-test-pilot.js` — AI Test Pilot: automated flight scenarios with a PID dummy-aircraft pilot + per-call coverage → `window.__GEOFS_TEST_PILOT_REPORT__`
+  - `geofs-module-tests.js` — dynamic tests of the extension's own modules against a live session → `window.__GEOFS_MODULE_TEST_REPORT__`
+  - `geofs-live-dummy.mjs` — zero-dep CDP dummy client that really connects to GeoFS (attach / launch / `--mock`); saves gitignored `artifacts/live-dummy/<ts>/`
+  - `gen-api-surface.mjs` — API surface generator (`live:surface` / `live:check`)
 
-## GeoFS API declaration workflow
+## Pitfalls that cost hours if missed
 
-1. Declarations are extracted from the beta `geofs.js` bundle. `npm run fetch:geofs` automates fetching but needs network access to `beta.geo-fs.com` (unavailable in the build sandbox — the only tool that can reach it is the page-fetch tool; read chunks and edit `geofs.d.ts` manually).
-2. After ANY edit to `src/types/geofs.d.ts`, run `npm run live:surface` (regenerates `scripts/geofs-api-surface.json` — gitignored — and re-embeds the surface in `scripts/geofs-live-check.js` between the `API_SURFACE_JSON_START/END` markers), then `npm run live:check`.
-3. Pitfalls (do not regress):
-   - The surface parser in `scripts/gen-api-surface.mjs` uses a hidden-scope stack plus per-line `netBraces` to survive multi-line type literals — preserve this design.
-   - The name regex has ONE capture group for `"quoted"|plain` names: use `m[2] || m[1]` (using `m[3]` silently drops all names).
-   - `splashTimeout` is already declared near the top of `geofs.d.ts` — never re-add it (TS2451 duplicate).
-   - Runway rows are `[name, heading, lat, lon, major, freq, ident, slope]` (`name.split("|")` → icao/ident); navaid rows `[icao, ident, name, type, lat, lon, freq, magDec, DMEfreq]`; COM frequencies are MHz floats 108–137.
+- **`splashTimeout`** is already declared in `geofs.d.ts` — never re-add it (TS2451 duplicate).
+- **Surface parser** (`gen-api-surface.mjs`) relies on a hidden-scope stack + per-line `netBraces` to survive multi-line type literals — preserve this design. The name regex has ONE capture group for `"quoted"|plain`: use `m[2] || m[1]` (using `m[3]` silently drops every name).
+- **Data row shapes** (live validators depend on them): runway rows `[name, heading, lat, lon, major, freq, ident, slope]` with `name.split("|")` → icao/ident; navaid rows `[icao, ident, name, type, lat, lon, freq, magDec, DMEfreq]`; COM frequencies are MHz floats 108–137.
+- **`preserveDrawingBuffer: false`** in GeoFS: capture frames by calling `viewer.render()` + `canvas.toDataURL()` in the SAME synchronous block; `geofs.api.takeCanvasScreenShot` (intercepted anchor stub) is the taint fallback.
+- **Userscript globals**: the extension depends on `unsafeWindow` and `GM.getValue/setValue` (Tampermonkey provides them). Guard optional globals with `typeof X !== "undefined"` — vitest has only `window` and jsdom's `canvas.getContext` returns null, so all capture/graphics code must degrade gracefully (that path is unit-tested).
+- **Namespace attachment** differs across GeoFS versions (`geofs.radio.x` vs top-level `radio.x`) — resolve tolerantly (see `resolvePath` in `geofs-test-pilot.js`).
 
-## Testing strategy (layered)
+## Rules
 
-1. **Unit tests** — `src/test/*.test.ts` (vitest, no config file; jsdom environment is active and `document` works, but `canvas.getContext` returns null — all capture/graphics code must degrade gracefully and that path is tested). Standalone scripts under `scripts/` are loaded in tests via `new Function("module","exports", src + "\nreturn module.exports;")` against a `module` shim; set `window.__GEOFS_*_NO_AUTORUN__ = true` before loading to prevent autorun side effects.
-2. **Live verification harness** — `scripts/geofs-live-check.js`: paste into the browser console on a real GeoFS page (auto-runs on `geo-fs.com` hosts). Real dataset validation, dummy/weak/broken aircraft classification, ~18 smoke tests, two-way API surface audit, deployment checks, frame capture. Report: `window.__GEOFS_LIVE_REPORT__` + panel.
-3. **AI Test Pilot** — `scripts/geofs-test-pilot.js`: automated flight scenarios on the live simulator driven by a PID dummy-aircraft pilot (`pilotCommands`, `headingDelta`, `pidStep`); per-call coverage accounting; report `window.__GEOFS_TEST_PILOT_REPORT__`.
-4. **Dynamic module tests** — `scripts/geofs-module-tests.js`: exercises the extension's own modules/improvements against a live session (module enable/disable/restore round-trips, event bus, live `flight:tick` flow, storage, frame capture); report `window.__GEOFS_MODULE_TEST_REPORT__`.
-5. **Live dummy client** — `scripts/geofs-live-dummy.mjs` (`npm run live:dummy`): zero-dependency CDP client that REALLY connects to GeoFS — attach to a browser tab started with `--remote-debugging-port=9222`, `--launch <chromium>`, or `--mock` (offline target `scripts/mock/mock-geofs.html`). Injects `dist/index.user.js` + kits, boots the extension, runs tests, saves `artifacts/live-dummy/<ts>/` (gitignored). Exit code 1 on failures. The prologue supplies `unsafeWindow` and `GM.getValue/setValue/deleteValue` shims (a real userscript manager provides these; the extension legitimately depends on them).
+- **English only** in the repository: code, comments, UI strings, tests, docs, commits, PR bodies. (Speak to the user in their language.)
+- **Never claim live compatibility without in-browser verification** — the sandbox cannot reach geo-fs.com (only `github.com`, `registry.npmjs.org`, `pypi.org`, `files.pythonhosted.org` are reachable). Real-simulator runs happen on the user's machine; provide the tooling and ask for the report.
+- **Test kits must never crash the host page**: wrap every live-API call (`ctx.call(path, fn)` pattern) and record it as `ok` / `throw` / `missing` in coverage.
+- **Dependency-injected executors**: keep unit-testable logic pure; isolate DOM/global access in thin browser runtimes.
+- **Commits**: `feat:` / `tools:` / `docs:` / `chore:` prefixes + English body; one coherent change per commit. PRs target `dev`.
+- **Never commit** generated artifacts: `artifacts/`, `dist/`, `release/`, `scripts/geofs-api-surface.json` are ignored. Never rename/delete the repository root or `.git`.
+- Keep strict `npx tsc --noEmit --skipLibCheck false` at 0 errors (`noUnusedLocals`/`noUnusedParameters` are on) — `npm run check` enforces this.
 
-Offline E2E smoke (validated in-repo): `node scripts/geofs-live-dummy.mjs --mock --launch <chromium> --with-pilot`.
+## Quick reference: npm scripts
 
-## Runtime environment rules
-
-- The extension runs as a userscript: `unsafeWindow` and `GM` come from Tampermonkey. Guard optional globals with `typeof X !== "undefined"` (vitest only has `window`; tests stub `globalThis.unsafeWindow`).
-- GeoFS renders with `preserveDrawingBuffer: false`: capture the frame by calling `viewer.render()` and `canvas.toDataURL()` in the SAME synchronous block, with `geofs.api.takeCanvasScreenShot` (intercepted anchor stub) as taint fallback.
-- Namespaces may attach as `geofs.*` or as top-level globals depending on GeoFS version — resolve tolerantly (see `resolvePath` in `scripts/geofs-test-pilot.js`).
-
-## Network constraints
-
-The build sandbox allows only `github.com`, `codeload.github.com`, `api.github.com`, `registry.npmjs.org`, `pypi.org`, `files.pythonhosted.org`. `geo-fs.com` / `beta.geo-fs.com` are unreachable (TLS fails) except through the page-fetch tool. Live compatibility claims require real in-browser verification (user's browser or the dummy client on the user's machine) — never claim live compatibility based on offline tests alone.
-
-## Conventions
-
-- Keep strict `tsc --noEmit --skipLibCheck false` at 0 errors (`noUnusedLocals`/`noUnusedParameters` are on).
-- Every live-API call in the test kits is wrapped (`ctx.call(path, fn)` pattern) and recorded into coverage as `ok` / `throw` / `missing` — test kits must never crash the host page.
-- Dependency-injected executors (pure core) + thin browser runtime: keep unit-testable logic out of DOM/global access.
-- Commits: `feat:` / `tools:` / `docs:` / `chore:` prefixes, English body, one coherent change per commit. PRs target `dev`.
-- Never commit generated artifacts: `artifacts/`, `dist/`, `scripts/geofs-api-surface.json` are ignored. Do not rename or delete the repository root or `.git`.
-
-## Release
-
-`npm run release:patch|minor|major` — bumps `package.json` version, builds, and runs `verify:release --sync-release`. The userscript metadata block lives in `package.json` under `"userscript"`.
+```sh
+npm run check          # full gate (use before finishing anything)
+npm run check:quick    # types + tests while iterating
+npm run test:ci        # unit tests only
+npm run typecheck      # tsc only
+npm run build          # build dist/index.user.js userscript bundle
+npm run live:surface   # after editing src/types/geofs.d.ts
+npm run live:check     # surface-embed staleness guard (part of check)
+npm run live:dummy     # real GeoFS-connected dummy client (see --help flags in file header)
+npm run live:dummy:check   # validate the dummy injection plan
+npm run mock:serve     # serve the offline mock GeoFS page
+```
