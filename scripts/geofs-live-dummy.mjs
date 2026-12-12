@@ -177,6 +177,7 @@ const PROLOGUE = `(() => {
           getItem: (k) => (mem.has(k) ? mem.get(k) : null),
           setItem: (k, v) => mem.set(k, String(v)),
           removeItem: (k) => mem.delete(k),
+          key: (i) => Array.from(mem.keys())[i] ?? null,
           get length() { return mem.size; },
         };
       }
@@ -190,6 +191,14 @@ const PROLOGUE = `(() => {
         },
         deleteValue: async (k) => {
           backing.removeItem("gm::" + k);
+        },
+        listValues: async () => {
+          const out = [];
+          for (let i = 0; i < backing.length; i++) {
+            const k = backing.key(i);
+            if (k && k.indexOf("gm::") === 0) out.push(k.slice(4));
+          }
+          return out;
         },
       };
       window.GM = Object.assign(typeof GM === "undefined" ? {} : GM, gmShim);
@@ -206,7 +215,7 @@ const PROLOGUE = `(() => {
 // Minimal CDP client over Node's built-in WebSocket
 // ---------------------------------------------------------------------
 
-function createCdpClient(wsUrl) {
+function createCdpClient(wsUrl, onNotification) {
   const ws = new WebSocket(wsUrl);
   let nextId = 0;
   const pending = new Map();
@@ -224,6 +233,10 @@ function createCdpClient(wsUrl) {
     if (msg.id && pending.has(msg.id)) {
       pending.get(msg.id)(msg);
       pending.delete(msg.id);
+    } else if (msg.method && typeof onNotification === "function") {
+      try {
+        onNotification(msg);
+      } catch {}
     }
   });
   async function send(method, params = {}, sessionId) {
@@ -301,7 +314,7 @@ async function waitForPageLoad(cdp, sessionId, timeoutMs = 60000) {
       sessionId,
       `({ readyState: document.readyState, url: location.href })`
     );
-    if (state && state.readyState === "complete") {
+    if (state && state.readyState === "complete" && state.url && state.url !== "about:blank") {
       log("page loaded:", state.url);
       return;
     }
@@ -347,6 +360,77 @@ async function waitForGeoFSRuntime(cdp, sessionId, timeoutMs = 90000) {
       log("waiting for the GeoFS runtime…", JSON.stringify(state));
     }
     await new Promise((r) => setTimeout(r, 500));
+  }
+}
+
+// Forward interesting page console output and exceptions to the terminal so
+// live runs are visible (the extension logs with an [EFI:...] prefix).
+function makeConsoleForwarder() {
+  return (msg) => {
+    if (msg.method === "Runtime.consoleAPICalled") {
+      const type = msg.params.type;
+      const text = (msg.params.args || [])
+        .map((a) => (a.value !== undefined ? String(a.value) : a.description || ""))
+        .filter((t) => !/^(color|font|background|text-|padding|margin|border)/.test(t))
+        .join(" ")
+        .replace(/%c/g, "");
+      if (!text) return;
+      if (type === "error" || type === "warn" || type === "assert" || /\[EFI:/.test(text)) {
+        log("console." + type + ":", text);
+      }
+    } else if (msg.method === "Runtime.exceptionThrown") {
+      const d = msg.params.exceptionDetails || {};
+      const desc = (d.exception && d.exception.description) || d.text || "unknown page exception";
+      log("page exception:", String(desc).split("\n").slice(0, 4).join(" | "));
+    }
+  };
+}
+
+const POPUP_SCAN = `(() => {
+  const out = [];
+  for (const el of document.querySelectorAll("div,section,aside")) {
+    const cs = getComputedStyle(el);
+    if (cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0") continue;
+    if (cs.position !== "fixed" && cs.position !== "absolute") continue;
+    const z = parseInt(cs.zIndex, 10) || 0;
+    if (z < 1000) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 220 || r.height < 100) continue;
+    if (r.width > innerWidth * 0.95 && r.height > innerHeight * 0.95) continue;
+    out.push({
+      cls: String(el.className).slice(0, 90),
+      id: el.id || "",
+      text: (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 70),
+    });
+    if (out.length >= 6) break;
+  }
+  return out;
+})()`;
+
+// First-run dialogs (welcome/news/consent) can cover the sim. Detect them,
+// try a gentle Escape dismissal and log whatever remains — never block on it.
+async function dismissPagePopups(cdp, sessionId) {
+  let found = await evaluate(cdp, sessionId, POPUP_SCAN);
+  if (!found || !found.length) return;
+  log("page popup/dialog detected:", JSON.stringify(found));
+  for (let i = 0; i < 2; i++) {
+    await cdp.send(
+      "Input.dispatchKeyEvent",
+      { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 },
+      sessionId
+    );
+    await cdp.send(
+      "Input.dispatchKeyEvent",
+      { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 },
+      sessionId
+    );
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  found = await evaluate(cdp, sessionId, POPUP_SCAN);
+  if (found && found.length) {
+    log("popup still present after Escape (continuing anyway):", JSON.stringify(found));
+  } else {
+    log("popup dismissed");
   }
 }
 
@@ -476,7 +560,7 @@ async function main() {
   try {
     const target = await waitForTarget(attachHost, opts.url, Math.min(opts.timeout, 60000));
     log("connected to tab:", target.url);
-    const cdp = createCdpClient(target.webSocketDebuggerUrl);
+    const cdp = createCdpClient(target.webSocketDebuggerUrl, makeConsoleForwarder());
     const { sessionId } = await cdp.send("Target.attachToTarget", {
       targetId: target.id,
       flatten: true,
@@ -489,6 +573,7 @@ async function main() {
     // context get wiped by the next navigation commit.
     await waitForPageLoad(cdp, sessionId);
     await waitForGeoFSRuntime(cdp, sessionId);
+    await dismissPagePopups(cdp, sessionId);
 
     // 1. Prologue (userscript sandbox shims + disable kit auto-run)
     await evaluate(cdp, sessionId, PROLOGUE);
