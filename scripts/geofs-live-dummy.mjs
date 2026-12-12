@@ -16,7 +16,7 @@
  *   --open <full-url>         open the URL in a new tab of the attached browser
  *   --launch <chromium>|auto  spawn a Chromium-family binary yourself (headless
  *                             unless --headed); "auto" finds Brave/Chrome/Edge;
- *                             opens GeoFS unless --open is set
+ *                             opens the GeoFS v4 beta unless --open is set
  *   --headed                  with --launch: show the browser window (default is
  *                             headless — no window needs to be opened)
  *   --force-extension         always inject dist/index.user.js even when an
@@ -293,6 +293,63 @@ function log(...args) {
   console.log("[live-dummy]", ...args);
 }
 
+async function waitForPageLoad(cdp, sessionId, timeoutMs = 60000) {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const state = await evaluate(
+      cdp,
+      sessionId,
+      `({ readyState: document.readyState, url: location.href })`
+    );
+    if (state && state.readyState === "complete") {
+      log("page loaded:", state.url);
+      return;
+    }
+    if (Date.now() > deadline) {
+      log(
+        "page still reports readyState=" +
+          (state && state.readyState) +
+          " after " +
+          timeoutMs +
+          "ms — continuing anyway"
+      );
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+}
+
+async function waitForGeoFSRuntime(cdp, sessionId, timeoutMs = 90000) {
+  const deadline = Date.now() + timeoutMs;
+  let lastProgress = 0;
+  for (;;) {
+    const state = await evaluate(
+      cdp,
+      sessionId,
+      `({ geofs: typeof window.geofs, url: location.href })`
+    );
+    if (state && state.geofs !== "undefined") {
+      log("GeoFS runtime detected");
+      return;
+    }
+    if (Date.now() > deadline) {
+      throw new Error(
+        "GeoFS runtime (window.geofs) did not appear within " +
+          timeoutMs +
+          "ms on " +
+          (state && state.url) +
+          ".\nThe tab must show the simulator (https://www.geo-fs.com or https://beta.geo-fs.com).\n" +
+          "Use --open <url> to point at the right page, --headed to watch the launch, or attach mode (see the file header)."
+      );
+    }
+    if (Date.now() - lastProgress > 15000) {
+      lastProgress = Date.now();
+      log("waiting for the GeoFS runtime…", JSON.stringify(state));
+    }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+}
+
 async function waitForTarget(hostPort, urlPattern, timeoutMs) {
   const deadline = Date.now() + timeoutMs;
   let endpointSeen = false;
@@ -348,6 +405,7 @@ const EXTENSION_PROBE = `(() => {
         version: fa.version || "unknown",
         ready: !!(fa.status && fa.status.ready),
         modern: typeof fa.captureTestFrame === "function",
+        error: fa.status && fa.status.error ? String(fa.status.error) : null,
       }
     : null;
 })()`;
@@ -400,7 +458,7 @@ async function main() {
     const port = 9400 + Math.floor(Math.random() * 200);
     const profile = mkdtempSync(join(tmpdir(), "geofs-dummy-"));
     const launchUrl =
-      opts.open || (opts.mock ? mockHandle.url : "https://www.geo-fs.com/geofs.php?v=3.9");
+      opts.open || (opts.mock ? mockHandle.url : "https://beta.geo-fs.com/geofs.php?v=4");
     const args = [
       `--remote-debugging-port=${port}`,
       `--user-data-dir=${profile}`,
@@ -410,6 +468,7 @@ async function main() {
     if (!opts.headed) args.push("--headless=new", "--disable-gpu");
     args.push(launchUrl);
     child = spawn(opts.launch, args, { stdio: "ignore" });
+    child.on("error", (err) => log("failed to launch browser:", err.message));
     attachHost = `127.0.0.1:${port}`;
     log("launched", opts.launch, opts.headed ? "(headed)" : "(headless)", "→", attachHost);
   }
@@ -424,6 +483,12 @@ async function main() {
     });
     await cdp.send("Runtime.enable", {}, sessionId);
     await cdp.send("Page.enable", {}, sessionId);
+
+    // Wait for the page to settle before injecting: fresh launches still
+    // stream in assets here, and scripts injected into a not-yet-settled
+    // context get wiped by the next navigation commit.
+    await waitForPageLoad(cdp, sessionId);
+    await waitForGeoFSRuntime(cdp, sessionId);
 
     // 1. Prologue (userscript sandbox shims + disable kit auto-run)
     await evaluate(cdp, sessionId, PROLOGUE);
@@ -462,12 +527,17 @@ async function main() {
     // 4. Wait for a fully-booted MODERN extension (captureTestFrame present).
     //    Polling for the namespace shape (not just readiness) avoids racing a
     //    half-booted fresh copy against an older pre-installed one.
+    log("waiting for geofs-efi boot…");
     const readyDeadline = Date.now() + 90000;
+    let lastProgress = 0;
     for (;;) {
       const state = await evaluate(cdp, sessionId, EXTENSION_PROBE);
       if (state && state.ready && state.modern) {
         log("geofs-efi booted, version", state.version);
         break;
+      }
+      if (state && state.error) {
+        throw new Error("geofs-efi failed to boot: " + state.error);
       }
       if (Date.now() > readyDeadline) {
         if (state && state.ready) {
@@ -478,9 +548,25 @@ async function main() {
         } else if (state) {
           log("extension present but not marked ready — running tests anyway");
         } else {
-          throw new Error("geofs-efi did not inject within 90s (userscript failed to boot?)");
+          throw new Error(
+            "geofs-efi did not appear within 90s — the injected scripts may have been wiped by " +
+              "a page navigation. Try --headed to watch the launch, or attach mode (see the file header)."
+          );
         }
         break;
+      }
+      if (Date.now() - lastProgress > 15000) {
+        lastProgress = Date.now();
+        const page = await evaluate(
+          cdp,
+          sessionId,
+          `({ readyState: document.readyState, geofs: typeof window.geofs, fa: typeof window.flightAssistant })`
+        );
+        log(
+          "still waiting for boot…",
+          JSON.stringify(page),
+          state ? "probe " + JSON.stringify(state) : "probe none"
+        );
       }
       await new Promise((r) => setTimeout(r, 500));
     }

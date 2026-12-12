@@ -53,6 +53,15 @@
 
       window.geofs = {
         version: 4,
+        map: {
+          // Mirrors the live GeoFS map module: the map panel is closed by
+          // default and addToMap() throws until the map is activated —
+          // exactly like the real simulator (see geofs.api.map.marker).
+          mapActive: false,
+          icons: { blue: "blue", yellow: "yellow", red: "red", green: "green" },
+          addPlayerMarker: function () { return null; },
+          planeMarker: null,
+        },
         isReady: false,
         pause: false,
         pauseLevel: 0,
@@ -109,6 +118,18 @@
           },
           takeCanvasScreenShot: function (anchor) {
             anchor.href = canvas.toDataURL("image/png");
+          },
+          map: {
+            _map: null,
+            icons: {},
+            getIcon: function (id, icon) { return { id: id, icon: icon }; },
+            marker: class {
+              constructor(opts) { this.opts = opts || {}; }
+              addToMap() {
+                if (!window.geofs.map.mapActive) throw new Error("map not active");
+              }
+              destroy() {}
+            },
           },
         },
         camera: {
@@ -263,6 +284,10 @@
           },
         },
       };
+
+      // GeoFS creates its default plane marker as soon as the map module
+      // loads (before the map panel is ever opened).
+      window.geofs.map.planeMarker = new window.geofs.api.map.marker({});
 
       window.weather = {
         setWindIndicatorVisibility: function () {},
