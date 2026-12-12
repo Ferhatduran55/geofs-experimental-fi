@@ -65,6 +65,30 @@ GeoFSTestPilot.downloadReport()       // save the JSON report
 
 Set `window.__GEOFS_TEST_PILOT_NO_AUTORUN__ = true` before loading to disable the automatic run. The scenario registry and executor core are unit-tested offline (`src/test/TestPilot.test.ts`); the real flight behavior must be verified in the browser against the live simulator.
 
+## Dynamic module tests & the live dummy client
+
+Two layers test the **geofs-efi modules and improvements themselves** against a live simulator connection — no stubs:
+
+- `scripts/geofs-module-tests.js` — a dynamic module test kit that runs **inside** the live session with the real extension: it verifies the injected namespace, the core engine and event bus, every registered module (`fuel`, `radar`, `career`, `markers`, …) via enable/disable/restore round-trips, the UI registry, live telemetry flowing from GeoFS into the extension (`flight:tick` payloads), storage round-trips, and the test-frame capture improvement. Load it next to the userscript (auto-runs on `geo-fs.com`) or call `GeoFSModuleTests.run()`; the report lands in `window.__GEOFS_MODULE_TEST_REPORT__`.
+
+- `scripts/geofs-live-dummy.mjs` — a **real dummy client** that connects to GeoFS externally over the Chrome DevTools Protocol: it attaches to a running browser tab (or launches headless Chromium), injects the built `dist/index.user.js` plus the test kits, waits for the extension to boot against the live simulator, runs the dynamic module tests (and optionally the Test Pilot scenarios), captures screenshots and downloads the JSON report. Exit code 1 when any module test fails.
+
+```sh
+# attach to your own Chrome/Edge started with --remote-debugging-port=9222
+npm run live:dummy -- --url geo-fs.com
+
+# or launch a headless Chromium binary against the real simulator
+npm run live:dummy -- --launch /usr/bin/chromium --open "https://beta.geo-fs.com/geofs.php?v=4"
+
+# offline smoke target (mock GeoFS page) for the harness mechanics itself
+npm run live:dummy -- --mock --launch /usr/bin/chromium --with-pilot
+
+npm run live:dummy:check   # validate the injection plan without connecting
+npm run mock:serve         # serve the mock GeoFS page for manual testing
+```
+
+Artifacts (report + screenshots) land in `artifacts/live-dummy/<timestamp>/` (gitignored). The dummy prologue provides the userscript-manager APIs (`GM.getValue/setValue`, `unsafeWindow`) the extension expects, so the same built file runs unchanged under Tampermonkey or the dummy.
+
 The API surface embedded in the harness is generated from `src/types/geofs.d.ts`:
 
 ```sh

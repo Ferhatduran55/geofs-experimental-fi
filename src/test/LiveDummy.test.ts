@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildInjectionPlan,
+  parseArgs,
+  pickTarget,
+  summarizeReport,
+} from "../../scripts/geofs-live-dummy.mjs";
+
+describe("GeoFS live dummy client — CLI plan", () => {
+  it("parses connection flags with sane defaults", () => {
+    const opts = parseArgs([]);
+    expect(opts.attach).toBe("127.0.0.1:9222");
+    expect(opts.url).toBe("geo-fs.com");
+    expect(opts.mock).toBe(false);
+    expect(opts.withPilot).toBe(false);
+
+    const custom = parseArgs([
+      "--attach", "127.0.0.1:9333",
+      "--mock",
+      "--with-pilot",
+      "--out", "/tmp/x",
+      "--timeout", "1234",
+      "--dry-run",
+    ]);
+    expect(custom.attach).toBe("127.0.0.1:9333");
+    expect(custom.mock).toBe(true);
+    expect(custom.withPilot).toBe(true);
+    expect(custom.out).toBe("/tmp/x");
+    expect(custom.timeout).toBe(1234);
+    expect(custom.dryRun).toBe(true);
+  });
+
+  it("rejects unknown flags", () => {
+    expect(() => parseArgs(["--nope"])).toThrow("unknown flag");
+  });
+
+  it("builds the injection plan in boot order", () => {
+    const plan = buildInjectionPlan(false);
+    expect(plan.map((p: any) => p.name)).toEqual([
+      "prologue",
+      "geofs-efi userscript",
+      "module tests",
+    ]);
+    expect(plan[1].path).toBe("dist/index.user.js");
+    const withPilot = buildInjectionPlan(true);
+    expect(withPilot[withPilot.length - 1].path).toBe("scripts/geofs-test-pilot.js");
+  });
+});
+
+describe("GeoFS live dummy client — target selection", () => {
+  const targets = [
+    { type: "page", url: "https://beta.geo-fs.com/geofs.php?v=4", webSocketDebuggerUrl: "ws://a", id: "1" },
+    { type: "page", url: "https://www.geo-fs.com/geofs.php?v=3.9", webSocketDebuggerUrl: "ws://b", id: "2" },
+    { type: "service_worker", url: "https://beta.geo-fs.com/sw.js", webSocketDebuggerUrl: "ws://c", id: "3" },
+    { type: "page", url: "https://example.com/", webSocketDebuggerUrl: "ws://d", id: "4" },
+    { type: "page", url: "https://beta.geo-fs.com/geofs.php?v=4", id: "5" },
+  ];
+
+  it("picks the first live GeoFS tab and ignores workers and socket-less targets", () => {
+    expect(pickTarget(targets, "geo-fs.com")!.id).toBe("1");
+    expect(pickTarget(targets, "v=3.9")!.id).toBe("2");
+    expect(pickTarget(targets, "example.com")!.id).toBe("4");
+  });
+
+  it("returns null when no tab matches", () => {
+    expect(pickTarget(targets, "nowhere")).toBeNull();
+    expect(pickTarget([], "geo-fs.com")).toBeNull();
+    expect(pickTarget(undefined, "geo-fs.com")).toBeNull();
+  });
+});
+
+describe("GeoFS live dummy client — report summary", () => {
+  it("summarizes module-test and pilot reports alike", () => {
+    expect(
+      summarizeReport({
+        results: [{ status: "pass" }, { status: "fail" }, { status: "skip" }, { status: "warn" }],
+      })
+    ).toEqual({ pass: 1, warn: 1, fail: 1, skip: 1, total: 4 });
+    expect(
+      summarizeReport({ scenarios: [{ status: "pass" }, { status: "pass" }] })
+    ).toEqual({ pass: 2, warn: 0, fail: 0, skip: 0, total: 2 });
+    expect(summarizeReport(null)).toEqual({ pass: 0, warn: 0, fail: 0, skip: 0, total: 0 });
+  });
+});

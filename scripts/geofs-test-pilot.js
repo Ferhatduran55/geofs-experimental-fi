@@ -408,6 +408,7 @@
               return;
             }
             var targetHeading = start.headingDeg;
+            var targetGain = ctx.quick ? 250 : 500;
             var airborne = !start.groundContact;
             var deadline = ctx.now() + 30000;
             var pitchState = null;
@@ -434,7 +435,7 @@
               if (!t.groundContact && t.altitudeFt > start.altitudeFt + 300) {
                 airborne = true;
               }
-              if (airborne && t.altitudeFt >= start.altitudeFt + 450) break;
+              if (airborne && t.altitudeFt >= start.altitudeFt + targetGain - 50) break;
               await ctx.wait(100);
             }
             ctx.note("climb ended at +" + Math.round(best.altitudeFt - start.altitudeFt) + " ft");
@@ -790,6 +791,7 @@
       var ctx = {
         deps: deps,
         scenario: scenario,
+        quick: !!(options && options.quick),
         notes: notes,
         now: deps.now,
         note: function (msg) {

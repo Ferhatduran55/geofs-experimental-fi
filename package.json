@@ -50,7 +50,10 @@
     "fetch:geofs": "node scripts/fetch-geofs-version.js",
     "fetch:geofs:check": "node scripts/fetch-geofs-version.js --check-only",
     "live:surface": "node scripts/gen-api-surface.mjs",
-    "live:check": "node scripts/gen-api-surface.mjs --check"
+    "live:check": "node scripts/gen-api-surface.mjs --check",
+    "live:dummy": "node scripts/geofs-live-dummy.mjs",
+    "live:dummy:check": "node scripts/geofs-live-dummy.mjs --dry-run",
+    "mock:serve": "node scripts/geofs-live-dummy.mjs --serve-only"
   },
   "userscript": {
     "entry": "./dist/index.js",
