@@ -15,7 +15,9 @@
  *                             --remote-debugging-port=9222 (default)
  *   --url geo-fs.com          tab URL pattern to attach to (default "geo-fs.com")
  *   --open <full-url>         open the URL in a new tab of the attached browser
- *   --launch <chromium>       spawn a headless Chromium-family binary yourself
+ *   --launch <chromium>       spawn a Chromium-family binary yourself (headless
+ *                             unless --headed); opens GeoFS unless --open is set
+ *   --headed                  with --launch: show the browser window
  *   --mock                    serve scripts/mock/mock-geofs.html locally and run
  *                             against it (offline smoke target)
  *   --serve-only              only serve the mock page (manual use)
@@ -54,6 +56,7 @@ export function parseArgs(argv) {
     timeout: 300000,
     dryRun: false,
     screenshot: true,
+    headed: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -70,6 +73,7 @@ export function parseArgs(argv) {
       case "--timeout": opts.timeout = Number(next()) || opts.timeout; break;
       case "--dry-run": opts.dryRun = true; break;
       case "--no-screenshot": opts.screenshot = false; break;
+      case "--headed": opts.headed = true; break;
       default:
         if (a.startsWith("--")) throw new Error("unknown flag: " + a);
     }
@@ -221,16 +225,36 @@ function log(...args) {
 
 async function waitForTarget(hostPort, urlPattern, timeoutMs) {
   const deadline = Date.now() + timeoutMs;
+  let endpointSeen = false;
   for (;;) {
     try {
       const res = await fetch(`http://${hostPort}/json/list`);
       const targets = await res.json();
+      endpointSeen = true;
       const target = pickTarget(targets, urlPattern);
       if (target) return target;
     } catch {
       /* browser not up yet */
     }
-    if (Date.now() > deadline) throw new Error(`no browser tab matching "${urlPattern}" at ${hostPort}`);
+    if (Date.now() > deadline) {
+      if (!endpointSeen) {
+        throw new Error(
+          `no DevTools endpoint at http://${hostPort} — the browser is not running with the debugging port.\n` +
+            `Fix: close ALL browser windows (and background processes), then start it with e.g.\n` +
+            `  brave.exe  --remote-debugging-port=9222 --user-data-dir=%LOCALAPPDATA%\\brave-cdp-profile\n` +
+            `  chrome.exe --remote-debugging-port=9222 --user-data-dir=%LOCALAPPDATA%\\chrome-cdp-profile\n` +
+            `(a separate --user-data-dir is required: Chromium 136+ blocks the debugging port on the default profile)\n` +
+            `then open the GeoFS tab in that window and re-run. Alternatively let the dummy launch it:\n` +
+            `  npm run live:dummy -- --launch "C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe" --headed\n` +
+            `See AGENTS.md → Task playbooks → "Verify against the real simulator".`
+        );
+      }
+      throw new Error(
+        `browser is reachable at ${hostPort} but no tab matches "${urlPattern}".\n` +
+          `Fix: open the GeoFS page (https://www.geo-fs.com/geofs.php?v=3.9 or https://beta.geo-fs.com/geofs.php?v=4)\n` +
+          `in that browser window and wait until the aircraft loads, then re-run.`
+      );
+    }
     await new Promise((r) => setTimeout(r, 500));
   }
 }
@@ -272,25 +296,23 @@ async function main() {
   if (opts.launch) {
     const port = 9400 + Math.floor(Math.random() * 200);
     const profile = mkdtempSync(join(tmpdir(), "geofs-dummy-"));
-    child = spawn(
-      opts.launch,
-      [
-        "--headless=new",
-        `--remote-debugging-port=${port}`,
-        `--user-data-dir=${profile}`,
-        "--no-first-run",
-        "--no-default-browser-check",
-        "--disable-gpu",
-        opts.open || opts.url.includes("://") ? opts.open || opts.url : "about:blank",
-      ],
-      { stdio: "ignore" }
-    );
+    const launchUrl =
+      opts.open || (opts.mock ? mockHandle.url : "https://www.geo-fs.com/geofs.php?v=3.9");
+    const args = [
+      `--remote-debugging-port=${port}`,
+      `--user-data-dir=${profile}`,
+      "--no-first-run",
+      "--no-default-browser-check",
+    ];
+    if (!opts.headed) args.push("--headless=new", "--disable-gpu");
+    args.push(launchUrl);
+    child = spawn(opts.launch, args, { stdio: "ignore" });
     attachHost = `127.0.0.1:${port}`;
-    log("launched", opts.launch, "→", attachHost);
+    log("launched", opts.launch, opts.headed ? "(headed)" : "(headless)", "→", attachHost);
   }
 
   try {
-    const target = await waitForTarget(attachHost, opts.url, 60000);
+    const target = await waitForTarget(attachHost, opts.url, Math.min(opts.timeout, 60000));
     log("connected to tab:", target.url);
     const cdp = createCdpClient(target.webSocketDebuggerUrl);
     const { sessionId } = await cdp.send("Target.attachToTarget", {
