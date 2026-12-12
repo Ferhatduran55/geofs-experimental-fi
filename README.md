@@ -63,6 +63,24 @@ GeoFSTestPilot.run({ quick: true })     // shortened timeouts
 GeoFSTestPilot.downloadReport()         // save the JSON report
 ```
 
+Tests are written as small `feature({...})` blocks against a tiny toolbox `t` — adding coverage for a new module is a few lines, engine and report untouched:
+
+```js
+GeoFSTestPilot.feature({
+  id: "my-module",
+  title: "My module works on the live sim",
+  group: "my-module",
+  steps: {
+    "does its job": async (t) => {
+      await t.ensureEnabled("my-module");
+      t.expect(t.state("my-module").ready, "my module is not ready");
+      t.note("my module is healthy");
+    },
+  },
+});
+GeoFSTestPilot.run({ only: ["my-module"] })
+```
+
 Set `window.__GEOFS_TEST_PILOT_NO_AUTORUN__ = true` before loading to disable the automatic run. The scenario registry and executor core are unit-tested offline (`src/test/TestPilot.test.ts`); the real live behavior must be verified in the browser against the live simulator.
 
 ## Dynamic module tests & the live dummy client

@@ -64,6 +64,27 @@ If `npm run check` is green, the repository is healthy and you can start working
 
 ## Quick reference: npm scripts
 
+### Writing a live feature test
+
+One small `feature({...})` block in the catalog of `scripts/geofs-test-pilot.js` — the engine, reporting and screenshots need no changes. This is the whole test for a module feature:
+
+```js
+feature({
+  id: "my-module",
+  title: "My module works on the live sim",
+  group: "my-module",
+  steps: {
+    "does its job": async (t) => {
+      await t.ensureEnabled("my-module");
+      t.expect(t.state("my-module").ready, "my module is not ready");
+      t.note("my module is healthy");
+    },
+  },
+});
+```
+
+The toolbox `t` covers the common needs: `t.module(id)` / `t.state(id)` / `t.ensureEnabled(id)` (modules), `t.$(sel)` / `t.dom` (DOM), `t.emit(event, payload)` / `t.tick()` (event bus), `t.expect` / `t.equal` (assertions), `t.note` / `t.warn` / `t.skip` (reporting), `t.wait(ms)` (pacing). Offline, exercise new blocks against the stub extension in `src/test/TestPilot.test.ts` (`pilot.feature({...})` + `runScenarios`).
+
 ```sh
 npm run check          # full gate (use before finishing anything)
 npm run check:quick    # types + tests while iterating

@@ -36,6 +36,8 @@ interface PilotApi {
     runOne: (scenario: any, report: any, options?: any) => Promise<any>;
     makeContext: (scenario: any, report: any, options?: any) => any;
   };
+  feature: (def: any) => any;
+  makeT: (ctx: any) => any;
 }
 
 function loadPilot(): PilotApi {
@@ -480,5 +482,34 @@ describe("EFI feature scenarios — executor against a stub extension", () => {
     expect(deps.__instance.definition.mass).toBe(1500);
     expect(report.scenarios[0].notes.join(" ")).toContain("restored 2/1");
     expect(report.scenarios[0].notes.join(" ")).toContain("round-trip ok");
+  });
+
+  it("registers a new module test with one small feature() block", async () => {
+    // this is exactly the authoring workflow for a new module's live test
+    const scenario = pilot.feature({
+      id: "tmp-authoring",
+      title: "Authoring API check",
+      group: "authoring",
+      steps: {
+        "t toolbox works": async (t: any) => {
+          await t.ensureEnabled("markers");
+          t.expect(t.state("markers").markersEnabled === true, "markers not enabled");
+          t.equal(t.module("markers").id, "markers", "module() returned the wrong module");
+          t.expect(typeof t.$("#geofs-efi-button") === "object", "t.$ did not query the DOM");
+          t.tick();
+          t.note("authoring helpers ok");
+        },
+      },
+    });
+    try {
+      expect(scenario.steps.map((s: any) => s.name)).toEqual(["t toolbox works"]);
+      const executor = pilot.createExecutor(deps);
+      const report = await executor.runScenarios({ only: ["tmp-authoring"] });
+      expect(report.scenarios[0].status).toBe("pass");
+      expect(report.scenarios[0].notes.join(" ")).toContain("authoring helpers ok");
+    } finally {
+      const idx = pilot.SCENARIOS.indexOf(scenario);
+      if (idx >= 0) pilot.SCENARIOS.splice(idx, 1);
+    }
   });
 });
