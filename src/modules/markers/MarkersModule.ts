@@ -23,9 +23,9 @@ export class MarkersModule implements IModule {
 
   async enable(): Promise<void> {
     if (this._isEnabled) return;
-    this._isEnabled = true;
 
     await MarkerEngine.enable();
+    this._isEnabled = true;
     log.info("MarkersModule enabled");
   }
 
@@ -33,7 +33,11 @@ export class MarkersModule implements IModule {
     if (!this._isEnabled) return;
     this._isEnabled = false;
 
-    MarkerEngine.disable();
+    try {
+      MarkerEngine.disable();
+    } catch (error) {
+      log.error("MarkerEngine cleanup failed during disable:", error);
+    }
     log.info("MarkersModule disabled");
   }
 
