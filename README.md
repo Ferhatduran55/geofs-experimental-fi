@@ -50,6 +50,21 @@ To verify an EFI deployment on top of that, `npm run build`, install `dist/index
 
 The harness can also grab a **test frame** (`GeoFSLiveCheck.captureFrame()`, or the panel's **Capture Frame** / **Save PNG** buttons) for extension verification: when the GeoFS-EFI userscript is injected it uses the extension's own `flightAssistant.captureTestFrame()`, so the PNG shows the live game render together with the extension UI and a metadata banner (versions, aircraft, timestamp). The same capture is available from the extension itself via the **Developer & Diagnostics** panel's "Capture Test Frame" button or `flightAssistant.captureTestFrame()` in the console.
 
+## Automated scenario test kit (Test Pilot)
+
+`scripts/geofs-test-pilot.js` runs **flight scenarios automatically on the live simulator** with a simple AI pilot (a "dummy aircraft" controller that steers by heading/altitude targets). Paste it into the console on a `geo-fs.com` page (or install as a userscript) — it auto-runs once GeoFS is ready and shows an on-page panel.
+
+Scenarios cover the functional surface end to end: weather/environment, camera modes & FOV, instruments & map, engine start & throttle sweep, AI takeoff/climb, autopilot modes & targets, radio/NAV/COM tuning, flight-plan build/export, ATC message composition, and a breadth sweep over utils/api/runways/multiplayer. Every API call is try/caught and recorded into a **coverage report** (`window.__GEOFS_TEST_PILOT_REPORT__`, group totals for exercised / threw / missing functions), and each scenario can capture a test frame (uses the EFI capture when the userscript is injected).
+
+```js
+GeoFSTestPilot.run()                  // run all scenarios
+GeoFSTestPilot.run({ only: ["autopilot-modes"] })
+GeoFSTestPilot.run({ quick: true })   // shortened timeouts
+GeoFSTestPilot.downloadReport()       // save the JSON report
+```
+
+Set `window.__GEOFS_TEST_PILOT_NO_AUTORUN__ = true` before loading to disable the automatic run. The scenario registry and executor core are unit-tested offline (`src/test/TestPilot.test.ts`); the real flight behavior must be verified in the browser against the live simulator.
+
 The API surface embedded in the harness is generated from `src/types/geofs.d.ts`:
 
 ```sh
