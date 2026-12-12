@@ -74,10 +74,24 @@ Two layers test the **geofs-efi modules and improvements themselves** against a 
 - `scripts/geofs-live-dummy.mjs` — a **real dummy client** that connects to GeoFS externally over the Chrome DevTools Protocol: it attaches to a running browser tab (or launches headless Chromium), injects the built `dist/index.user.js` plus the test kits, waits for the extension to boot against the live simulator, runs the dynamic module tests (and optionally the Test Pilot scenarios), captures screenshots and downloads the JSON report. Exit code 1 when any module test fails.
 
 ```sh
-# attach to your own Chrome/Edge started with --remote-debugging-port=9222
+# attach to your own browser started with --remote-debugging-port=9222
 npm run live:dummy -- --url geo-fs.com
 
-# or launch a headless Chromium binary against the real simulator
+# or let the dummy launch a Chromium-family browser (Brave, Chrome, Edge, …)
+npm run live:dummy -- --launch "C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe" --headed
+```
+
+Attaching to an already-installed browser (e.g. Brave on Windows): close **all** browser windows and background processes first, then start it with the debugging port and a dedicated profile (Chromium 136+ blocks the port on the default profile):
+
+```powershell
+& "C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe" `
+  --remote-debugging-port=9222 `
+  --user-data-dir="$env:LOCALAPPDATA\brave-cdp-profile"
+# then open the GeoFS tab in that window and run `npm run live:dummy`
+```
+
+```sh
+# headless launch with a specific build + URL
 npm run live:dummy -- --launch /usr/bin/chromium --open "https://beta.geo-fs.com/geofs.php?v=4"
 
 # offline smoke target (mock GeoFS page) for the harness mechanics itself

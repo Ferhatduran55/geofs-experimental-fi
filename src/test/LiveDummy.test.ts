@@ -28,6 +28,8 @@ describe("GeoFS live dummy client — CLI plan", () => {
     expect(custom.out).toBe("/tmp/x");
     expect(custom.timeout).toBe(1234);
     expect(custom.dryRun).toBe(true);
+    expect(custom.headed).toBe(false);
+    expect(parseArgs(["--headed"]).headed).toBe(true);
   });
 
   it("rejects unknown flags", () => {
