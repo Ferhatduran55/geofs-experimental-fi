@@ -515,6 +515,12 @@ declare namespace geofs {
     let canvas: any;
     let resizeHandlers: Record<string, Function>;
     let resizeHandlersIndex: number;
+    let resizeTimeout: any;
+    let viewportWidth: number;
+    let viewportHeight: number;
+    let viewportDimensions: { x: number; y: number };
+    let currentVisibility: number;
+    let overlayClassToOpacityMap: Record<string, number>;
 
     interface PreferencesKeyboard {
         sensitivity: number;
@@ -700,6 +706,11 @@ declare namespace geofs {
     let groundClosureSpeed: number;
     let oldRelativeAltitude: number;
     let airportServer: string;
+    let srtmServer: string;
+    let ionkey: string;
+    let buildingServer: string;
+    let buildingServerExtension: string;
+    let buildingTileset: string | null;
     let domain: string;
     let preferredCompositor: string;
     let skipResetConfirmation: boolean;
@@ -757,6 +768,7 @@ declare namespace geofs {
     function flyToCamera(): void;
     function resetFlight(): void;
     function getViewportDimentions(): void;
+    function removeResizeHandler(e: number): void;
     function handleResize(): void;
     function addResizeHandler(e: Function, t: any): void;
     function initPreferences(): void;
@@ -896,6 +908,7 @@ declare namespace geofs {
         let halfADayInSeconds: number;
         let overlayBaseZIndex: number;
         let ALTITUDE_RELATIVE: string;
+        let RELATIVE_TO_TERRAIN: string;
         let CLAMP_TO_GROUND: string;
         let nativeMouseHandling: boolean;
         let maximumUpsamplingResolution: number;
@@ -912,6 +925,15 @@ declare namespace geofs {
         let models: any;
         let waterMask: any;
         let precisionTime: number;
+        let experimentalPBR: boolean;
+        let fovSSEFactor: number;
+        let fovSSEExponent: number;
+        let mapMaxZoom: number;
+        let mapTooltipOptions: any;
+        let toolTipPositioning: any[];
+        let instanceCollections: Record<string, any>;
+        let modelInstances: Record<string, any>;
+        let legacyFog: { heights: number[]; densities: number[] };
         let gts: any;
         let cachedImageryProviders: Record<string, any>;
         let buildingModels: any;
@@ -937,6 +959,19 @@ declare namespace geofs {
         function setGT(e: boolean): Promise<void>;
         function updateGT(e: number[]): void;
         function updateLegacyFog(): void;
+        function getFOVSSEFactor(e: number): number;
+        function applyFOVToTilesets(e: number): void;
+        function reverserGeocode(e: string, t: (lat: number, lon: number) => void): void;
+        function testIfMobileDevice(): boolean;
+        function hasTouch(): boolean;
+        function hasOrientation(): boolean;
+        function getPlatform(): string | null;
+        function doRetro(): void;
+        function getModelTextureReference(e: any, t: any): any;
+        function setShaderTexture(e: any, t: string, a: string, o?: any): void;
+        function destroyShader(e: any): void;
+        function wireSSRUniforms(e: any): void;
+        function initializeUniforms(e: any, t?: string, a?: string): any;
         function setShadowDarkness(e: number): void;
         function currentSunOcclusion(): number;
         function setDataProvider(e: string): void;
@@ -1263,6 +1298,14 @@ declare namespace geofs {
             function destroy(): void;
         }
 
+        namespace color {
+            function pixelToHex(e: number[]): string;
+            function bytesToHex(e: number, t: number, a: number, o?: number): string;
+            function compareRGBBytes(e: number[], t: number[]): boolean;
+            function mix(e: any, t: any, a: number): any;
+            function mixArray(e: any[], a: number): any;
+        }
+
         namespace map {
             let defaultMarker: any;
             let markerByMinZoom: any[];
@@ -1366,17 +1409,26 @@ declare namespace geofs {
     namespace buildings {
         let GLSLReflection: boolean;
         let qualityLevels: any;
+        let screenSpaceErrorLevels: any;
+        let maxLevels: any;
+        let tileset: any;
+        let loadId: number;
         let buildingsShader: any;
         let simple3DTileProvider: any;
         function init(): void;
         function update(e: number[]): void;
         function makeTextureURL(): string;
         function updateTextures(): void;
+        function getScreenSpaceError(): number;
+        function updateScreenSpaceError(): void;
+        function updateQuality(): void;
+        function addBuilding3DTiles(): Promise<void>;
         function destroy(): void;
     }
 
     namespace runways {
         let nearRunways: Record<string, any>;
+        let runwaysCheckTimeout: any;
         let tempRunways: Record<string, any>;
         let lastRunwayTestLocation: number[];
         let runwayNumberLimit: number;
@@ -1929,6 +1981,12 @@ declare namespace geofs {
 
     namespace fx {
         let globeLoaded: boolean;
+        let precisionTime: number;
+        let maxTimeSinceLastParticleEmission: number;
+        let maxParticlePerFrame: number;
+        let texture2url: Record<string, string>;
+        let particleEmitters: Record<string, ParticleEmitter>;
+        let particles: Record<string, Particle>;
         function setParticlesColor(color: any): void;
 
         namespace atmosphere {
@@ -2057,6 +2115,12 @@ declare namespace geofs {
             constructor(options: any);
             turnOn(): void;
             turnOff(): void;
+            destroy(): void;
+        }
+
+        class Particle {
+            constructor(e: any, t?: any);
+            currentLocation: number[];
             destroy(): void;
         }
 
@@ -2544,6 +2608,8 @@ declare namespace weather {
     let windLayers: Wind[];
     let isSnowable: boolean;
     let windActive: boolean;
+    let interval: any;
+    let manualWeatherUIContainer: any;
 
     function init(e?: any): void;
     function reset(e?: any): void;
@@ -2743,15 +2809,53 @@ declare namespace multiplayer {
 
 declare namespace ui {
     let playerMarkers: Record<string, geofs.api.map.marker>;
+    let mouseUpHandlers: Function[];
+    let isFullscreen: boolean;
+    let $viewport: any;
     function init(): void;
+    function expandLeft(e?: string): void;
+    function collapseLeft(e?: any): void;
+    function notify(e: string, t?: number): void;
+    function toggleFullscreen(): void;
+    function applyPreferences(): void;
+    function showManipulatorCursor(): void;
+    function hideManipulatorCursor(): void;
+    function openMap(e?: any): void;
+    function closeMap(): void;
+    function clearPlayerList(): void;
+    function initPlayerList(): void;
+    function runMouseUpHandlers(e?: any): void;
+
+    class Text {
+        constructor(e: string, t?: any);
+        show(): void;
+        hide(): void;
+        setText(e: string): void;
+        destroy(): void;
+    }
+
+    namespace userDialog {
+        function init(): void;
+        function open(e: any): void;
+        function close(): void;
+    }
+
+    namespace vr {
+        function init(): void;
+        function toggle(): void;
+    }
     function showCrashNotification(): void;
     function hideCrashNotification(): void;
     function toggleButton(selector: string, state: boolean): void;
     function addMouseUpHandler(handler: Function): void;
 
     namespace panel {
-        function toggle(selector: string): void;
-        function show(selector: string): void;
+        function init(): void;
+        function toggle(selector: any, a?: boolean): void;
+        function toggleItem(e: any, t?: any): void;
+        function expendItem(e: any, t?: any): void;
+        function show(selector: any): void;
+        function hide(selector?: any, a?: boolean): boolean;
     }
 
     namespace hud {
@@ -2760,9 +2864,16 @@ declare namespace ui {
 
     namespace notification {
         function show(msg: string): void;
+        function showOnce(msg: string, key?: string): void;
     }
 
     namespace chat {
+        let maxNumberMessages: number;
+        let $container: any;
+        function init(): void;
+        function showInput(): void;
+        function hideInput(e?: boolean): void;
+        function visibility(): void;
         function publish(msg: any): void;
         function removeUserMessages(userId: string): void;
     }
