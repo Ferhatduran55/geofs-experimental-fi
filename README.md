@@ -19,7 +19,7 @@ An experimental userscript that adds an enhanced flight interface and optional s
 
 Versioned builds are attached to the [GitHub Releases](https://github.com/Ferhatduran55/geofs-experimental-fi/releases) page as an alternative download. The userscript's configured update channel remains Greasy Fork.
 
-The userscript metadata currently matches GeoFS 3.9 and GeoFS Beta v4. A match in the metadata is not proof of live compatibility: **Beta v4 has not yet completed manual in-browser verification**. Do not treat that target as release-ready until live checks pass.
+The userscript metadata currently matches GeoFS 3.9 and GeoFS Beta v4. A match in the metadata is not proof of live compatibility: **Beta v4 has not yet completed manual in-browser verification**. Do not treat that target as release-ready until live checks pass. Use the live verification harness described below to run those checks against the real simulator.
 
 ## Development
 
@@ -34,6 +34,26 @@ npm run verify:release
 ```
 
 `npm run build` creates a bundled userscript at `dist/index.user.js`. `npm run dev` creates an unminified diagnostic build in the same directory; it is a build command, not a local web server. `dist/` is generated and ignored by Git.
+
+## Live GeoFS verification
+
+`scripts/geofs-live-check.js` is a standalone verification harness that runs **inside the real GeoFS page**. It connects to the live simulator, downloads real datasets (navaids, runways, fixes, aircraft list), detects dummy or broken aircraft definition records, exercises the live API functions (utils, nav, radio, weather, ATC, autopilot, fx, instruments, multiplayer) and audits every declared API name in `src/types/geofs.d.ts` against the actual runtime objects.
+
+Run it on the real simulator:
+
+1. Open [GeoFS](https://www.geo-fs.com/geofs.php?v=3.9) or [Beta v4](https://beta.geo-fs.com/geofs.php?v=4) and wait until the aircraft is loaded.
+2. Paste the contents of `scripts/geofs-live-check.js` into the browser console (or install it as a userscript; it auto-runs on `geo-fs.com` hosts).
+3. Read the on-page panel. The machine-readable report is available as `window.__GEOFS_LIVE_REPORT__` and via the **Download JSON** button.
+4. Re-run with `GeoFSLiveCheck.run()`, or `GeoFSLiveCheck.run({ sample: 0 })` to audit every listed aircraft record.
+
+To verify an EFI deployment on top of that, `npm run build`, install `dist/index.user.js`, reload GeoFS and run the harness again: the deployment section reports the injected userscript runtime and checks that its meta version matches the built version.
+
+The API surface embedded in the harness is generated from `src/types/geofs.d.ts`:
+
+```sh
+npm run live:surface   # regenerate after changing the declarations
+npm run live:check     # CI guard: fail if the embedded surface is stale
+```
 
 ## Contributing
 

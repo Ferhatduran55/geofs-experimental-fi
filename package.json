@@ -48,7 +48,9 @@
     "release:major": "npm version major --no-git-tag-version && npm run build && npm run verify:release -- --sync-release",
     "verify:release": "node scripts/verify-release.js",
     "fetch:geofs": "node scripts/fetch-geofs-version.js",
-    "fetch:geofs:check": "node scripts/fetch-geofs-version.js --check-only"
+    "fetch:geofs:check": "node scripts/fetch-geofs-version.js --check-only",
+    "live:surface": "node scripts/gen-api-surface.mjs",
+    "live:check": "node scripts/gen-api-surface.mjs --check"
   },
   "userscript": {
     "entry": "./dist/index.js",
