@@ -159,12 +159,18 @@ function embedInHarness(harness, json) {
   return `${before}\n  const API_SURFACE = ${JSON.stringify(json)};\n  ${after}`;
 }
 
+function normEol(s) {
+  return s.replace(/\r\n/g, "\n");
+}
+
 function main() {
   const check = process.argv.includes("--check");
-  const source = readFileSync(DECL_PATH, "utf8");
+  // normalize CRLF so Windows checkouts (git core.autocrlf) do not false-alarm
+  const source = normEol(readFileSync(DECL_PATH, "utf8"));
   const json = buildSurfaceJson(source);
   const serialized = `${JSON.stringify(json, null, 2)}\n`;
-  const harness = readFileSync(HARNESS_PATH, "utf8");
+  const harnessRaw = readFileSync(HARNESS_PATH, "utf8");
+  const harness = normEol(harnessRaw);
   const embedded = embedInHarness(harness, json);
 
   if (check) {
@@ -180,7 +186,9 @@ function main() {
   }
 
   writeFileSync(SURFACE_PATH, serialized);
-  writeFileSync(HARNESS_PATH, embedded);
+  // preserve the file's existing line endings on write
+  const eol = harnessRaw.includes("\r\n") ? "\r\n" : "\n";
+  writeFileSync(HARNESS_PATH, eol === "\r\n" ? embedded.replace(/\n/g, "\r\n") : embedded);
   const scopeCount = Object.keys(json.scopes).length;
   const nameCount = Object.values(json.scopes).reduce((n, v) => n + v.length, 0);
   console.log(

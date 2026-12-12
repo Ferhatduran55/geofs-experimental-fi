@@ -189,12 +189,19 @@ const allTargets = [
   { file: "README.md", render: (src) => desiredDoc("README.md", src) },
 ];
 
+const normEol = (s) => s.replace(/\r\n/g, "\n");
+
 for (const target of allTargets) {
-  const src = read(target.file);
+  const srcRaw = read(target.file);
+  const src = normEol(srcRaw);
   const next = target.render(src);
   if (next !== src) {
     drift.push(target.file);
-    if (write) writeFileSync(join(ROOT, target.file), next);
+    if (write) {
+      // preserve the file's existing line endings (Windows checkouts)
+      const eol = srcRaw.includes("\r\n") ? "\r\n" : "\n";
+      writeFileSync(join(ROOT, target.file), eol === "\r\n" ? next.replace(/\n/g, "\r\n") : next);
+    }
   }
 }
 

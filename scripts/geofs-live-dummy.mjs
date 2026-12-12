@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * GeoFS Live Dummy — a REAL test client that connects to a live GeoFS session
  * and dynamically runs the geofs-efi module test kit (and optionally the AI
