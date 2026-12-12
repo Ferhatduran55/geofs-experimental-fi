@@ -68,6 +68,8 @@
             engines: [{ rpm: 0, on: false }, { rpm: 0, on: false }],
             groundContact: true,
             llaLocation: [41.25, 29.0, 304.8],
+            rigidBody: {},
+            object3d: {},
             trueAirSpeed: 0,
             relativeAltitude: 0,
             verticalSpeed: 0,
@@ -81,6 +83,13 @@
               this.engines.forEach(function (e) { e.on = false; e.rpm = 0; });
             },
             update: function () {},
+            place: function (coord, orientation) {
+              this.llaLocation = [Number(coord[0]), Number(coord[1]), Number(coord[2])];
+              if (orientation && orientation.length) {
+                this.htr = [Number(orientation[0]) || 0, Number(orientation[1]) || 0, Number(orientation[2]) || 0];
+              }
+              return Promise.resolve(true);
+            },
           },
         },
         api: {
@@ -100,6 +109,53 @@
           },
           takeCanvasScreenShot: function (anchor) {
             anchor.href = canvas.toDataURL("image/png");
+          },
+        },
+        camera: {
+          setTarget: function () {},
+          setCurrentView: function () {},
+          reset: function () {},
+          update: function () {},
+        },
+        flyTo: function (coord) {
+          var inst = window.geofs.aircraft.instance;
+          inst.llaLocation = [Number(coord[0]), Number(coord[1]), Number(coord[2])];
+          if (coord.length > 3) inst.htr = [Number(coord[3]) || 0, 0, 0];
+          return Promise.resolve(true);
+        },
+        setAircraft: function (id) {
+          window.geofs.aircraft.instance.id = Number(id);
+          return Promise.resolve(Number(id));
+        },
+        gui: {
+          Indicator: class {
+            constructor(def, name) {
+              this.definition = def;
+              this.name = name;
+              this.visibility = true;
+              var container = document.querySelector((def && def.container) || ".geofs-instruments-container");
+              if (!container) {
+                container = document.createElement("div");
+                container.className = "geofs-instruments-container";
+                document.body.appendChild(container);
+              }
+              var root = document.createElement("div");
+              root.className = (def && def.overlay && def.overlay.class) || "geofs-instrument-background";
+              root.setAttribute("data-instrument", String(name));
+              var overlays = (def && def.overlay && def.overlay.overlays) || [];
+              overlays.forEach(function (o) {
+                var el = document.createElement("div");
+                el.className = o.class || "";
+                root.appendChild(el);
+              });
+              container.appendChild(root);
+              this.domElement = root;
+              this.container = root;
+            }
+            init() {}
+            destroy() {
+              if (this.domElement && this.domElement.remove) this.domElement.remove();
+            }
           },
         },
         utils: {
@@ -127,6 +183,7 @@
           setOffsets: function () {},
         },
         nav: {
+          units: { nav1: {}, nav2: {} },
           getNavaid: function () { return null; },
           setHDG: function () {},
           setOBS: function () {},
@@ -135,15 +192,22 @@
           computeBearingToNavaid: function () { return 0; },
         },
         radio: {
+          units: { com1: {}, com2: {}, nav1: {}, nav2: {} },
           tuneCOMFrequency: function () {},
-          tuneNAVFrequency: function () {},
+          tuneNAVFrequency: function (e, t, unit) {
+            if (!unit) throw new Error("Cannot set properties of undefined (setting 'rawFrequency')");
+          },
           isCOMOn: function () { return true; },
           toggleCOM: function () {},
           displayCOMFrequency: function () {},
           displayNAVFrequency: function () {},
           displayOBS: function () {},
-          startIdent: function () {},
-          stopIdent: function () {},
+          startIdent: function (unit) {
+            if (!unit) throw new Error("Cannot read properties of undefined (reading 'identEnabled')");
+          },
+          stopIdent: function (unit) {
+            if (!unit) throw new Error("Cannot read properties of undefined (reading 'identEnabled')");
+          },
         },
         autopilot: {
           turnOn: function () { this.on = true; },
@@ -157,6 +221,13 @@
           resetPIDs: function () {},
         },
         ATC: {
+          _inventory: { reportAltitude: "report {alt}", taxiInstructions: "taxi {dir}" },
+          getSpeechInventory: function () { return this._inventory; },
+          compose: function (key) {
+            if (!(key in this._inventory)) throw new Error("Cannot read properties of undefined (reading 'length')");
+            return [key];
+          },
+          buildMessage: function (p) { return p; },
           fAlt: function (v) { return String(v); },
           fHeading: function (v) { return String(v); },
           fSpeed: function (v) { return String(v); },
@@ -164,8 +235,6 @@
           fFrequency: function (v) { return String(v); },
           fWind: function () { return "calm"; },
           fCallsign: function () { return "MOCK1"; },
-          compose: function () { return ["mock"]; },
-          buildMessage: function (p) { return p; },
           surfaceWind: function () { return { speed: 2 }; },
         },
         flightPlan: {
@@ -179,10 +248,19 @@
           showWeather: function () {},
           hideWeather: function () {},
         },
-        fx: { atmosphere: { setCloudsBrightness: function () {} } },
+        fx: {
+          atmosphere: {},
+          cloudManager: { setCloudsBrightness: function () {} },
+        },
         runways: {
-          getNearestRunway: function () { return null; },
-          getNearRunways: function () { return []; },
+          getNearestRunway: function (lla) {
+            if (!lla || !lla[0]) throw new Error("Cannot read properties of undefined (reading '0')");
+            return { name: "MOCK-34R" };
+          },
+          getNearRunways: function (lla) {
+            if (!lla || !lla[0]) throw new Error("Cannot read properties of undefined (reading '0')");
+            return [];
+          },
         },
       };
 
@@ -195,7 +273,12 @@
         refresh: function () {},
       };
       window.instruments = {
+        definitions: {},
+        list: {},
         setOpacity: function () {},
+        init: function () {},
+        hide: function () {},
+        show: function () {},
         update: function () {},
         toggle: function () {},
       };

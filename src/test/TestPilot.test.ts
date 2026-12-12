@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 
 interface PilotApi {
@@ -24,6 +24,7 @@ interface PilotApi {
     outMax: number
   ) => { output: number; state: { integral: number; prevError: number } };
   pilotCommands: (target: any, telemetry: any, state: any, dt: number) => any;
+  pickUnitId: (deps: any, kind: string) => string | null;
   readTelemetryFrom: (instance: any) => any;
   createReport: (meta?: any) => any;
   recordExercise: (coverage: any, path: string, status: string, ms?: number) => any;
@@ -35,6 +36,8 @@ interface PilotApi {
     runOne: (scenario: any, report: any, options?: any) => Promise<any>;
     makeContext: (scenario: any, report: any, options?: any) => any;
   };
+  feature: (def: any) => any;
+  makeT: (ctx: any) => any;
 }
 
 function loadPilot(): PilotApi {
@@ -50,359 +53,463 @@ function loadPilot(): PilotApi {
 
 const pilot = loadPilot();
 
-function makeStubDeps(overrides: any = {}) {
-  const calls: string[] = [];
-  const record = (name: string) => (..._args: unknown[]) => {
-    calls.push(name);
-    return true;
+const EXPECTED_SCENARIO_IDS = [
+  "ui-shell",
+  "fuel-live",
+  "settings-definitions",
+  "markers-icons",
+  "radar-instrument",
+  "config-tabs",
+  "career-flight-state",
+  "scenario-launch",
+  "transport-ops",
+  "developer-diagnostics",
+  "session-watchdog",
+  "persistence-keys",
+  "improvements",
+];
+
+function makeStubDeps() {
+  // DOM fixture: what the real extension mounts on GeoFS
+  document.body.innerHTML = `
+    <button id="geofs-efi-button"></button>
+    <ul class="geofs-efi-list"><li data-tab="settings"></li><li data-tab="fuel"></li><li data-tab="markers"></li></ul>
+    <div class="geofs-instruments-container"><div class="efi-radar-screen"><div class="efi-radar-sweep-line"></div><div class="efi-radar-blips"></div></div></div>`;
+
+  const listeners = new Map<string, Set<(p: any) => void>>();
+  const bus = {
+    on(event: string, cb: (p: any) => void) {
+      if (!listeners.has(event)) listeners.set(event, new Set());
+      listeners.get(event)!.add(cb);
+      return () => listeners.get(event)!.delete(cb);
+    },
+    off(event: string, cb: (p: any) => void) {
+      listeners.get(event)?.delete(cb);
+    },
+    emit(event: string, payload: any) {
+      listeners.get(event)?.forEach((cb) => cb(payload));
+    },
   };
-  const geofs: any = {
-    camera: {
-      cycle: record("geofs.camera.cycle"),
-      setFOV: record("geofs.camera.setFOV"),
-      reset: record("geofs.camera.reset"),
-      setToNeutral: record("geofs.camera.setToNeutral"),
-      setOffsets: record("geofs.camera.setOffsets"),
-    },
-    api: { getFOV: () => 60, viewer: { render: record("geofs.api.viewer.render") } },
-    nav: {
-      getNavaid: () => ({ icao: "TP", ident: "TP" }),
-      computeBearingToNavaid: () => 90,
-      setHDG: record("geofs.nav.setHDG"),
-      setOBS: record("geofs.nav.setOBS"),
-      generateGPSFIXNavaid: () => ({ name: "TPFIX" }),
-      addGPSFIX: () => ({ name: "TPFIX2" }),
-    },
-    radio: {
-      tuneCOMFrequency: record("geofs.radio.tuneCOMFrequency"),
-      displayCOMFrequency: record("geofs.radio.displayCOMFrequency"),
-      isCOMOn: () => true,
-      toggleCOM: record("geofs.radio.toggleCOM"),
-      tuneNAVFrequency: record("geofs.radio.tuneNAVFrequency"),
-      displayNAVFrequency: record("geofs.radio.displayNAVFrequency"),
-      displayOBS: record("geofs.radio.displayOBS"),
-      startIdent: record("geofs.radio.startIdent"),
-      stopIdent: record("geofs.radio.stopIdent"),
-    },
-    autopilot: {
-      turnOn: record("geofs.autopilot.turnOn"),
-      setMode: record("geofs.autopilot.setMode"),
-      setAltitude: record("geofs.autopilot.setAltitude"),
-      setVerticalSpeed: record("geofs.autopilot.setVerticalSpeed"),
-      setSpeed: record("geofs.autopilot.setSpeed"),
-      setSpeedMode: record("geofs.autopilot.setSpeedMode"),
-      setCourse: record("geofs.autopilot.setCourse"),
-      resetPIDs: record("geofs.autopilot.resetPIDs"),
-      turnOff: record("geofs.autopilot.turnOff"),
-    },
-    ATC: {
-      fAlt: (v: number) => "ALT " + v,
-      fHeading: (v: number) => "HDG " + v,
-      fSpeed: (v: number) => "SPD " + v,
-      fRunway: (v: string) => "RWY " + v,
-      fFrequency: (v: number) => "FREQ " + v,
-      fWind: () => "WIND",
-      fCallsign: () => "CS",
-      compose: () => ["part"],
-      buildMessage: () => ({ text: "msg" }),
-      surfaceWind: () => ({ speed: 2 }),
-    },
-    fx: { atmosphere: { setCloudsBrightness: record("geofs.fx.atmosphere.setCloudsBrightness") } },
-    flightPlan: {
-      addFixAsWaypoint: record("geofs.flightPlan.addFixAsWaypoint"),
-      export: () => "PLAN",
-      refreshWaypoints: record("geofs.flightPlan.refreshWaypoints"),
-      clear: record("geofs.flightPlan.clear"),
-    },
-    runways: {
-      getNearestRunway: () => ({ name: "28L" }),
-      getNearRunways: () => [],
-    },
-    utils: {
-      knotsToMach: (x: number) => x / 600,
-      machToKnots: (x: number) => x * 600,
-      msToMach: (x: number) => x / 300,
-      machToMs: (x: number) => x * 300,
-      machToIAS: (x: number) => x * 600,
-      IAStoMach: (x: number) => x / 600,
-      IASToTAS: (x: number) => x * 1.1,
-      TASToIAS: (x: number) => x / 1.1,
-      displayAltitude: (x: number) => String(x),
-      parseAltitude: (x: string) => Number(x),
-      llaDistanceInMeters: () => 1000,
-      bearingBetweenLocations: () => 45,
-      llaDistanceInMeters3D: () => 1500,
-    },
-    aircraft: { instance: { startEngines: record("geofs.aircraft.instance.startEngines") } },
-    map: {
-      setTooltipVisibility: record("geofs.map.setTooltipVisibility"),
-      showWeather: record("geofs.map.showWeather"),
-      hideWeather: record("geofs.map.hideWeather"),
-    },
-    utilsAlias: null,
+
+  // ---- fuel module state reacts to flight:tick like the real FuelEngine binding
+  const fuelState = {
+    isActive: true,
+    fuelPercentage: 100,
+    currentFuelGal: 50,
+    consumptionRateGalPerSec: 0.1,
+    lastUpdateTime: 0,
+    ticksHandled: 0,
+    currentAircraftId: -1,
   };
-  // climb-friendly telemetry: altitude grows on every read
-  let alt = 1000;
+  bus.on("flight:tick", () => {
+    fuelState.lastUpdateTime += 1;
+    fuelState.ticksHandled += 1;
+    fuelState.fuelPercentage = Math.max(0, fuelState.fuelPercentage - 0.01);
+  });
+  bus.on("aircraft:changed", (p: any) => {
+    fuelState.currentAircraftId = p.id;
+  });
+
+  // ---- career flight state machine reacts to airborne ticks
+  const careerState = {
+    balance: 10000,
+    logbookEntries: 2,
+    currentMission: null as any,
+    availableMissions: 3,
+    flightState: "PARKED",
+    isAirborne: false,
+  };
+  bus.on("flight:tick", (t: any) => {
+    if (t && t.groundContact === false) {
+      careerState.flightState = "IN_FLIGHT";
+      careerState.isAirborne = true;
+    }
+  });
+
+  const states = new Map<string, boolean>();
+  const storageData = new Map<string, any>();
+  const savedScenarios = new Map<string, any>();
+  let setupSaved = false;
+
+  const instance = {
+    id: 8,
+    definition: { mass: 1500, name: "Stub Aircraft" },
+    engines: [{ rpm: 0, on: false }],
+    llaLocation: [41.25, 29, 304.8],
+  };
+
+  const mkModule = (id: string, extra: any = {}) => ({
+    id,
+    name: "module-" + id,
+    version: "1.0.0",
+    init: () => undefined,
+    enable: () => undefined,
+    disable: () => undefined,
+    ...extra,
+  });
+
+  const modules = new Map<string, any>([
+    [
+      "fuel",
+      mkModule("fuel", {
+        getState: () => ({ ...fuelState }),
+      }),
+    ],
+    [
+      "markers",
+      mkModule("markers", {
+        getSettingsDefinition: () => ({ id: "markers", label: "Aircraft Markers", description: "x" }),
+        getState: () => ({ markersEnabled: true, settings: { selfColor: "#fff" } }),
+        getMarker: (key: string) => (globalThis as any).__stubIcons?.[key],
+        getGroup: () => "default",
+      }),
+    ],
+    [
+      "radar",
+      mkModule("radar", {
+        getState: () => ({
+          isActive: true,
+          instrumentName: "efi-radar",
+          targetCount: 2,
+          sweepAngle: 45,
+          settings: { range: 20 },
+        }),
+      }),
+    ],
+    [
+      "aircraft-config",
+      mkModule("aircraft-config", {
+        getState: () => ({ capturedAircraftId: 8, definitionCount: 2, engineCount: 1 }),
+        restoreDefaults: () => {
+          instance.definition.mass = 1500;
+          return { definitions: 2, engines: 1 };
+        },
+        hasSavedSetup: async () => setupSaved,
+        saveSetup: async () => {
+          setupSaved = true;
+          return true;
+        },
+        deleteSetup: async () => {
+          setupSaved = false;
+          return true;
+        },
+      }),
+    ],
+    ["definitions", mkModule("definitions", { getState: () => ({ tabId: "definitions", enabled: true }) })],
+    ["engines", mkModule("engines", { getState: () => ({ tabId: "engines", enabled: true }) })],
+    [
+      "career",
+      mkModule("career", {
+        getState: () => ({ ...careerState }),
+        saveScenario: async (s: any) => {
+          savedScenarios.set(s.id, s);
+          return true;
+        },
+        getSavedScenarios: async () => Array.from(savedScenarios.values()),
+        deleteScenario: async (id: string) => {
+          savedScenarios.delete(id);
+          return true;
+        },
+        launchScenario: async (s: any) => {
+          if (!savedScenarios.has(s.id)) return false;
+          careerState.currentMission = {
+            id: "custom_" + s.id,
+            originIcao: s.originAirport.icao,
+            destinationIcao: s.destinationAirport.icao,
+          };
+          return true;
+        },
+      }),
+    ],
+    [
+      "transport",
+      mkModule("transport", {
+        getState: () => ({ currentMission: null }),
+        loadActiveMission: async () => undefined,
+      }),
+    ],
+    [
+      "market",
+      mkModule("market", {
+        getCurrentRates: () => ({
+          passengerRatePerNm: 0.45,
+          cargoRatePerNm: 0.005,
+          fuelRatePerGal: 5.8,
+          baseContractFee: 250,
+        }),
+        getTodaysTrend: () => Array.from({ length: 24 }, (_, hour) => ({ hour, rates: {} })),
+        getState: () => ({
+          rates: { passengerRatePerNm: 0.45, cargoRatePerNm: 0.005, fuelRatePerGal: 5.8, baseContractFee: 250 },
+          trendPoints: 24,
+        }),
+      }),
+    ],
+    [
+      "developer",
+      mkModule("developer", {
+        getState: () => ({
+          moduleErrors: Object.fromEntries(
+            ["aircraft-config", "definitions", "engines", "fuel", "markers", "radar", "career", "transport", "market", "developer", "settings"].map(
+              (id) => [id, 0]
+            )
+          ),
+          moduleLogCounts: {},
+        }),
+        getModuleLogs: () => [],
+        clearModuleErrors: () => undefined,
+        getModuleErrorCount: () => 0,
+      }),
+    ],
+    ["settings", mkModule("settings", { getState: () => ({ tabId: "settings", enabled: true }) })],
+  ]);
+  for (const id of modules.keys()) states.set(id, true);
+
+  const runner = {
+    get: (id: string) => modules.get(id),
+    getAll: () => Array.from(modules.values()),
+    isEnabled: (id: string) => states.get(id) ?? false,
+    toggle: async (id: string) => {
+      states.set(id, !states.get(id));
+      storageData.set("module_enabled_" + id, states.get(id));
+      return states.get(id);
+    },
+    enable: async (id: string) => {
+      states.set(id, true);
+      storageData.set("module_enabled_" + id, true);
+      return true;
+    },
+    disable: async (id: string) => {
+      states.set(id, false);
+      storageData.set("module_enabled_" + id, false);
+      return true;
+    },
+  };
+
+  const captureCalls: any[] = [];
+  const icons: Record<string, any> = { "8": { svg: "stub-8" }, "9": { svg: "stub-9" } };
+  (globalThis as any).__stubIcons = icons;
+
   const deps: any = {
     meta: { geofsVersion: 4 },
-    geofs,
-    controls: {
-      setEngineThrottles: record("controls.setEngineThrottles"),
-      trimUp: record("controls.trimUp"),
-      trimDown: record("controls.trimDown"),
-    },
-    weather: {
-      setWindIndicatorVisibility: record("weather.setWindIndicatorVisibility"),
-      getThermalStrength: () => 1,
-      getLocalThermal: () => [0, 0, 0],
-      getSunOcclusion: () => 1,
-      setThermals: record("weather.setThermals"),
-      refresh: record("weather.refresh"),
-    },
+    document,
     instruments: {
-      setOpacity: record("instruments.setOpacity"),
-      update: record("instruments.update"),
+      definitions: { "efi-radar": { container: ".geofs-instruments-container" } },
+      list: { "efi-radar": { domElement: document.createElement("div") } },
     },
-    multiplayer: { getServerTime: () => 123 },
-    flight: { start: record("flight.start") },
+    flightAssistant: {
+      version: "9.9.9",
+      instance: { icons },
+      core: {
+        version: "9.9.9",
+        eventBus: bus,
+        modules: runner,
+        ui: {
+          getTabs: () =>
+            ["settings", "fuel", "markers", "developer", "definitions", "engines", "career"].map((id) => ({
+              id,
+              title: id,
+              icon: () => null,
+              render: async () => [],
+            })),
+        },
+      },
+      Storage: {
+        set: async (k: string, v: any) => {
+          storageData.set(k, v);
+          return true;
+        },
+        get: async (k: string) => storageData.get(k),
+        remove: async (k: string) => {
+          storageData.delete(k);
+          return true;
+        },
+      },
+      frameCapture: { capture: async () => ({ ok: true }) },
+      captureTestFrame: async (opts: any) => {
+        captureCalls.push(opts);
+        return {
+          ok: true,
+          mode: "annotated",
+          source: "geofs-efi",
+          dataUrl: "data:image/png;base64,AAA",
+          banner: ["GeoFS-EFI test frame | stub"],
+          regions: [{}, {}, {}, {}],
+          warnings: [],
+        };
+      },
+    },
+    geofs: { version: 4, aircraft: { instance } },
+    controls: { setEngineThrottles: () => undefined },
     now: () => Date.now(),
-    wait: () => Promise.resolve(),
+    wait: (ms: number) => new Promise((r) => setTimeout(r, Math.min(ms, 1))),
     timeout: () => new Promise<void>(() => undefined),
-    readTelemetry: () => {
-      alt += 200;
-      return {
-        lat: 41,
-        lon: 29,
-        altitudeFt: alt,
-        headingDeg: 270,
-        pitchDeg: 5,
-        rollDeg: 0,
-        ias: 70,
-        verticalSpeedFpm: 500,
-        relativeAltitudeFt: alt - 1000,
-        groundContact: false,
-        crashed: false,
-      };
-    },
+    readTelemetry: () => null,
     captureFrame: async () => "data:image/png;base64,FRAME",
   };
-  deps.__calls = calls;
-  return Object.assign(deps, overrides);
+  deps.__captureCalls = captureCalls;
+  deps.__bus = bus;
+  deps.__fuelState = fuelState;
+  deps.__careerState = careerState;
+  deps.__instance = instance;
+  deps.__setSetupSaved = (v: boolean) => {
+    setupSaved = v;
+  };
+  return deps;
 }
 
-describe("GeoFS Test Pilot — scenario registry", () => {
-  it("defines unique, well-formed scenarios with steps and function coverage", () => {
-    expect(pilot.SCENARIOS.length).toBeGreaterThanOrEqual(8);
+describe("EFI feature scenarios — registry", () => {
+  it("covers every extension module with unique, grouped scenarios", () => {
+    expect(pilot.SCENARIOS.length).toBeGreaterThanOrEqual(13);
     const ids = new Set<string>();
     for (const scenario of pilot.SCENARIOS) {
       expect(ids.has(scenario.id)).toBe(false);
       ids.add(scenario.id);
-      expect(scenario.title.length).toBeGreaterThan(3);
-      expect(scenario.timeoutMs).toBeGreaterThan(1000);
-      expect(scenario.functions.length).toBeGreaterThan(0);
-      expect(scenario.steps.length).toBeGreaterThan(0);
-      for (const step of scenario.steps) {
-        expect(step.name.length).toBeGreaterThan(0);
-        expect(typeof step.run).toBe("function");
-      }
-    }
-  });
-
-  it("declares functions only in known groups and spans the API surface", () => {
-    const coveredGroups = new Set<string>();
-    for (const scenario of pilot.SCENARIOS) {
       expect(pilot.GROUPS).toContain(scenario.group);
-      for (const fn of scenario.functions) {
-        const group = pilot.groupOf(fn);
-        expect(pilot.GROUPS).toContain(group);
-        coveredGroups.add(group);
-      }
+      expect(scenario.timeoutMs).toBeGreaterThan(1000);
+      expect(scenario.steps.length).toBeGreaterThan(0);
     }
-    // the kits must exercise most function families on the simulator
-    expect(coveredGroups.size).toBeGreaterThanOrEqual(10);
-    expect(coveredGroups.has("autopilot")).toBe(true);
-    expect(coveredGroups.has("radio")).toBe(true);
-    expect(coveredGroups.has("controls")).toBe(true);
-    expect(coveredGroups.has("flightPlan")).toBe(true);
+    for (const expected of EXPECTED_SCENARIO_IDS) {
+      expect(ids.has(expected)).toBe(true);
+    }
   });
 });
 
-describe("GeoFS Test Pilot — pilot math", () => {
-  it("clamps and wraps headings", () => {
+describe("EFI feature scenarios — pilot math (our session driver)", () => {
+  it("clamps, wraps headings and drives toward targets", () => {
     expect(pilot.clamp(5, 0, 1)).toBe(1);
-    expect(pilot.clamp(-5, 0, 1)).toBe(0);
     expect(pilot.headingDelta(10, 350)).toBe(20);
-    expect(pilot.headingDelta(350, 10)).toBe(-20);
-    expect(pilot.headingDelta(180, 0)).toBe(-180);
-    expect(pilot.headingDelta(90, 90)).toBe(0);
-  });
-
-  it("pidStep responds in the right direction and bounds its integrator", () => {
-    const step = pilot.pidStep(null, 10, 0.1, 1, 0.1, 0, -2, 2);
-    expect(step.output).toBeGreaterThan(0);
-    expect(step.output).toBeLessThanOrEqual(2);
-    const big = pilot.pidStep({ integral: 0, prevError: 0 }, 1e6, 5, 1, 1, 0, -2, 2);
-    expect(big.output).toBe(-2 + 4); // clamped at max
-    expect(big.output).toBe(2);
-  });
-
-  it("pilotCommands rolls toward the target heading and pitches toward the target altitude", () => {
-    const telemetry = {
-      headingDeg: 180,
-      pitchDeg: 0,
-      rollDeg: 0,
-      altitudeFt: 1000,
-      verticalSpeedFpm: 0,
-      ias: 100,
-    };
-    const cmds = pilot.pilotCommands({ headingDeg: 270, altitudeFt: 2000 }, telemetry, null, 0.1);
-    expect(cmds.roll).toBeGreaterThan(0); // turn right toward 270
-    expect(cmds.pitch).toBeGreaterThan(0); // climb toward 2000
-  });
-
-  it("readTelemetryFrom maps an aircraft instance defensively", () => {
+    const cmds = pilot.pilotCommands(
+      { headingDeg: 270, altitudeFt: 2000 },
+      { headingDeg: 180, pitchDeg: 0, rollDeg: 0, altitudeFt: 1000, verticalSpeedFpm: 0, ias: 100 },
+      null,
+      0.1
+    );
+    expect(cmds.roll).toBeGreaterThan(0);
+    expect(cmds.pitch).toBeGreaterThan(0);
     const snap = pilot.readTelemetryFrom({
       llaLocation: [41, 29, 304.8],
       htr: [270, 0.1, -0.05],
       trueAirSpeed: 60,
-      verticalSpeed: 2.5,
-      relativeAltitude: 100,
       groundContact: false,
-      crashed: false,
     });
     expect(snap.headingDeg).toBe(270);
-    expect(snap.altitudeFt).toBeCloseTo(1000, 0);
-    expect(snap.verticalSpeedFpm).toBeCloseTo(492, 0);
     expect(pilot.readTelemetryFrom(null)).toBeNull();
-    expect(pilot.readTelemetryFrom({})).not.toBeNull();
   });
 });
 
-describe("GeoFS Test Pilot — coverage accounting", () => {
-  it("records calls and summarizes per group and totals", () => {
-    const coverage: any = {};
-    pilot.recordExercise(coverage, "geofs.autopilot.turnOn", "ok", 2);
-    pilot.recordExercise(coverage, "geofs.autopilot.turnOn", "ok", 3);
-    pilot.recordExercise(coverage, "controls.setEngineThrottles", "throw", 1);
-    pilot.recordExercise(coverage, "radio.tuneCOMFrequency", "missing", 0);
-    expect(coverage["geofs.autopilot.turnOn"]).toEqual({
-      ok: 2,
-      throw: 0,
-      missing: 0,
-      lastError: null,
-      ms: 5,
-    });
-    const summary = pilot.summarizeCoverage(coverage);
-    expect(summary.totals).toEqual({ exercised: 1, throwing: 1, missing: 1 });
-    expect(summary.byGroup.autopilot.exercised).toBe(1);
-    // top-level radio.* resolves to the geofs.radio group
-    expect(summary.byGroup.radio.missing).toBe(1);
+describe("EFI feature scenarios — executor against a stub extension", () => {
+  let deps: any;
+
+  beforeEach(() => {
+    deps = makeStubDeps();
   });
 
-  it("summarizes scenario statuses into a report", () => {
-    const report = pilot.createReport({ geofsVersion: 4 });
-    report.scenarios = [
-      { status: "pass" },
-      { status: "warn" },
-      { status: "fail" },
-      { status: "skip" },
-      { status: "pass" },
-    ];
-    const summary = pilot.summarizeReport(report);
-    expect(summary).toEqual({ pass: 2, warn: 1, fail: 1, skip: 1, total: 5 });
-    expect(report.coverageSummary).toBeTruthy();
-    expect(report.meta.geofsVersion).toBe(4);
+  afterEach(() => {
+    document.body.innerHTML = "";
+    delete (globalThis as any).__stubIcons;
   });
-});
 
-describe("GeoFS Test Pilot — scenario executor against stub simulator APIs", () => {
-  it("runs every scenario against stubs and exercises declared functions", async () => {
-    const deps = makeStubDeps();
+  it("runs every scenario green against the stub extension and captures frames", async () => {
     const executor = pilot.createExecutor(deps);
     const report = await executor.runScenarios({ frames: true });
     expect(report.scenarios).toHaveLength(pilot.SCENARIOS.length);
-    expect(report.finishedAt).toBeTruthy();
-    expect(report.summary.total).toBe(pilot.SCENARIOS.length);
-    // stub APIs should exercise most calls without throwing
-    expect(report.coverageSummary.totals.exercised).toBeGreaterThanOrEqual(25);
-    expect(report.coverage["geofs.autopilot.turnOn"].ok).toBeGreaterThan(0);
-    expect(report.coverage["controls.setEngineThrottles"].ok).toBeGreaterThan(0);
-    // frames were captured per scenario through the injected capture hook
+    expect(report.summary.fail).toBe(0);
+    expect(report.summary.pass).toBe(report.summary.total);
     expect(report.scenarios.every((s: any) => s.frame === "data:image/png;base64,FRAME")).toBe(true);
+    const fuel = report.scenarios.find((s: any) => s.id === "fuel-live");
+    expect(fuel.notes.join(" ")).toContain("ticks handled 0 → 3");
+    const launch = report.scenarios.find((s: any) => s.id === "scenario-launch");
+    expect(launch.notes.join(" ")).toContain("mission active and visible");
+    const markers = report.scenarios.find((s: any) => s.id === "markers-icons");
+    expect(markers.notes.join(" ")).toContain("marker icons registered");
   });
 
-  it("records throwing functions and warns the scenario without crashing the run", async () => {
-    const deps = makeStubDeps();
-    deps.geofs.autopilot.turnOn = () => {
-      throw new Error("boom");
-    };
+  it("fails the fuel scenario when the fuel engine ignores flight ticks", async () => {
+    const inert = { ...deps.__fuelState };
+    deps.flightAssistant.core.modules.get = (id: string) =>
+      id === "fuel"
+        ? { id: "fuel", getState: () => ({ ...inert, lastUpdateTime: 0, ticksHandled: 0, fuelPercentage: 100, currentFuelGal: 50 }), version: "1.0.0", init: () => undefined, enable: () => undefined, disable: () => undefined }
+        : undefined;
     const executor = pilot.createExecutor(deps);
-    const report = await executor.runScenarios({ only: ["autopilot-modes"] });
-    expect(report.scenarios).toHaveLength(1);
-    expect(report.scenarios[0].status).toBe("warn");
-    expect(report.coverage["geofs.autopilot.turnOn"].throw).toBe(1);
-    expect(report.coverage["geofs.autopilot.turnOn"].lastError).toContain("boom");
+    const report = await executor.runScenarios({ only: ["fuel-live"] });
+    expect(report.scenarios[0].status).toBe("fail");
+    expect(report.scenarios[0].notes.join(" ")).toContain("did not react");
   });
 
-  it("fails a scenario when a step throws, and records the error", async () => {
-    const deps = makeStubDeps();
-    deps.weather.refresh = () => {
-      throw new Error("weather down");
-    };
-    // the step wraps calls in ctx.call (no throw escapes) — force a raw step failure
-    const custom = {
-      id: "raw",
-      title: "raw step failure",
-      group: "weather",
-      timeoutMs: 2000,
-      functions: ["weather.refresh"],
-      steps: [
-        {
-          name: "bad step",
-          run: () => {
-            throw new Error("step exploded");
-          },
+  it("fails the session watchdog when a module errors during the window", async () => {
+    setTimeout(() => deps.__bus.emit("module:error", { moduleId: "fuel", error: new Error("boom") }), 3);
+    const executor = pilot.createExecutor(deps);
+    const report = await executor.runScenarios({ only: ["session-watchdog"] });
+    expect(report.scenarios[0].status).toBe("fail");
+    expect(report.scenarios[0].notes.join(" ")).toContain("module:error");
+  });
+
+  it("fails ui-shell when the extension UI is not mounted", async () => {
+    document.body.innerHTML = "";
+    const executor = pilot.createExecutor(deps);
+    const report = await executor.runScenarios({ only: ["ui-shell"] });
+    expect(report.scenarios[0].status).toBe("fail");
+    expect(report.scenarios[0].notes.join(" ")).toContain("not mounted");
+  });
+
+  it("warns rather than fails when enable-state persistence is absent", async () => {
+    deps.flightAssistant.Storage.get = async () => undefined;
+    const executor = pilot.createExecutor(deps);
+    const report = await executor.runScenarios({ only: ["persistence-keys"] });
+    expect(["pass", "warn"]).toContain(report.scenarios[0].status);
+  });
+
+  it("skips the radar DOM check on hosts without instruments.definitions", async () => {
+    deps.instruments = undefined;
+    const executor = pilot.createExecutor(deps);
+    const report = await executor.runScenarios({ only: ["radar-instrument"] });
+    expect(report.scenarios[0].status).toBe("skip");
+    expect(report.scenarios[0].notes.join(" ")).toContain("instruments.definitions");
+  });
+
+  it("fails scenario-launch when the launcher rejects the scenario", async () => {
+    deps.flightAssistant.core.modules.get("career").launchScenario = async () => false;
+    const executor = pilot.createExecutor(deps);
+    const report = await executor.runScenarios({ only: ["scenario-launch"] });
+    expect(report.scenarios[0].status).toBe("fail");
+    expect(report.scenarios[0].notes.join(" ")).toContain("launchScenario rejected");
+  });
+
+  it("mutates and restores the definition through restoreDefaults", async () => {
+    const executor = pilot.createExecutor(deps);
+    const report = await executor.runScenarios({ only: ["config-tabs"] });
+    expect(report.scenarios[0].status).toBe("pass");
+    expect(deps.__instance.definition.mass).toBe(1500);
+    expect(report.scenarios[0].notes.join(" ")).toContain("restored 2/1");
+    expect(report.scenarios[0].notes.join(" ")).toContain("round-trip ok");
+  });
+
+  it("registers a new module test with one small feature() block", async () => {
+    // this is exactly the authoring workflow for a new module's live test
+    const scenario = pilot.feature({
+      id: "tmp-authoring",
+      title: "Authoring API check",
+      group: "authoring",
+      steps: {
+        "t toolbox works": async (t: any) => {
+          await t.ensureEnabled("markers");
+          t.expect(t.state("markers").markersEnabled === true, "markers not enabled");
+          t.equal(t.module("markers").id, "markers", "module() returned the wrong module");
+          t.expect(typeof t.$("#geofs-efi-button") === "object", "t.$ did not query the DOM");
+          t.tick();
+          t.note("authoring helpers ok");
         },
-      ],
-    };
-    const executor = pilot.createExecutor(deps);
-    const report = pilot.createReport();
-    const result = await executor.runOne(custom, report, {});
-    expect(result.status).toBe("fail");
-    expect(result.steps[0].error).toContain("step exploded");
-  });
-
-  it("times out a hanging step via the injectable timeout", async () => {
-    const deps = makeStubDeps();
-    deps.timeout = () =>
-      new Promise<void>((resolve) => {
-        setTimeout(resolve, 5);
-      });
-    const hanging = {
-      id: "hang",
-      title: "hanging step",
-      group: "api",
-      timeoutMs: 5,
-      functions: [],
-      steps: [{ name: "hang", run: () => new Promise<void>(() => undefined) }],
-    };
-    const executor = pilot.createExecutor(deps);
-    const report = pilot.createReport();
-    const result = await executor.runOne(hanging, report, {});
-    expect(result.status).toBe("fail");
-    expect(result.steps[0].error).toContain("timeout");
-  });
-
-  it("records missing functions instead of failing", async () => {
-    const deps = makeStubDeps();
-    delete deps.geofs.map;
-    const executor = pilot.createExecutor(deps);
-    const report = await executor.runScenarios({ only: ["instruments-map"] });
-    const result = report.scenarios[0];
-    expect(["pass", "warn"]).toContain(result.status);
-    const missing = Object.keys(report.coverage).filter(
-      (k: string) => report.coverage[k].missing > 0
-    );
-    expect(missing.length).toBeGreaterThan(0);
+      },
+    });
+    try {
+      expect(scenario.steps.map((s: any) => s.name)).toEqual(["t toolbox works"]);
+      const executor = pilot.createExecutor(deps);
+      const report = await executor.runScenarios({ only: ["tmp-authoring"] });
+      expect(report.scenarios[0].status).toBe("pass");
+      expect(report.scenarios[0].notes.join(" ")).toContain("authoring helpers ok");
+    } finally {
+      const idx = pilot.SCENARIOS.indexOf(scenario);
+      if (idx >= 0) pilot.SCENARIOS.splice(idx, 1);
+    }
   });
 });

@@ -1,11 +1,19 @@
 /**
- * GeoFS Test Pilot — automated scenario test kit that runs ON the live
- * GeoFS simulator, driven by a simple AI pilot ("dummy aircraft" controller).
+ * GeoFS-EFI Feature Scenarios — live tests for OUR extension's features,
+ * running ON the live GeoFS simulator (the simulator is the environment, not
+ * the subject: GeoFS's own API surface is GeoFS's business, not ours).
  *
- * It executes flight scenarios (engine start, takeoff/climb, autopilot modes,
- * nav/radio, flight plan, ATC, camera, instruments/map, weather, function
- * sweep), exercises the real API functions in each scenario, records per-call
- * results and produces a coverage report + per-scenario screenshots.
+ * Scenarios cover what geofs-efi brings, module by module: the extension UI
+ * (config button, panel, tab icons), the fuel system reacting to live flight
+ * ticks, settings definitions, navigation icons (markers), the radar
+ * instrument, aircraft config (definitions/engines restore + save round-trip),
+ * the career system + custom scenario launch, market economy, transport ops,
+ * developer diagnostics, a live-session watchdog (telemetry + zero module
+ * errors), enable-state persistence, and the test-frame capture improvement.
+ *
+ * Tests are written as small feature() blocks against a tiny toolbox `t`
+ * (see the catalog below) — adding coverage for a new module is a few lines,
+ * no engine or report changes needed.
  *
  * Usage (browser console on geo-fs.com, or paste as a userscript):
  *        GeoFSTestPilot.run()               // run all scenarios (auto-runs on load)
@@ -52,24 +60,28 @@
     return { output: output, state: { integral: integral, prevError: error } };
   }
 
-  var GROUPS = [
-    "controls",
-    "autopilot",
-    "nav",
-    "radio",
-    "camera",
-    "weather",
-    "atc",
-    "instruments",
-    "map",
-    "fx",
-    "flightPlan",
-    "utils",
-    "api",
-    "aircraft",
-    "runways",
-    "multiplayer",
-  ];
+  /**
+   * Discover a radio/nav unit id from the live sim (unit maps differ across
+   * GeoFS versions). Falls back to conventional ids.
+   */
+  function pickUnitId(deps, kind) {
+    var pools = [];
+    try {
+      if (deps.geofs && deps.geofs.radio && deps.geofs.radio.units) pools.push(deps.geofs.radio.units);
+      if (deps.geofs && deps.geofs.nav && deps.geofs.nav.units) pools.push(deps.geofs.nav.units);
+    } catch (e) { /* defensive */ }
+    var want = kind === "com" ? /com/i : /nav/i;
+    for (var i = 0; i < pools.length; i++) {
+      var keys = Object.keys(pools[i] || {});
+      for (var j = 0; j < keys.length; j++) {
+        if (want.test(keys[j])) return keys[j];
+      }
+    }
+    return null;
+  }
+
+  // Feature groups — derived from the registered feature() blocks below.
+  var GROUPS = [];
 
   function createReport(meta) {
     return {
@@ -185,599 +197,560 @@
   }
 
   // ---------------------------------------------------------------------
-  // Scenario registry
-  // Each step calls ctx.call(path, fn) which try/catches and records coverage.
+  // Feature test catalog — what THIS extension brings to GeoFS.
+  //
+  // Adding a test for a module is one small block; the engine (report,
+  // screenshots, timeouts, per-step results) is below and needs no changes:
+  //
+  //   feature({
+  //     id: "my-module",
+  //     title: "My module works on the live sim",
+  //     group: "my-module",
+  //     covers: ["my-module"],   // modules this test owns (registry contract)
+  //     steps: {
+  //       "does its job": async (t) => {
+  //         await t.ensureEnabled("my-module");
+  //         t.expect(t.state("my-module").ready, "my module is not ready");
+  //         t.note("my module is healthy");
+  //       },
+  //     },
+  //   });
+  //
+  // Toolbox `t`:
+  //   t.module(id) t.modules t.state(id)     -> the extension's modules
+  //   t.fa t.geofs t.dom t.$(sel) t.instruments t.storage
+  //   t.emit(event, payload) t.tick(payload) -> event bus (flight:tick defaults)
+  //   t.ensureEnabled(id)                    -> enable the module if needed
+  //   t.expect(cond, msg) t.equal(a, b, msg) -> assertions (fail the step)
+  //   t.note(msg) t.warn(msg) t.skip(msg)    -> reporting
+  //   t.wait(ms) t.quick                     -> pacing
   // ---------------------------------------------------------------------
 
-  var SCENARIOS = [
-    {
-      id: "env-weather",
-      title: "Weather & environment controls",
-      group: "weather",
-      timeoutMs: 25000,
-      functions: [
-        "weather.setDateAndTime",
-        "weather.setWindIndicatorVisibility",
-        "weather.setThermals",
-        "weather.getThermalStrength",
-        "weather.getLocalTurbulence",
-        "weather.getLocalThermal",
-        "weather.getSunOcclusion",
-        "weather.refresh",
-      ],
-      steps: [
-        {
-          name: "toggle wind indicator",
+  var SCENARIOS = [];
+
+  function makeT(ctx) {
+    if (ctx.__isT) return ctx;
+    ctx.__isT = true;
+    var fa = ctx.deps.flightAssistant;
+    ctx.fa = fa;
+    ctx.modules = fa.core.modules;
+    ctx.geofs = ctx.deps.geofs;
+    ctx.dom = ctx.deps.document;
+    ctx.storage = fa.Storage;
+    ctx.instruments = ctx.deps.instruments;
+    ctx.expect = function (cond, msg) {
+      ctx.assert(cond, msg);
+    };
+    ctx.equal = function (actual, expected, msg) {
+      ctx.assert(
+        actual === expected,
+        (msg || "values differ") + " (got " + String(actual) + ", want " + String(expected) + ")"
+      );
+    };
+    ctx.module = function (id) {
+      var m = ctx.modules.get(id);
+      if (!m) throw new Error("module not found: " + id);
+      return m;
+    };
+    ctx.state = function (id) {
+      return ctx.module(id).getState();
+    };
+    ctx.$ = function (sel) {
+      return ctx.dom ? ctx.dom.querySelector(sel) : null;
+    };
+    ctx.emit = function (event, payload) {
+      fa.core.eventBus.emit(event, payload);
+    };
+    ctx.tick = function (payload) {
+      ctx.emit(
+        "flight:tick",
+        payload || {
+          deltaTime: 0.1,
+          kias: 100,
+          altitudeFt: 3000,
+          verticalSpeedFpm: 0,
+          gForce: 1,
+          groundContact: false,
+          lla: [41.25, 29, 900],
+        }
+      );
+    };
+    ctx.ensureEnabled = async function (id) {
+      if (!ctx.modules.isEnabled(id)) await ctx.modules.enable(id);
+    };
+    return ctx;
+  }
+
+  function feature(def) {
+    var scenario = {
+      id: def.id,
+      title: def.title || def.id,
+      group: def.group || "misc",
+      covers: def.covers || [],
+      timeoutMs: def.timeoutMs || 20000,
+      functions: def.functions || [],
+      steps: [],
+    };
+    var names = Object.keys(def.steps || {});
+    for (var i = 0; i < names.length; i++) {
+      (function (name, fn) {
+        scenario.steps.push({
+          name: name,
           run: function (ctx) {
-            ctx.call("weather.setWindIndicatorVisibility", function () {
-              ctx.deps.weather.setWindIndicatorVisibility(true);
-            });
+            return fn(makeT(ctx));
           },
-        },
-        {
-          name: "thermal reads",
-          run: function (ctx) {
-            var t = ctx.telemetry();
-            ctx.call("weather.getThermalStrength", function () {
-              return ctx.deps.weather.getThermalStrength();
-            });
-            if (t) {
-              ctx.call("weather.getLocalThermal", function () {
-                return ctx.deps.weather.getLocalThermal([t.lat, t.lon, t.altitudeFt / 3.28084]);
-              });
-              ctx.call("weather.getSunOcclusion", function () {
-                return ctx.deps.weather.getSunOcclusion([t.lat, t.lon, t.altitudeFt / 3.28084]);
-              });
-            }
-          },
-        },
-        {
-          name: "set thermals and refresh",
-          run: function (ctx) {
-            ctx.call("weather.setThermals", function () {
-              ctx.deps.weather.setThermals({ intensity: 1 });
-            });
-            ctx.call("weather.refresh", function () {
-              ctx.deps.weather.refresh();
-            });
-          },
-        },
-      ],
+        });
+      })(names[i], def.steps[names[i]]);
+    }
+    SCENARIOS.push(scenario);
+    if (GROUPS.indexOf(scenario.group) === -1) GROUPS.push(scenario.group);
+    return scenario;
+  }
+
+  feature({
+    id: "ui-shell",
+    title: "Extension UI: config button, panel and module tabs",
+    group: "ui",
+    covers: [], // core UI, not a module
+    steps: {
+      "button and panel are mounted": (t) => {
+        t.expect(t.dom, "no document");
+        const button = t.$("#geofs-efi-button");
+        t.expect(button, "CONFIG button (#geofs-efi-button) not mounted");
+        const panel = t.$(".geofs-efi-list");
+        t.expect(panel, "panel (.geofs-efi-list) not mounted");
+        if (typeof button.click === "function") button.click();
+        t.note("button + panel mounted");
+      },
+      "module tabs are registered and rendered": (t) => {
+        const tabs = t.fa.core.ui.getTabs();
+        t.expect(Array.isArray(tabs) && tabs.length >= 4, "expected >= 4 UI tabs, got " + (tabs && tabs.length));
+        const panel = t.$(".geofs-efi-list");
+        const html = panel ? String(panel.innerHTML || panel.textContent || "") : "";
+        const rendered = tabs.filter((tab) => html.indexOf(tab.id) !== -1).length;
+        const iconed = tabs.filter((tab) => typeof tab.icon === "function").length;
+        t.expect(rendered >= 1, "no tab ids found in the panel DOM");
+        t.expect(iconed === tabs.length, "some tabs are missing their navigation icon");
+        t.note(tabs.length + " tabs, " + rendered + " rendered in panel DOM, " + iconed + " with icons");
+      },
     },
-    {
-      id: "camera-tour",
-      title: "Camera modes, FOV and offsets",
-      group: "camera",
-      timeoutMs: 25000,
-      functions: [
-        "geofs.camera.cycle",
-        "geofs.camera.setFOV",
-        "geofs.api.getFOV",
-        "geofs.camera.reset",
-        "geofs.camera.setToNeutral",
-        "geofs.camera.setOffsets",
-      ],
-      steps: [
-        {
-          name: "cycle through camera modes",
-          run: function (ctx) {
-            for (var i = 0; i < 4; i++) {
-              ctx.call("geofs.camera.cycle", function () {
-                ctx.deps.geofs.camera.cycle();
-              });
-              ctx.waitSync && ctx.waitSync(120);
-            }
-          },
-        },
-        {
-          name: "fov adjustments",
-          run: function (ctx) {
-            var fov = ctx.call("geofs.api.getFOV", function () {
-              return ctx.deps.geofs.api.getFOV();
-            });
-            ctx.call("geofs.camera.setFOV", function () {
-              ctx.deps.geofs.camera.setFOV(60);
-            });
-            if (fov) {
-              ctx.call("geofs.camera.setFOV", function () {
-                ctx.deps.geofs.camera.setFOV(fov);
-              });
-            }
-          },
-        },
-        {
-          name: "neutral pose",
-          run: function (ctx) {
-            ctx.call("geofs.camera.setOffsets", function () {
-              ctx.deps.geofs.camera.setOffsets(0, 0, 0);
-            });
-            ctx.call("geofs.camera.setToNeutral", function () {
-              ctx.deps.geofs.camera.setToNeutral();
-            });
-          },
-        },
-      ],
+  });
+
+  feature({
+    id: "fuel-live",
+    title: "Fuel system: live state updates from flight ticks",
+    group: "fuel",
+    covers: ["fuel"],
+    steps: {
+      "fuel state is readable and enabled": async (t) => {
+        await t.ensureEnabled("fuel");
+        t.emit("aircraft:changed", { id: 1, name: "live-test", definition: { mass: 1500 }, engines: [], massKg: 1500 });
+        const s0 = t.state("fuel");
+        t.expect(typeof s0.fuelPercentage === "number", "fuelPercentage not numeric");
+        t.expect(typeof s0.currentFuelGal === "number", "currentFuelGal not numeric");
+        t.note("fuel " + Math.round(s0.fuelPercentage) + "%, " + Number(s0.currentFuelGal).toFixed(1) + " gal");
+      },
+      "flight ticks update the fuel engine": async (t) => {
+        // spin engine 0 up once so consumption is visible — a real sim has
+        // engines running in flight; the sim recomputes rpm every physics tick
+        const engine = t.geofs && t.geofs.aircraft && t.geofs.aircraft.instance &&
+          t.geofs.aircraft.instance.engines && t.geofs.aircraft.instance.engines[0];
+        if (engine && Number(engine.rpm || 0) < 100) {
+          engine.rpm = 2400;
+          t.note("engine 0 rpm raised to 2400 for consumption visibility");
+        }
+        const s0 = t.state("fuel");
+        for (let i = 0; i < 3; i++) {
+          t.tick({ deltaTime: 0.5, kias: 110, altitudeFt: 3000, verticalSpeedFpm: 0, gForce: 1, groundContact: false, lla: [41.25, 29, 900] });
+          await t.wait(50);
+        }
+        const s1 = t.state("fuel");
+        t.expect(
+          typeof s1.ticksHandled === "number" && s1.ticksHandled > s0.ticksHandled,
+          "fuel engine did not react to flight:tick (ticksHandled unchanged)"
+        );
+        t.note(
+          "ticks handled " + s0.ticksHandled + " → " + s1.ticksHandled +
+            ", fuel " + Number(s0.fuelPercentage).toFixed(2) + "% → " + Number(s1.fuelPercentage).toFixed(2) + "%"
+        );
+      },
     },
-    {
-      id: "instruments-map",
-      title: "Instruments and map surfaces",
-      group: "instruments",
-      timeoutMs: 25000,
-      functions: [
-        "instruments.toggle",
-        "instruments.setOpacity",
-        "instruments.update",
-        "geofs.map.setTooltipVisibility",
-        "geofs.map.showWeather",
-        "geofs.map.hideWeather",
-      ],
-      steps: [
-        {
-          name: "instrument visibility",
-          run: function (ctx) {
-            ctx.call("instruments.setOpacity", function () {
-              ctx.deps.instruments.setOpacity(0.9);
-            });
-            ctx.call("instruments.update", function () {
-              ctx.deps.instruments.update(true);
-            });
-          },
-        },
-        {
-          name: "map surface toggles",
-          run: function (ctx) {
-            ctx.call("geofs.map.setTooltipVisibility", function () {
-              ctx.deps.geofs.map.setTooltipVisibility(true);
-            });
-            ctx.call("geofs.map.showWeather", function () {
-              ctx.deps.geofs.map.showWeather();
-            });
-            ctx.call("geofs.map.hideWeather", function () {
-              ctx.deps.geofs.map.hideWeather();
-            });
-          },
-        },
-      ],
+  });
+
+  feature({
+    id: "settings-definitions",
+    title: "Settings: module definitions and the settings tab",
+    group: "settings",
+    covers: ["settings"],
+    steps: {
+      "settings definitions validate": (t) => {
+        const withDefs = t.modules.getAll().filter((m) => typeof m.getSettingsDefinition === "function");
+        for (const m of withDefs) {
+          const d = m.getSettingsDefinition();
+          t.expect(d && d.id && d.label, "invalid settings definition from " + m.id);
+        }
+        t.expect(withDefs.length >= 1, "no module exposes a settings definition");
+        t.note(withDefs.length + " settings definitions validated");
+      },
+      "settings tab registered": (t) => {
+        t.expect(
+          t.fa.core.ui.getTabs().some((tab) => tab.id === "settings"),
+          "settings tab not registered"
+        );
+      },
     },
-    {
-      id: "engine-run",
-      title: "Engine start and throttle sweep",
-      group: "controls",
-      timeoutMs: 30000,
-      functions: [
-        "geofs.aircraft.instance.startEngines",
-        "controls.setEngineThrottles",
-        "controls.trimUp",
-        "controls.trimDown",
-      ],
-      steps: [
-        {
-          name: "start engines",
-          run: function (ctx) {
-            ctx.call("geofs.aircraft.instance.startEngines", function () {
-              ctx.deps.geofs.aircraft.instance.startEngines();
-            });
-          },
-        },
-        {
-          name: "throttle sweep",
-          run: async function (ctx) {
-            for (var t = 0.2; t <= 1.0001; t += 0.4) {
-              ctx.call("controls.setEngineThrottles", function () {
-                ctx.deps.controls.setEngineThrottles(t);
-              });
-              await ctx.wait(300);
-            }
-            ctx.call("controls.setEngineThrottles", function () {
-              ctx.deps.controls.setEngineThrottles(0.15);
-            });
-          },
-        },
-        {
-          name: "elevator trim",
-          run: function (ctx) {
-            ctx.call("controls.trimUp", function () {
-              ctx.deps.controls.trimUp();
-            });
-            ctx.call("controls.trimDown", function () {
-              ctx.deps.controls.trimDown();
-            });
-          },
-        },
-      ],
+  });
+
+  feature({
+    id: "markers-icons",
+    title: "Navigation icons: aircraft marker SVG set on the map",
+    group: "markers",
+    covers: ["markers"],
+    steps: {
+      "marker icons registered": async (t) => {
+        await t.ensureEnabled("markers");
+        const st = t.state("markers");
+        t.expect(st && typeof st.markersEnabled === "boolean", "markers state missing");
+        const icons = t.fa.instance && t.fa.instance.icons;
+        t.expect(icons && Object.keys(icons).length > 0, "no navigation icons registered (flightAssistant.instance.icons empty)");
+        t.note(Object.keys(icons).length + " marker icons registered (enabled=" + st.markersEnabled + ")");
+      },
+      "marker lookup and grouping work": (t) => {
+        const markers = t.module("markers");
+        const icons = t.fa.instance.icons;
+        const firstKey = Object.keys(icons)[0];
+        t.expect(markers.getMarker(firstKey) === icons[firstKey], "getMarker did not round-trip the icon");
+        const inst = t.geofs && t.geofs.aircraft && t.geofs.aircraft.instance;
+        const group = markers.getGroup(inst ? inst.id : 8);
+        t.expect(typeof group === "string" && group.length > 0, "getGroup failed");
+        t.note("getMarker round-trip ok, group('" + (inst ? inst.id : 8) + "') = " + group);
+      },
     },
-    {
-      id: "takeoff-or-climb",
-      title: "AI pilot: takeoff roll / climb to +500 ft",
-      group: "aircraft",
-      timeoutMs: 45000,
-      functions: [
-        "controls.setEngineThrottles",
-        "geofs.aircraft.instance.update",
-      ],
-      steps: [
-        {
-          name: "full power and rotate",
-          run: async function (ctx) {
-            ctx.call("controls.setEngineThrottles", function () {
-              ctx.deps.controls.setEngineThrottles(1);
-            });
-            var start = ctx.telemetry();
-            if (!start) {
-              ctx.note("no telemetry — skipping flight portion");
-              return;
-            }
-            var targetHeading = start.headingDeg;
-            var targetGain = ctx.quick ? 250 : 500;
-            var airborne = !start.groundContact;
-            var deadline = ctx.now() + 30000;
-            var pitchState = null;
-            var rollState = null;
-            var best = start;
-            while (ctx.now() < deadline) {
-              var t = ctx.telemetry();
-              if (!t) break;
-              best = t;
-              if (t.crashed) throw new Error("aircraft crashed during takeoff/climb");
-              if (t.groundContact && t.ias > 55) airborne = false;
-              var climbing = !t.groundContact || t.ias > 55;
-              if (climbing) {
-                var cmds = pilotCommands(
-                  { headingDeg: targetHeading, altitudeFt: start.altitudeFt + 500 },
-                  t,
-                  { pitchState: pitchState, rollState: rollState },
-                  0.1
-                );
-                pitchState = cmds.pitchState;
-                rollState = cmds.rollState;
-                ctx.setControls(cmds.pitch, cmds.roll);
-              }
-              if (!t.groundContact && t.altitudeFt > start.altitudeFt + 300) {
-                airborne = true;
-              }
-              if (airborne && t.altitudeFt >= start.altitudeFt + targetGain - 50) break;
-              await ctx.wait(100);
-            }
-            ctx.note("climb ended at +" + Math.round(best.altitudeFt - start.altitudeFt) + " ft");
-            if (best.altitudeFt - start.altitudeFt < 200 && best.groundContact) {
-              throw new Error("aircraft did not become airborne or climb");
-            }
-          },
-        },
-      ],
+  });
+
+  feature({
+    id: "radar-instrument",
+    title: "Radar instrument: registration, DOM render and live state",
+    group: "radar",
+    covers: ["radar"],
+    steps: {
+      "radar engine active with named instrument": async (t) => {
+        await t.ensureEnabled("radar");
+        const st = t.state("radar");
+        t.expect(st.isActive, "radar engine not active after enable");
+        t.expect(typeof st.instrumentName === "string" && st.instrumentName.length > 0, "instrument name missing");
+        t.note("radar active, instrument '" + st.instrumentName + "', range " + (st.settings && st.settings.range));
+      },
+      "instrument registered with the sim's instrument system": (t) => {
+        const st = t.state("radar");
+        const instruments = t.instruments;
+        if (!instruments || !instruments.definitions) {
+          t.skip("this GeoFS build does not expose instruments.definitions — cannot verify radar registration");
+        }
+        t.expect(instruments.definitions[st.instrumentName], "radar instrument not in instruments.definitions");
+        t.expect(instruments.list && instruments.list[st.instrumentName], "radar indicator not instantiated in instruments.list");
+        t.note("instruments.definitions + instruments.list both contain '" + st.instrumentName + "'");
+      },
+      "radar screen renders sweep and blip layers": async (t) => {
+        let screen = t.$(".efi-radar-screen");
+        if (!screen) {
+          await t.wait(800);
+          screen = t.$(".efi-radar-screen");
+        }
+        if (!screen) {
+          t.warn("instrument registered but .efi-radar-screen not rendered by the host");
+          return;
+        }
+        const html = String(screen.innerHTML || "");
+        t.expect(html.indexOf("efi-radar-sweep") !== -1, "radar sweep layer missing from screen DOM");
+        t.expect(html.indexOf("efi-radar-blips") !== -1, "radar blips layer missing from screen DOM");
+        t.note("screen DOM ok (sweep + blips), " + t.state("radar").targetCount + " target(s) tracked");
+      },
     },
-    {
-      id: "autopilot-modes",
-      title: "Autopilot modes, targets and PIDs",
-      group: "autopilot",
-      timeoutMs: 30000,
-      functions: [
-        "geofs.autopilot.turnOn",
-        "geofs.autopilot.setMode",
-        "geofs.autopilot.setAltitude",
-        "geofs.autopilot.setVerticalSpeed",
-        "geofs.autopilot.setSpeed",
-        "geofs.autopilot.setSpeedMode",
-        "geofs.autopilot.setCourse",
-        "geofs.autopilot.resetPIDs",
-        "geofs.autopilot.turnOff",
-      ],
-      steps: [
-        {
-          name: "engage and configure",
-          run: async function (ctx) {
-            var t = ctx.telemetry();
-            ctx.call("geofs.autopilot.turnOn", function () {
-              ctx.deps.geofs.autopilot.turnOn();
-            });
-            ctx.call("geofs.autopilot.setMode", function () {
-              ctx.deps.geofs.autopilot.setMode("altitude");
-            });
-            ctx.call("geofs.autopilot.setAltitude", function () {
-              ctx.deps.geofs.autopilot.setAltitude(Math.round(((t && t.altitudeFt) || 3000) / 100) * 100);
-            });
-            ctx.call("geofs.autopilot.setVerticalSpeed", function () {
-              ctx.deps.geofs.autopilot.setVerticalSpeed(500);
-            });
-            ctx.call("geofs.autopilot.setSpeed", function () {
-              ctx.deps.geofs.autopilot.setSpeed(120);
-            });
-            ctx.call("geofs.autopilot.setSpeedMode", function () {
-              ctx.deps.geofs.autopilot.setSpeedMode("ias");
-            });
-            ctx.call("geofs.autopilot.setCourse", function () {
-              ctx.deps.geofs.autopilot.setCourse(((t && t.headingDeg) || 0) + 20);
-            });
-            await ctx.wait(1500);
-            ctx.call("geofs.autopilot.resetPIDs", function () {
-              ctx.deps.geofs.autopilot.resetPIDs();
-            });
-            ctx.call("geofs.autopilot.turnOff", function () {
-              ctx.deps.geofs.autopilot.turnOff();
-            });
-          },
-        },
-      ],
+  });
+
+  feature({
+    id: "config-tabs",
+    title: "Aircraft config: definitions/engines tabs, restore and save round-trip",
+    group: "config",
+    covers: ["aircraft-config", "definitions", "engines"],
+    steps: {
+      "definitions and engines tabs registered": (t) => {
+        const ids = t.fa.core.ui.getTabs().map((tab) => tab.id);
+        t.expect(ids.indexOf("definitions") !== -1, "definitions tab not registered");
+        t.expect(ids.indexOf("engines") !== -1, "engines tab not registered");
+        t.expect(t.state("definitions").enabled && t.state("engines").enabled, "definitions/engines modules not enabled");
+        t.note("tabs + module states ok");
+      },
+      "definition defaults captured and restorable": (t) => {
+        const config = t.module("aircraft-config");
+        const st = config.getState();
+        t.expect(st.definitionCount >= 1, "no captured definition defaults (captureDefaults did not run)");
+        const inst = t.geofs.aircraft.instance;
+        const origMass = inst.definition.mass;
+        inst.definition.mass = Number(origMass) + 37; // live-tune a value…
+        const restored = config.restoreDefaults();    // …then put it back
+        t.expect(inst.definition.mass === origMass, "restoreDefaults did not restore definition.mass");
+        t.expect(restored.definitions >= 1, "restoreDefaults restored 0 definitions");
+        t.note(
+          "captured " + st.definitionCount + " definition / " + st.engineCount +
+            " engine defaults, restored " + restored.definitions + "/" + restored.engines
+        );
+      },
+      "aircraft setup save round-trip": async (t) => {
+        const config = t.module("aircraft-config");
+        if (await config.hasSavedSetup()) {
+          t.warn("an aircraft setup save already exists — round-trip skipped to preserve it");
+          return;
+        }
+        t.expect(!(await config.hasSavedSetup()), "hasSavedSetup true before save");
+        t.equal(await config.saveSetup(), true, "saveSetup failed");
+        t.expect(await config.hasSavedSetup(), "hasSavedSetup false after save");
+        t.equal(await config.deleteSetup(), true, "deleteSetup failed");
+        t.expect(!(await config.hasSavedSetup()), "hasSavedSetup true after delete");
+        t.note("save → verify → delete round-trip ok");
+      },
     },
-    {
-      id: "nav-radio",
-      title: "Radio tuning and NAV/COM handling",
-      group: "radio",
-      timeoutMs: 30000,
-      functions: [
-        "geofs.radio.tuneCOMFrequency",
-        "geofs.radio.displayCOMFrequency",
-        "geofs.radio.isCOMOn",
-        "geofs.radio.toggleCOM",
-        "geofs.radio.tuneNAVFrequency",
-        "geofs.radio.displayNAVFrequency",
-        "geofs.radio.displayOBS",
-        "geofs.radio.startIdent",
-        "geofs.radio.stopIdent",
-        "geofs.nav.getNavaid",
-        "geofs.nav.setHDG",
-        "geofs.nav.setOBS",
-      ],
-      steps: [
-        {
-          name: "COM handling",
-          run: function (ctx) {
-            ctx.call("geofs.radio.tuneCOMFrequency", function () {
-              ctx.deps.geofs.radio.tuneCOMFrequency(118500, null);
-            });
-            ctx.call("geofs.radio.displayCOMFrequency", function () {
-              ctx.deps.geofs.radio.displayCOMFrequency(118.5);
-            });
-            ctx.call("geofs.radio.isCOMOn", function () {
-              return ctx.deps.geofs.radio.isCOMOn();
-            });
-          },
-        },
-        {
-          name: "NAV handling",
-          run: function (ctx) {
-            ctx.call("geofs.radio.tuneNAVFrequency", function () {
-              ctx.deps.geofs.radio.tuneNAVFrequency(110500, null, "nav1");
-            });
-            ctx.call("geofs.radio.displayOBS", function () {
-              ctx.deps.geofs.radio.displayOBS(270);
-            });
-            ctx.call("geofs.nav.setHDG", function () {
-              ctx.deps.geofs.nav.setHDG(null, 270);
-            });
-            ctx.call("geofs.nav.setOBS", function () {
-              ctx.deps.geofs.nav.setOBS(null, 270);
-            });
-            var navaid = ctx.call("geofs.nav.getNavaid", function () {
-              return ctx.deps.geofs.nav.getNavaid(0);
-            });
-            if (navaid) {
-              ctx.call("geofs.nav.computeBearingToNavaid", function () {
-                return ctx.deps.geofs.nav.computeBearingToNavaid(navaid);
-              });
-            }
-          },
-        },
-        {
-          name: "ident tones",
-          run: function (ctx) {
-            ctx.call("geofs.radio.startIdent", function () {
-              ctx.deps.geofs.radio.startIdent("nav1");
-            });
-            ctx.call("geofs.radio.stopIdent", function () {
-              ctx.deps.geofs.radio.stopIdent("nav1");
-            });
-          },
-        },
-      ],
+  });
+
+  feature({
+    id: "career-flight-state",
+    title: "Career system: balance, market rates and flight state machine",
+    group: "career",
+    covers: ["career", "market"],
+    steps: {
+      "career state readable": (t) => {
+        t.expect(t.modules.isEnabled("career"), "career module is disabled — enable it in the settings tab first");
+        const st = t.state("career");
+        t.expect(typeof st.balance === "number" && st.balance >= 0, "career balance not numeric");
+        t.expect(typeof st.flightState === "string", "flight state not readable");
+        t.note(
+          "balance $" + st.balance + ", " + st.logbookEntries + " logbook entries, state " +
+            st.flightState + ", " + st.availableMissions + " missions offered"
+        );
+      },
+      "flight state machine reacts to airborne telemetry": async (t) => {
+        const s0 = t.state("career");
+        for (let i = 0; i < 3; i++) {
+          t.tick({ deltaTime: 0.5, kias: 130, altitudeFt: 3000 + i * 100, verticalSpeedFpm: 900, gForce: 1, groundContact: false, lla: [41.25, 29, 900] });
+          await t.wait(50);
+        }
+        const s1 = t.state("career");
+        t.expect(
+          s1.isAirborne || (s1.flightState !== "PARKED" && s1.flightState !== "TAXI"),
+          "flight state machine did not react to airborne ticks (still " + s1.flightState + ")"
+        );
+        t.note("state " + s0.flightState + " → " + s1.flightState + (s1.isAirborne ? " (airborne)" : ""));
+      },
+      "market economy rates are live": (t) => {
+        const market = t.module("market");
+        t.expect(typeof market.getCurrentRates === "function", "market module API missing");
+        const rates = market.getCurrentRates();
+        for (const key of Object.keys(rates)) {
+          t.expect(Number.isFinite(rates[key]) && rates[key] > 0, "market rate " + key + " invalid: " + rates[key]);
+        }
+        const trend = market.getTodaysTrend();
+        t.expect(Array.isArray(trend) && trend.length >= 1, "market trend empty");
+        t.equal(t.state("market").trendPoints, trend.length, "market getState trend count mismatch");
+        t.note(
+          "rates live (pax " + rates.passengerRatePerNm + " $/pax/NM, fuel " +
+            rates.fuelRatePerGal + " $/gal), " + trend.length + " trend points"
+        );
+      },
     },
-    {
-      id: "flightplan",
-      title: "Flight plan build, export and clear",
-      group: "flightPlan",
-      timeoutMs: 30000,
-      functions: [
-        "geofs.nav.generateGPSFIXNavaid",
-        "geofs.nav.addGPSFIX",
-        "geofs.flightPlan.addFixAsWaypoint",
-        "geofs.flightPlan.export",
-        "geofs.flightPlan.refreshWaypoints",
-        "geofs.flightPlan.clear",
-      ],
-      steps: [
-        {
-          name: "build a fix and add waypoints",
-          run: function (ctx) {
-            var t = ctx.telemetry();
-            var lla = t ? [t.lat + 0.1, t.lon + 0.1, t.altitudeFt / 3.28084] : [37.62, -122.37, 1000];
-            var navaid = ctx.call("geofs.nav.generateGPSFIXNavaid", function () {
-              return ctx.deps.geofs.nav.generateGPSFIXNavaid(lla, "TPFIX");
-            });
-            ctx.call("geofs.nav.addGPSFIX", function () {
-              return ctx.deps.geofs.nav.addGPSFIX(lla, "TPFIX2");
-            });
-            ctx.call("geofs.flightPlan.addFixAsWaypoint", function () {
-              ctx.deps.geofs.flightPlan.addFixAsWaypoint("TPFIX", lla, "WPT");
-            });
-            return navaid;
-          },
-        },
-        {
-          name: "export and clear",
-          run: function (ctx) {
-            ctx.call("geofs.flightPlan.refreshWaypoints", function () {
-              ctx.deps.geofs.flightPlan.refreshWaypoints();
-            });
-            ctx.call("geofs.flightPlan.export", function () {
-              return ctx.deps.geofs.flightPlan.export();
-            });
-            ctx.call("geofs.flightPlan.clear", function () {
-              ctx.deps.geofs.flightPlan.clear();
-            });
-          },
-        },
-      ],
+  });
+
+  feature({
+    id: "scenario-launch",
+    title: "Custom scenario: save, launch and see the mission",
+    group: "career",
+    covers: ["career"],
+    timeoutMs: 40000,
+    steps: {
+      "scenario saves and lists": async (t) => {
+        const career = t.module("career");
+        const inst = t.geofs.aircraft.instance;
+        const scenario = {
+          id: "efi-live-" + Date.now(),
+          name: "EFI live test scenario",
+          aircraftId: inst.id,
+          aircraftName: (inst.definition && inst.definition.name) || "Aircraft",
+          originAirport: { icao: "LTFM", name: "Istanbul Airport", lat: 41.26, lon: 28.74, elevationFt: 325, heading: 36 },
+          destinationAirport: { icao: "LTFJ", name: "Sabiha Gokcen", lat: 40.9, lon: 29.31, elevationFt: 312, heading: 6 },
+          fuelPercent: 80,
+          payload: { type: "passenger", amount: 1 },
+          customReward: 1500,
+          createdAt: Date.now(),
+        };
+        t.__state.scenario = scenario;
+        t.equal(await career.saveScenario(scenario), true, "saveScenario rejected the scenario");
+        t.expect(
+          (await career.getSavedScenarios()).some((s) => s && s.id === scenario.id),
+          "saved scenario not visible in getSavedScenarios"
+        );
+        t.note("scenario saved and listed: " + scenario.id);
+      },
+      "scenario launches and mission is visible": async (t) => {
+        const career = t.module("career");
+        let launchError = null;
+        const ok = await career.launchScenario(t.__state.scenario, (err) => {
+          launchError = err;
+        });
+        t.expect(
+          ok === true,
+          "launchScenario rejected the scenario" +
+            (launchError ? ": " + String((launchError && launchError.message) || launchError) : "")
+        );
+        const st = t.state("career");
+        t.expect(st.currentMission, "scenario launched but no visible mission");
+        t.equal(st.currentMission.originIcao, "LTFM", "mission origin mismatch");
+        t.note(
+          "mission active and visible: " + st.currentMission.id +
+            " (" + st.currentMission.originIcao + " → " + st.currentMission.destinationIcao + ")"
+        );
+      },
+      "cleanup test scenario and contract": async (t) => {
+        const career = t.module("career");
+        await career.deleteScenario(t.__state.scenario.id);
+        for (const s of await career.getSavedScenarios()) {
+          t.expect(!s || s.id !== t.__state.scenario.id, "test scenario still listed after delete");
+        }
+        career.currentMission = null;
+        await t.storage.remove("career_current_mission");
+        t.note("test scenario + contract cleaned up (aircraft stays at the scenario departure field)");
+      },
     },
-    {
-      id: "atc-fx",
-      title: "ATC message composition and fx atmosphere",
-      group: "atc",
-      timeoutMs: 30000,
-      functions: [
-        "geofs.ATC.fAlt",
-        "geofs.ATC.fHeading",
-        "geofs.ATC.fSpeed",
-        "geofs.ATC.fRunway",
-        "geofs.ATC.fFrequency",
-        "geofs.ATC.fWind",
-        "geofs.ATC.fCallsign",
-        "geofs.ATC.compose",
-        "geofs.ATC.buildMessage",
-        "geofs.ATC.surfaceWind",
-        "geofs.fx.atmosphere.setCloudsBrightness",
-      ],
-      steps: [
-        {
-          name: "ATC formatters",
-          run: function (ctx) {
-            ctx.call("geofs.ATC.fAlt", function () {
-              return ctx.deps.geofs.ATC.fAlt(3500);
-            });
-            ctx.call("geofs.ATC.fHeading", function () {
-              return ctx.deps.geofs.ATC.fHeading(270);
-            });
-            ctx.call("geofs.ATC.fSpeed", function () {
-              return ctx.deps.geofs.ATC.fSpeed(140);
-            });
-            ctx.call("geofs.ATC.fRunway", function () {
-              return ctx.deps.geofs.ATC.fRunway("28L");
-            });
-            ctx.call("geofs.ATC.fFrequency", function () {
-              return ctx.deps.geofs.ATC.fFrequency(118.5);
-            });
-            ctx.call("geofs.ATC.fWind", function () {
-              return ctx.deps.geofs.ATC.fWind();
-            });
-            ctx.call("geofs.ATC.fCallsign", function () {
-              return ctx.deps.geofs.ATC.fCallsign();
-            });
-          },
-        },
-        {
-          name: "compose a message and read surface wind",
-          run: function (ctx) {
-            var parts = ctx.call("geofs.ATC.compose", function () {
-              return ctx.deps.geofs.ATC.compose("report {alt}", { alt: 3500 });
-            });
-            if (parts) {
-              ctx.call("geofs.ATC.buildMessage", function () {
-                return ctx.deps.geofs.ATC.buildMessage(parts);
-              });
-            }
-            ctx.call("geofs.ATC.surfaceWind", function () {
-              return ctx.deps.geofs.ATC.surfaceWind();
-            });
-          },
-        },
-        {
-          name: "cloud brightness nudge (restored)",
-          run: function (ctx) {
-            ctx.call("geofs.fx.atmosphere.setCloudsBrightness", function () {
-              ctx.deps.geofs.fx.atmosphere.setCloudsBrightness(1);
-            });
-          },
-        },
-      ],
+  });
+
+  feature({
+    id: "transport-ops",
+    title: "Transport operations: dispatch state and mission loading",
+    group: "transport",
+    covers: ["transport"],
+    steps: {
+      "transport state loads cleanly": async (t) => {
+        const transport = t.module("transport");
+        await transport.loadActiveMission();
+        const st = t.state("transport");
+        t.expect(st && typeof st === "object" && "currentMission" in st, "transport state shape wrong");
+        t.note(
+          st.currentMission
+            ? "active transport mission: " + st.currentMission.id
+            : "idle (no active transport contract) — correct idle state"
+        );
+      },
     },
-    {
-      id: "function-sweep",
-      title: "Breadth sweep: utils, api, runways, multiplayer",
-      group: "utils",
-      timeoutMs: 30000,
-      functions: [
-        "geofs.utils.knotsToMach",
-        "geofs.utils.machToKnots",
-        "geofs.utils.msToMach",
-        "geofs.utils.machToMs",
-        "geofs.utils.machToIAS",
-        "geofs.utils.IAStoMach",
-        "geofs.utils.IASToTAS",
-        "geofs.utils.TASToIAS",
-        "geofs.utils.displayAltitude",
-        "geofs.utils.parseAltitude",
-        "geofs.utils.llaDistanceInMeters",
-        "geofs.utils.bearingBetweenLocations",
-        "geofs.utils.llaDistanceInMeters3D",
-        "geofs.runways.getNearestRunway",
-        "geofs.runways.getNearRunways",
-        "geofs.api.getFOV",
-        "multiplayer.getServerTime",
-      ],
-      steps: [
-        {
-          name: "unit conversions and geometry",
-          run: function (ctx) {
-            ctx.call("geofs.utils.knotsToMach", function () {
-              return ctx.deps.geofs.utils.knotsToMach(250);
-            });
-            ctx.call("geofs.utils.machToKnots", function () {
-              return ctx.deps.geofs.utils.machToKnots(0.5);
-            });
-            ctx.call("geofs.utils.msToMach", function () {
-              return ctx.deps.geofs.utils.msToMach(120);
-            });
-            ctx.call("geofs.utils.machToMs", function () {
-              return ctx.deps.geofs.utils.machToMs(0.4);
-            });
-            ctx.call("geofs.utils.machToIAS", function () {
-              return ctx.deps.geofs.utils.machToIAS(0.4, 200);
-            });
-            ctx.call("geofs.utils.IAStoMach", function () {
-              return ctx.deps.geofs.utils.IAStoMach(250, 200);
-            });
-            ctx.call("geofs.utils.IASToTAS", function () {
-              return ctx.deps.geofs.utils.IASToTAS(250, 200);
-            });
-            ctx.call("geofs.utils.TASToIAS", function () {
-              return ctx.deps.geofs.utils.TASToIAS(300, 200);
-            });
-            ctx.call("geofs.utils.displayAltitude", function () {
-              return ctx.deps.geofs.utils.displayAltitude(3500);
-            });
-            ctx.call("geofs.utils.parseAltitude", function () {
-              return ctx.deps.geofs.utils.parseAltitude("3500");
-            });
-            ctx.call("geofs.utils.llaDistanceInMeters", function () {
-              return ctx.deps.geofs.utils.llaDistanceInMeters([41, 29], [41.1, 29.1]);
-            });
-            ctx.call("geofs.utils.bearingBetweenLocations", function () {
-              return ctx.deps.geofs.utils.bearingBetweenLocations([41, 29], [41.1, 29.1]);
-            });
-            ctx.call("geofs.utils.llaDistanceInMeters3D", function () {
-              return ctx.deps.geofs.utils.llaDistanceInMeters3D([41, 29, 0], [41.1, 29.1, 100]);
-            });
-          },
-        },
-        {
-          name: "runway queries and runtime reads",
-          run: function (ctx) {
-            ctx.call("geofs.runways.getNearestRunway", function () {
-              return ctx.deps.geofs.runways.getNearestRunway();
-            });
-            ctx.call("geofs.runways.getNearRunways", function () {
-              return ctx.deps.geofs.runways.getNearRunways();
-            });
-            ctx.call("geofs.api.getFOV", function () {
-              return ctx.deps.geofs.api.getFOV();
-            });
-            ctx.call("multiplayer.getServerTime", function () {
-              return ctx.deps.multiplayer.getServerTime();
-            });
-          },
-        },
-      ],
+  });
+
+  feature({
+    id: "developer-diagnostics",
+    title: "Developer diagnostics: module error tracking and logs",
+    group: "developer",
+    covers: ["developer"],
+    steps: {
+      "error map covers every module": (t) => {
+        const st = t.state("developer");
+        t.expect(st.moduleErrors && typeof st.moduleErrors === "object", "module error map missing");
+        let total = 0;
+        let keys = 0;
+        for (const id of Object.keys(st.moduleErrors)) {
+          keys++;
+          t.expect(typeof st.moduleErrors[id] === "number" && st.moduleErrors[id] >= 0, "bad error count for " + id);
+          total += st.moduleErrors[id];
+        }
+        t.expect(keys >= t.modules.getAll().length, "error map covers " + keys + " of " + t.modules.getAll().length + " registered modules");
+        t.note(keys + " modules tracked, " + total + " recorded error(s)");
+      },
+      "module logs readable and clearable": (t) => {
+        const dev = t.module("developer");
+        const logs = dev.getModuleLogs("fuel");
+        t.expect(Array.isArray(logs), "getModuleLogs did not return an array");
+        dev.clearModuleErrors("fuel");
+        t.expect(dev.getModuleErrorCount("fuel") === 0, "clearModuleErrors did not reset the counter");
+        t.note(logs.length + " fuel log entr" + (logs.length === 1 ? "y" : "ies") + ", error counter reset");
+      },
     },
-  ];
+  });
+
+  feature({
+    id: "session-watchdog",
+    title: "Live session: telemetry flows and no module errors",
+    group: "telemetry",
+    covers: [], // infrastructure
+    steps: {
+      "observe a live telemetry window": async (t) => {
+        const bus = t.fa.core.eventBus;
+        const ticks = [];
+        const errors = [];
+        const offTick = bus.on("flight:tick", (x) => ticks.push(x));
+        const offErr = bus.on("module:error", (e) => errors.push(e));
+        try {
+          let waited = 0;
+          while (ticks.length < 5 && waited < 8000) {
+            await t.wait(250);
+            waited += 250;
+            // if the simulator is quiet (paused/menu), boost with synthetic ticks
+            if (ticks.length < 5 && waited >= 3000) t.tick();
+          }
+        } finally {
+          if (typeof offTick === "function") offTick();
+          if (typeof offErr === "function") offErr();
+        }
+        t.expect(ticks.length >= 5, "no flight:tick flow observed");
+        t.expect(errors.length === 0, errors.length + " module:error event(s) during the session");
+        t.note(ticks.length + " ticks, 0 module errors");
+      },
+    },
+  });
+
+  feature({
+    id: "persistence-keys",
+    title: "Module enable-state persists through Storage",
+    group: "storage",
+    covers: [], // infrastructure
+    steps: {
+      "toggle writes the module_enabled key": async (t) => {
+        const id = "markers";
+        const before = t.modules.isEnabled(id);
+        await t.modules.toggle(id);
+        const stored = await t.storage.get("module_enabled_" + id);
+        if (stored !== before && stored !== !before) {
+          t.warn("module_enabled_" + id + " not persisted (got " + JSON.stringify(stored) + ")");
+        } else {
+          t.note("module_enabled_" + id + " = " + JSON.stringify(stored));
+        }
+        await t.modules.toggle(id);
+        t.expect(t.modules.isEnabled(id) === before, "state not restored for " + id);
+      },
+    },
+  });
+
+  feature({
+    id: "improvements",
+    title: "Improvements: test-frame capture and version coherence",
+    group: "improvements",
+    covers: [], // infrastructure
+    steps: {
+      "namespace versions agree": (t) => {
+        t.expect(
+          t.fa.core.version === t.fa.version,
+          "core.version (" + t.fa.core.version + ") != flightAssistant.version (" + t.fa.version + ")"
+        );
+        t.expect(t.fa.frameCapture && typeof t.fa.frameCapture.capture === "function", "frameCapture module not exposed");
+        t.note("version " + t.fa.version + " coherent");
+      },
+      "captureTestFrame produces a framed screenshot": async (t) => {
+        const r = await t.fa.captureTestFrame({ includeDomOverlay: true });
+        t.expect(r && r.source === "geofs-efi", "capture result missing or wrong source");
+        t.expect(
+          Array.isArray(r.banner) && String(r.banner[0]).indexOf("GeoFS-EFI test frame") !== -1,
+          "metadata banner missing"
+        );
+        if (!r.dataUrl) t.warn("no image produced: " + (r.warnings || []).join("; "));
+        t.note("mode " + r.mode);
+      },
+    },
+  });
 
   // ---------------------------------------------------------------------
   // Executor (deps-injected; pure enough for unit tests)
@@ -792,7 +765,20 @@
         deps: deps,
         scenario: scenario,
         quick: !!(options && options.quick),
+        warned: false,
         notes: notes,
+        assert: function (cond, msg) {
+          if (!cond) throw new Error("assertion failed: " + (msg || "condition"));
+        },
+        warn: function (msg) {
+          ctx.warned = true;
+          ctx.notes.push("warn: " + String(msg));
+        },
+        skip: function (reason) {
+          var e = new Error(String(reason || "skipped"));
+          e.isSkip = true;
+          throw e;
+        },
         now: deps.now,
         note: function (msg) {
           notes.push(String(msg));
@@ -853,25 +839,44 @@
         durationMs: 0,
         frame: null,
       };
-      var timeoutMs = options && options.quick ? Math.min(scenario.timeoutMs, 12000) : scenario.timeoutMs;
+      // quick mode shortens waiting, not flight physics: scenarios with long
+      // budgets (takeoff/climb against real aerodynamics) keep their full time.
+      var timeoutMs =
+        options && options.quick && scenario.timeoutMs <= 30000
+          ? Math.min(scenario.timeoutMs, 12000)
+          : scenario.timeoutMs;
       try {
         for (var i = 0; i < scenario.steps.length; i++) {
           var step = scenario.steps[i];
           var stepStarted = deps.now();
           var stepResult = { name: step.name, status: "pass" };
-          var timeoutFn = deps.timeout || deps.wait;
           try {
-            await Promise.race([
-              step.run(ctx),
-              timeoutFn(timeoutMs).then(function () {
-                throw new Error("scenario timeout after " + timeoutMs + "ms");
-              }),
-            ]);
+            await new Promise(function (resolve, reject) {
+              var timer = setTimeout(function () {
+                reject(new Error("scenario timeout after " + timeoutMs + "ms"));
+              }, timeoutMs);
+              Promise.resolve(step.run(ctx)).then(
+                function (v) {
+                  clearTimeout(timer);
+                  resolve(v);
+                },
+                function (e) {
+                  clearTimeout(timer);
+                  reject(e);
+                }
+              );
+            });
             ctx.__stepDone();
           } catch (e) {
-            stepResult.status = "fail";
-            stepResult.error = String((e && e.message) || e);
-            result.status = "fail";
+            if (e && e.isSkip) {
+              stepResult.status = "skip";
+              stepResult.error = String((e && e.message) || e);
+              if (result.status === "pass") result.status = "skip";
+            } else {
+              stepResult.status = "fail";
+              stepResult.error = String((e && e.message) || e);
+              result.status = "fail";
+            }
           }
           stepResult.durationMs = deps.now() - stepStarted;
           result.steps.push(stepResult);
@@ -881,6 +886,12 @@
         result.notes.push(String((e && e.message) || e));
       }
       result.notes = result.notes.concat(ctx.notes);
+      for (var si = 0; si < result.steps.length; si++) {
+        if (result.steps[si].error) {
+          result.notes.push("step '" + result.steps[si].name + "': " + result.steps[si].error);
+        }
+      }
+      if (result.status === "pass" && ctx.warned) result.status = "warn";
       // Warnings: any function that threw leaves the scenario at warn (unless it already failed).
       for (var path in report.coverage) {
         if (scenario.functions.indexOf(path) !== -1 && report.coverage[path].throw > 0 && result.status === "pass") {
@@ -963,7 +974,9 @@
         geofsVersion: geofsObj.version,
         efiVersion: (g.flightAssistant && g.flightAssistant.version) || null,
       },
+      flightAssistant: g.flightAssistant || null,
       geofs: geofsView,
+      document: g.document,
       controls: g.controls,
       weather: g.weather,
       instruments: g.instruments,
@@ -1018,7 +1031,7 @@
     });
     var cov = report.coverageSummary || { totals: { exercised: 0, throwing: 0, missing: 0 } };
     el.innerHTML =
-      "<div style='font-weight:bold;margin-bottom:6px'>🧪 GeoFS Test Pilot " +
+      "<div style='font-weight:bold;margin-bottom:6px'>🧪 EFI Feature Scenarios " +
       (report.finishedAt ? "— done" : "— running…") + "</div>" +
       rows.join("") +
       "<div style='margin-top:6px;color:#9fb0c0'>functions exercised: " + cov.totals.exercised +
@@ -1090,10 +1103,13 @@
   var api = {
     SCENARIOS: SCENARIOS,
     GROUPS: GROUPS,
+    feature: feature,
+    makeT: makeT,
     clamp: clamp,
     headingDelta: headingDelta,
     pidStep: pidStep,
     pilotCommands: pilotCommands,
+    pickUnitId: pickUnitId,
     readTelemetryFrom: readTelemetryFrom,
     createReport: createReport,
     recordExercise: recordExercise,

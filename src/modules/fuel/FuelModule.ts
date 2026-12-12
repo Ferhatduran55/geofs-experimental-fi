@@ -21,6 +21,27 @@ export class FuelModule implements IModule {
     return this._isEnabled;
   }
 
+  /** Observable live state for the feature test kit. */
+  getState(): {
+    isActive: boolean;
+    fuelPercentage: number;
+    currentFuelGal: number;
+    consumptionRateGalPerSec: number;
+    lastUpdateTime: number;
+    ticksHandled: number;
+    currentAircraftId: number;
+  } {
+    return {
+      isActive: FuelEngine.isActive,
+      fuelPercentage: FuelEngine.fuelPercentage,
+      currentFuelGal: FuelEngine.currentFuelGal,
+      consumptionRateGalPerSec: FuelEngine.consumptionRateGalPerSec,
+      lastUpdateTime: FuelEngine.lastUpdateTime,
+      ticksHandled: FuelEngine.ticksHandled,
+      currentAircraftId: FuelEngine.currentAircraftId,
+    };
+  }
+
   async init(core: ICoreEngine): Promise<void> {
     this.core = core;
     await FuelEngine.initialize();

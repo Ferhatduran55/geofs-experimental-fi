@@ -58,6 +58,10 @@ export class TransportModule implements IModule {
     log.info("TransportModule disabled");
   }
 
+  getState(): { currentMission: TransportMission | null } {
+    return { currentMission: this.currentMission };
+  }
+
   async loadActiveMission(): Promise<void> {
     const saved = await Storage.get("career_current_mission");
     if (saved && typeof saved === "object") {

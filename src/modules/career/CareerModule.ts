@@ -8,6 +8,7 @@ import { findNearestAirport, calculateDistanceNm, calculateDistanceNmPrecise } f
 import { FinancialEngine, type FlightFinancials } from "./FinancialEngine";
 import FuelEngine from "../fuel/FuelEngine";
 import { FlightStateMachine } from "./FlightStateMachine";
+import CustomScenarioEngine, { type CustomScenario } from "./CustomScenarioEngine";
 import { MarketEngine } from "./MarketEngine";
 import { TransportEngine, type TransportMission } from "./TransportEngine";
 import renderCareerTab from "./views/CareerTab";
@@ -200,6 +201,44 @@ export class CareerModule implements IModule {
     this.stateMachine?.reset();
 
     log.info("CareerModule disabled");
+  }
+
+  getState(): {
+    balance: number;
+    logbookEntries: number;
+    currentMission: TransportMission | null;
+    availableMissions: number;
+    flightState: string;
+    isAirborne: boolean;
+  } {
+    let entries = 0;
+    for (const key of Object.keys(this.logbook)) {
+      entries += (this.logbook[key] || []).length;
+    }
+    return {
+      balance: this.balance,
+      logbookEntries: entries,
+      currentMission: this.currentMission,
+      availableMissions: this.availableMissions.length,
+      flightState: this.stateMachine ? String(this.stateMachine.getState()) : "UNKNOWN",
+      isAirborne: this.stateMachine ? this.stateMachine.isAirborne() : false,
+    };
+  }
+
+  async getSavedScenarios(): Promise<CustomScenario[]> {
+    return CustomScenarioEngine.getSavedScenarios();
+  }
+
+  async saveScenario(scenario: CustomScenario): Promise<boolean> {
+    return CustomScenarioEngine.saveScenario(scenario);
+  }
+
+  async deleteScenario(id: string): Promise<boolean> {
+    return CustomScenarioEngine.deleteScenario(id);
+  }
+
+  async launchScenario(scenario: CustomScenario, onError?: (err: unknown) => void): Promise<boolean> {
+    return CustomScenarioEngine.launchCustomScenario(scenario, undefined, onError);
   }
 
   async loadData(): Promise<void> {

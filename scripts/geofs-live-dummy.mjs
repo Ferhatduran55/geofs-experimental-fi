@@ -15,9 +15,14 @@
  *                             --remote-debugging-port=9222 (default)
  *   --url geo-fs.com          tab URL pattern to attach to (default "geo-fs.com")
  *   --open <full-url>         open the URL in a new tab of the attached browser
- *   --launch <chromium>       spawn a Chromium-family binary yourself (headless
- *                             unless --headed); opens GeoFS unless --open is set
- *   --headed                  with --launch: show the browser window
+ *   --launch <chromium>|auto  spawn a Chromium-family binary yourself (headless
+ *                             unless --headed); "auto" finds Brave/Chrome/Edge;
+ *                             opens GeoFS unless --open is set
+ *   --headed                  with --launch: show the browser window (default is
+ *                             headless — no window needs to be opened)
+ *   --force-extension         always inject dist/index.user.js even when an
+ *                             up-to-date extension is already installed
+ *   --no-harness              skip injecting scripts/geofs-live-check.js
  *   --mock                    serve scripts/mock/mock-geofs.html locally and run
  *                             against it (offline smoke target)
  *   --serve-only              only serve the mock page (manual use)
@@ -49,6 +54,8 @@ export function parseArgs(argv) {
     url: "geo-fs.com",
     open: null,
     launch: null,
+    forceExtension: false,
+    withHarness: true,
     mock: false,
     serveOnly: false,
     withPilot: false,
@@ -65,7 +72,13 @@ export function parseArgs(argv) {
       case "--attach": opts.attach = next(); break;
       case "--url": opts.url = next(); break;
       case "--open": opts.open = next(); break;
-      case "--launch": opts.launch = next(); break;
+      case "--launch": {
+        const v = argv[i + 1] && !argv[i + 1].startsWith("--") ? next() : "auto";
+        opts.launch = v;
+        break;
+      }
+      case "--force-extension": opts.forceExtension = true; break;
+      case "--no-harness": opts.withHarness = false; break;
       case "--mock": opts.mock = true; break;
       case "--serve-only": opts.serveOnly = true; opts.mock = true; break;
       case "--with-pilot": opts.withPilot = true; break;
@@ -87,14 +100,60 @@ export function pickTarget(targets, urlPattern) {
   return matches[0] || null;
 }
 
-export function buildInjectionPlan(withPilot) {
-  const plan = [
-    { name: "prologue", source: "inline" },
-    { name: "geofs-efi userscript", source: "file", path: "dist/index.user.js" },
-    { name: "module tests", source: "file", path: "scripts/geofs-module-tests.js" },
-  ];
-  if (withPilot) plan.push({ name: "test pilot", source: "file", path: "scripts/geofs-test-pilot.js" });
+export function buildInjectionPlan(options) {
+  const opts = options || {};
+  const plan = [{ name: "prologue", source: "inline" }];
+  if (opts.injectExtension !== false) {
+    plan.push({ name: "geofs-efi userscript", source: "file", path: "dist/index.user.js" });
+  }
+  plan.push({ name: "module tests", source: "file", path: "scripts/geofs-module-tests.js" });
+  if (opts.withHarness !== false) {
+    plan.push({ name: "live-check harness", source: "file", path: "scripts/geofs-live-check.js" });
+  }
+  if (opts.withPilot) plan.push({ name: "test pilot", source: "file", path: "scripts/geofs-test-pilot.js" });
   return plan;
+}
+
+/**
+ * Locate a Chromium-family browser (Brave, Chrome, Edge, Chromium) on the
+ * current OS so `--launch auto` needs no manual path. Pure and injectable.
+ */
+export function findBrowserPath({ platform, env, existsSync }) {
+  const pf = env.PROGRAMFILES || "C:\\Program Files";
+  const pf86 = env["PROGRAMFILES(X86)"] || "C:\\Program Files (x86)";
+  const local = env.LOCALAPPDATA || "";
+  const candidates =
+    platform === "win32"
+      ? [
+          `${pf}\\BraveSoftware\\Brave-Browser\\Application\\brave.exe`,
+          `${pf86}\\BraveSoftware\\Brave-Browser\\Application\\brave.exe`,
+          local ? `${local}\\BraveSoftware\\Brave-Browser\\Application\\brave.exe` : null,
+          `${pf}\\Google\\Chrome\\Application\\chrome.exe`,
+          `${pf86}\\Google\\Chrome\\Application\\chrome.exe`,
+          local ? `${local}\\Google\\Chrome\\Application\\chrome.exe` : null,
+          `${pf86}\\Microsoft\\Edge\\Application\\msedge.exe`,
+          `${pf}\\Microsoft\\Edge\\Application\\msedge.exe`,
+        ]
+      : platform === "darwin"
+        ? [
+            "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+            "/Applications/Chromium.app/Contents/MacOS/Chromium",
+          ]
+        : [
+            "/usr/bin/brave-browser",
+            "/usr/bin/brave",
+            "/usr/bin/google-chrome",
+            "/usr/bin/chromium",
+            "/usr/bin/chromium-browser",
+            "/usr/bin/microsoft-edge",
+            "/snap/bin/chromium",
+          ];
+  for (const path of candidates) {
+    if (path && existsSync(path)) return path;
+  }
+  return null;
 }
 
 export function summarizeReport(report) {
@@ -110,22 +169,40 @@ export function summarizeReport(report) {
 const PROLOGUE = `(() => {
   window.unsafeWindow = window.unsafeWindow || window;
   // Act as a minimal userscript manager host: the extension legitimately
-  // expects GM.getValue/setValue/deleteValue from Tampermonkey et al.
-  if (typeof GM === "undefined" || typeof GM.getValue !== "function") {
-    const backing = window.localStorage;
-    const gmShim = {
-      getValue: async (k, d) => {
-        const raw = backing.getItem("gm::" + k);
-        return raw === null ? d : JSON.parse(raw);
-      },
-      setValue: async (k, v) => {
-        backing.setItem("gm::" + k, JSON.stringify(v));
-      },
-      deleteValue: async (k) => {
-        backing.removeItem("gm::" + k);
-      },
-    };
-    window.GM = Object.assign(typeof GM === "undefined" ? {} : GM, gmShim);
+  // expects GM.getValue/setValue/deleteValue from Tampermonkey et al. Storage
+  // falls back to memory when the page denies localStorage (Brave shields and
+  // similar protections throw SecurityError there).
+  try {
+    if (typeof GM === "undefined" || typeof GM.getValue !== "function") {
+      let backing;
+      try {
+        backing = window.localStorage;
+        void backing.length;
+      } catch (e) {
+        const mem = new Map();
+        backing = {
+          getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+          setItem: (k, v) => mem.set(k, String(v)),
+          removeItem: (k) => mem.delete(k),
+          get length() { return mem.size; },
+        };
+      }
+      const gmShim = {
+        getValue: async (k, d) => {
+          const raw = backing.getItem("gm::" + k);
+          return raw === null ? d : JSON.parse(raw);
+        },
+        setValue: async (k, v) => {
+          backing.setItem("gm::" + k, JSON.stringify(v));
+        },
+        deleteValue: async (k) => {
+          backing.removeItem("gm::" + k);
+        },
+      };
+      window.GM = Object.assign(typeof GM === "undefined" ? {} : GM, gmShim);
+    }
+  } catch (e) {
+    // never break the host page
   }
   window.__GEOFS_MODULE_TESTS_NO_AUTORUN__ = true;
   window.__GEOFS_TEST_PILOT_NO_AUTORUN__ = true;
@@ -259,11 +336,7 @@ async function waitForTarget(hostPort, urlPattern, timeoutMs) {
   }
 }
 
-async function main() {
-  const opts = parseArgs(process.argv.slice(2));
-  const plan = buildInjectionPlan(opts.withPilot);
-
-  // Validate the plan against the workspace.
+function validatePlan(plan) {
   const missing = [];
   for (const item of plan) {
     if (item.source === "file" && !existsSync(join(ROOT, item.path))) missing.push(item.path);
@@ -273,8 +346,30 @@ async function main() {
       "missing files: " + missing.join(", ") + " — run `npm run build` for dist/index.user.js"
     );
   }
-  log(`injection plan: ${plan.map((p) => p.name).join(" → ")}`);
+}
+
+const EXTENSION_PROBE = `(() => {
+  const fa = window.flightAssistant;
+  return fa
+    ? {
+        version: fa.version || "unknown",
+        ready: !!(fa.status && fa.status.ready),
+        modern: typeof fa.captureTestFrame === "function",
+      }
+    : null;
+})()`;
+
+async function main() {
+  const opts = parseArgs(process.argv.slice(2));
+
   if (opts.dryRun) {
+    const plan = buildInjectionPlan({
+      withPilot: opts.withPilot,
+      withHarness: opts.withHarness,
+      injectExtension: true,
+    });
+    validatePlan(plan);
+    log(`injection plan: ${plan.map((p) => p.name).join(" → ")}`);
     log("dry-run ok: files present, plan valid");
     return 0;
   }
@@ -291,6 +386,22 @@ async function main() {
       await new Promise(() => {});
     }
     opts.url = mockHandle.url;
+  }
+
+  if (opts.launch === "auto") {
+    opts.launch = findBrowserPath({
+      platform: process.platform,
+      env: process.env,
+      existsSync,
+    });
+    if (!opts.launch) {
+      throw new Error(
+        "--launch auto: no Chromium-family browser found (Brave/Chrome/Edge/Chromium).\n" +
+          "Pass an explicit binary: npm run live:dummy -- --launch \"C:\\path\\to\\brave.exe\"\n" +
+          "or attach to a running browser instead (see the file header)."
+      );
+    }
+    log("auto-detected browser:", opts.launch);
   }
 
   if (opts.launch) {
@@ -325,38 +436,65 @@ async function main() {
     // 1. Prologue (userscript sandbox shims + disable kit auto-run)
     await evaluate(cdp, sessionId, PROLOGUE);
 
-    // 2. Inject the extension and the test kits
+    // 2. Detect an already-installed extension (e.g. Tampermonkey) so we test
+    //    what the user actually runs instead of booting a duplicate copy.
+    const pre = await evaluate(cdp, sessionId, EXTENSION_PROBE);
+    let injectExtension = true;
+    if (pre && !opts.forceExtension) {
+      if (pre.modern) {
+        injectExtension = false;
+        log(`using the already-installed geofs-efi ${pre.version} — not injecting a duplicate`);
+      } else {
+        log(
+          `installed geofs-efi ${pre.version} looks outdated (no captureTestFrame) — ` +
+            `injecting the fresh build; reinstall dist/index.user.js in your userscript manager`
+        );
+      }
+    }
+
+    const plan = buildInjectionPlan({
+      withPilot: opts.withPilot,
+      withHarness: opts.withHarness,
+      injectExtension,
+    });
+    validatePlan(plan);
+    log(`injection plan: ${plan.map((p) => p.name).join(" → ")}`);
+
+    // 3. Inject the extension (when needed) and the test kits
     for (const item of plan) {
-      const source = item.source === "inline" ? PROLOGUE : readFileSync(join(ROOT, item.path), "utf8");
       if (item.source === "inline") continue;
+      const source = readFileSync(join(ROOT, item.path), "utf8");
       await evaluate(cdp, sessionId, source + `\n//# sourceURL=${item.path}`);
       log("injected:", item.name);
     }
 
-    // 3. Wait for the extension to boot against the live sim
+    // 4. Wait for a fully-booted MODERN extension (captureTestFrame present).
+    //    Polling for the namespace shape (not just readiness) avoids racing a
+    //    half-booted fresh copy against an older pre-installed one.
     const readyDeadline = Date.now() + 90000;
     for (;;) {
-      const state = await evaluate(
-        cdp,
-        sessionId,
-        `(() => {
-          const fa = window.flightAssistant;
-          return fa ? { version: fa.version, ready: !!(fa.status && fa.status.ready) } : null;
-        })()`
-      );
-      if (state && state.ready) {
+      const state = await evaluate(cdp, sessionId, EXTENSION_PROBE);
+      if (state && state.ready && state.modern) {
         log("geofs-efi booted, version", state.version);
         break;
       }
       if (Date.now() > readyDeadline) {
-        if (state) log("extension present but not marked ready — running tests anyway");
-        else throw new Error("geofs-efi did not inject within 90s (userscript failed to boot?)");
+        if (state && state.ready) {
+          log(
+            "the active geofs-efi build lacks captureTestFrame — running tests against it " +
+              "(namespace-shape will report the outdated build)"
+          );
+        } else if (state) {
+          log("extension present but not marked ready — running tests anyway");
+        } else {
+          throw new Error("geofs-efi did not inject within 90s (userscript failed to boot?)");
+        }
         break;
       }
       await new Promise((r) => setTimeout(r, 500));
     }
 
-    // 4. Run the dynamic module tests against the live connection
+    // 5. Run the dynamic module tests against the live connection
     log("running module tests…");
     const report = await evaluate(
       cdp,
@@ -367,7 +505,7 @@ async function main() {
     const summary = summarizeReport(report);
     log(`module tests: ${summary.pass} pass / ${summary.warn} warn / ${summary.fail} fail / ${summary.skip} skip`);
 
-    // 5. Optional AI pilot scenarios
+    // 6. Optional AI pilot scenarios
     let pilotReport = null;
     if (opts.withPilot) {
       log("running test pilot scenarios (quick)…");
@@ -381,7 +519,7 @@ async function main() {
       log(`pilot scenarios: ${ps.pass} pass / ${ps.warn} warn / ${ps.fail} fail / ${ps.skip} skip`);
     }
 
-    // 6. Artifacts: report + screenshot
+    // 7. Artifacts: report + screenshot
     const outDir = opts.out || join(ROOT, "artifacts", "live-dummy", new Date().toISOString().replace(/[:.]/g, "-"));
     mkdirSync(outDir, { recursive: true });
     writeFileSync(join(outDir, "report.json"), JSON.stringify({ when: new Date().toISOString(), moduleTests: report, pilot: pilotReport }, null, 2));

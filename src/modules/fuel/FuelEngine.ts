@@ -29,6 +29,8 @@ export class FuelEngine {
   static lastAircraftMassKg: number | null = null;
   static currentAircraftId: number = -1;
   static lastUpdateTime: number = 0;
+  /** Test harness observability: flight:tick events accepted while active. */
+  static ticksHandled: number = 0;
 
   static capacityMultiplier: number = 1.0;
   static consumptionMultiplier: number = 1.0;
@@ -400,6 +402,7 @@ export class FuelEngine {
 
   static tickUpdate(deltaTime: number): void {
     if (!this.isActive) return;
+    this.ticksHandled += 1;
 
     const geofs = (unsafeWindow as any).geofs;
     if (!geofs || isGeoFSPaused(geofs)) return;
