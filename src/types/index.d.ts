@@ -367,6 +367,8 @@ declare namespace ExperimentalFlightInterface {
     Storage?: typeof FlightStorage;
     Career?: typeof Career;
     getAircraftKey?: () => string | null;
+    frameCapture?: any;
+    captureTestFrame?: (options?: any) => Promise<any>;
   }
 }
 

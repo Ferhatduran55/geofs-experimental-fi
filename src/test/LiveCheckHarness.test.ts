@@ -29,6 +29,8 @@ interface LiveCheckHarness {
   validateAirportList: (map: unknown) => { ok: boolean; count: number; errors: string[] };
   validateComFrequencies: (map: unknown) => { ok: boolean; count: number; errors: string[] };
   summarize: (report: unknown) => { pass: number; warn: number; fail: number; info: number };
+  captureFrame: () => Promise<{ source: string; status: string; result: any }>;
+  saveFrame: () => void;
 }
 
 function loadHarness(): LiveCheckHarness {
@@ -136,6 +138,33 @@ describe("GeoFS live-check harness", () => {
     const com = harness.validateComFrequencies({ EHAM: { TWR: 118.7, GND: 121.8 }, BAD: { TWR: 155 } });
     expect(com.ok).toBe(false);
     expect(com.errors.join(" ")).toContain("out of COM range");
+  });
+
+  it("captureFrame() delegates to the geofs-efi userscript capture when injected", async () => {
+    const calls: any[] = [];
+    (globalThis as any).flightAssistant = {
+      captureTestFrame: async (opts: any) => {
+        calls.push(opts);
+        return { ok: true, mode: "dom", dataUrl: "data:image/png;base64,ZZZ", width: 4, height: 3, warnings: [] };
+      },
+    };
+    try {
+      const frame = await harness.captureFrame();
+      expect(frame.source).toBe("geofs-efi");
+      expect(frame.status).toBe("pass");
+      expect(frame.result.dataUrl).toContain("base64,ZZZ");
+      expect(calls).toHaveLength(1);
+    } finally {
+      delete (globalThis as any).flightAssistant;
+    }
+  });
+
+  it("captureFrame() falls back to a standalone capture without EFI and never throws", async () => {
+    const frame = await harness.captureFrame();
+    expect(frame.source).toBe("harness");
+    expect(["warn", "fail"]).toContain(frame.status);
+    expect(frame.result).toHaveProperty("capturedAt");
+    expect(Array.isArray(frame.result.warnings)).toBe(true);
   });
 
   it("summarizes nested report statuses", () => {

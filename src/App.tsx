@@ -7,6 +7,7 @@ import Logger from "./shared/Logger";
 import Notify from "./shared/Notify";
 import { Container, Button } from "./layouts/Assistant";
 import getAssistantMountPoints from "./assets/json/UserInterface";
+import FrameCapture from "./shared/FrameCapture";
 import Toaster from "./components/Toaster";
 import { ModalUI } from "./components/Modal";
 import { core } from "./core/CoreEngine";
@@ -88,6 +89,9 @@ const App: Component = () => {
         instance: { icons: {} },
         status,
         Storage,
+        frameCapture: FrameCapture,
+        captureTestFrame: (options?: Parameters<typeof FrameCapture.capture>[0]) =>
+          FrameCapture.capture(options),
       };
 
       // 2. Register all built-in modules into CoreEngine

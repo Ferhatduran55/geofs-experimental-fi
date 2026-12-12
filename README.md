@@ -48,6 +48,8 @@ Run it on the real simulator:
 
 To verify an EFI deployment on top of that, `npm run build`, install `dist/index.user.js`, reload GeoFS and run the harness again: the deployment section reports the injected userscript runtime and checks that its meta version matches the built version.
 
+The harness can also grab a **test frame** (`GeoFSLiveCheck.captureFrame()`, or the panel's **Capture Frame** / **Save PNG** buttons) for extension verification: when the GeoFS-EFI userscript is injected it uses the extension's own `flightAssistant.captureTestFrame()`, so the PNG shows the live game render together with the extension UI and a metadata banner (versions, aircraft, timestamp). The same capture is available from the extension itself via the **Developer & Diagnostics** panel's "Capture Test Frame" button or `flightAssistant.captureTestFrame()` in the console.
+
 The API surface embedded in the harness is generated from `src/types/geofs.d.ts`:
 
 ```sh

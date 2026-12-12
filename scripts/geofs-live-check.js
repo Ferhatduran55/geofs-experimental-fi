@@ -13,6 +13,7 @@
  *        GeoFSLiveCheck.run()              // full run
  *        GeoFSLiveCheck.run({ sample: 0 }) // audit every listed aircraft
  *        GeoFSLiveCheck.download()         // save the JSON report
+ *        GeoFSLiveCheck.captureFrame()     // grab a game + EFI test frame (PNG)
  *        window.__GEOFS_LIVE_REPORT__      // machine readable report
  *
  * Pure helpers (diffSurface, classifyAircraftRecord, validators) are exported
@@ -587,6 +588,113 @@
     }
   }
 
+  /** Minimal standalone capture used when the EFI userscript is not injected. */
+  async function harnessCapture() {
+    const g = ref();
+    const doc = g.document;
+    const warnings = [];
+    const out = {
+      ok: false,
+      mode: "unavailable",
+      dataUrl: null,
+      width: 0,
+      height: 0,
+      warnings,
+      source: "harness",
+      capturedAt: new Date().toISOString(),
+    };
+    const viewer = g.geofs && g.geofs.api && g.geofs.api.viewer;
+    const canvas = (viewer && (viewer.canvas || (viewer.scene && viewer.scene.canvas))) || (doc && doc.querySelector("canvas"));
+    if (!canvas) {
+      warnings.push("no game canvas found");
+      return out;
+    }
+    try {
+      if (viewer && viewer.render) viewer.render();
+    } catch (e) {
+      warnings.push("render failed: " + String(e));
+    }
+    let dataUrl = null;
+    try {
+      dataUrl = canvas.toDataURL("image/png");
+    } catch (e) {
+      warnings.push("canvas.toDataURL failed: " + String(e));
+    }
+    if (!dataUrl) return out;
+    out.width = canvas.width || 0;
+    out.height = canvas.height || 0;
+    out.dataUrl = dataUrl;
+    out.ok = true;
+    out.mode = "game-only";
+    if (doc && typeof doc.createElement === "function") {
+      try {
+        const c = doc.createElement("canvas");
+        c.width = out.width;
+        c.height = out.height + 32;
+        const ctx = c.getContext && c.getContext("2d");
+        if (ctx) {
+          const img = new Image();
+          await new Promise(function (resolve, reject) {
+            img.onload = resolve;
+            img.onerror = reject;
+            img.src = dataUrl;
+          });
+          ctx.drawImage(img, 0, 0);
+          ctx.fillStyle = "rgba(10,16,24,0.9)";
+          ctx.fillRect(0, out.height, out.width, 32);
+          ctx.fillStyle = "#dce6f0";
+          ctx.font = "13px monospace";
+          ctx.fillText(
+            "GeoFS Live Check frame | " + out.capturedAt + " | geofs " + (g.geofs.version ?? "?") + " | EFI not injected",
+            8,
+            out.height + 20
+          );
+          dataUrl = c.toDataURL("image/png");
+          out.height += 32;
+          out.mode = "annotated";
+        }
+      } catch (e) {
+        warnings.push("banner composite failed: " + String(e));
+      }
+    }
+    out.dataUrl = dataUrl;
+    return out;
+  }
+
+  /**
+   * Capture a game frame for extension testing. Prefers the GeoFS-EFI
+   * userscript's own captureTestFrame (game + extension UI overlay), and
+   * falls back to a standalone game frame when EFI is not injected.
+   */
+  async function captureFrame(options) {
+    const g = ref();
+    const efiCapture =
+      g.flightAssistant && typeof g.flightAssistant.captureTestFrame === "function"
+        ? g.flightAssistant.captureTestFrame
+        : null;
+    if (efiCapture) {
+      try {
+        const result = await efiCapture({ includeDomOverlay: true });
+        return { source: "geofs-efi", status: result && result.ok ? "pass" : "warn", result };
+      } catch (e) {
+        const fallback = await harnessCapture();
+        fallback.warnings.unshift("EFI captureTestFrame failed: " + String((e && e.message) || e));
+        return { source: "harness", status: fallback.ok ? "warn" : "fail", result: fallback };
+      }
+    }
+    const result = await harnessCapture();
+    return { source: "harness", status: result.ok ? "warn" : "fail", result };
+  }
+
+  function saveFrame() {
+    const frame = lastReport && lastReport.frame && lastReport.frame.result;
+    if (!frame || !frame.dataUrl) return;
+    const a = ref().document.createElement("a");
+    a.href = frame.dataUrl;
+    a.download = "geofs-live-frame-" + Date.now() + ".png";
+    a.click();
+  }
+
   function deploymentChecks() {
     const g = ref();
     const checks = [];
@@ -682,8 +790,18 @@
         failed.length ? "#ff8f8f" : "#7ee2a0");
       for (const f of failed) rows.push("<div style='color:#ff8f8f;padding-left:136px'>" + f.id + ": " + f.error + "</div>");
     }
+    if (report.frame && report.frame.result && report.frame.result.dataUrl) {
+      rows.push(
+        "<div style='margin:8px 0'><img src='" + report.frame.result.dataUrl +
+        "' alt='test frame' style='width:100%;border-radius:6px;border:1px solid #3b4a5a'/>" +
+        "<div style='color:#9fb0c0;margin-top:2px'>frame: " + report.frame.source +
+        " / " + report.frame.result.mode + "</div></div>"
+      );
+    }
     rows.push(
-      "<div style='margin-top:10px;display:flex;gap:6px'>" +
+      "<div style='margin-top:10px;display:flex;gap:6px;flex-wrap:wrap'>" +
+      "<button id='glc-frame'>Capture Frame</button>" +
+      "<button id='glc-save-frame'>Save PNG</button>" +
       "<button id='glc-download'>Download JSON</button>" +
       "<button id='glc-copy'>Copy summary</button>" +
       "<button id='glc-rerun'>Re-run</button></div>"
@@ -698,6 +816,14 @@
         .catch(function () { ref().prompt("Copy report:", text); });
     });
     panel.querySelector("#glc-rerun").addEventListener("click", function () { run(); });
+    panel.querySelector("#glc-frame").addEventListener("click", function () {
+      captureFrame().then(function (frame) {
+        lastReport = lastReport || {};
+        lastReport.frame = frame;
+        renderPanel(lastReport);
+      });
+    });
+    panel.querySelector("#glc-save-frame").addEventListener("click", function () { saveFrame(); });
   }
 
   let lastReport = null;
@@ -753,6 +879,11 @@
     await phase("deployment", async function () {
       return deploymentChecks();
     });
+    if (options.frame !== false) {
+      await phase("frame", function () {
+        return captureFrame(options);
+      });
+    }
     report.finishedAt = new Date().toISOString();
     report.summary = summarize(report);
     lastReport = report;
@@ -768,6 +899,8 @@
     API_SURFACE,
     run,
     download,
+    captureFrame,
+    saveFrame,
     waitForGeoFS,
     auditSurface,
     collectRealData,
