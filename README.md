@@ -37,26 +37,20 @@ npm run verify:release
 
 ## Live GeoFS verification
 
-`scripts/geofs-live-check.js` is a standalone verification harness that runs **inside the real GeoFS page**. It connects to the live simulator, downloads real datasets (navaids, runways, fixes, aircraft list), detects dummy or broken aircraft definition records, exercises the live API functions (utils, nav, radio, weather, ATC, autopilot, fx, instruments, multiplayer) and audits every declared API name in `src/types/geofs.d.ts` against the actual runtime objects.
-
-Run it on the real simulator:
+Verification happens **on the real simulator**: the zero-dependency dummy (`scripts/geofs-live-dummy.mjs`) connects to a real GeoFS tab over CDP and runs the extension's own test kits (module tests + feature scenarios) inside the live page.
 
 1. Open [GeoFS](https://www.geo-fs.com/geofs.php?v=3.9) or [Beta v4](https://beta.geo-fs.com/geofs.php?v=4) and wait until the aircraft is loaded.
-2. Paste the contents of `scripts/geofs-live-check.js` into the browser console (or install it as a userscript; it auto-runs on `geo-fs.com` hosts).
-3. Read the on-page panel. The machine-readable report is available as `window.__GEOFS_LIVE_REPORT__` and via the **Download JSON** button.
-4. Re-run with `GeoFSLiveCheck.run()`, or `GeoFSLiveCheck.run({ sample: 0 })` to audit every listed aircraft record.
+2. Run `npm run build` and then `npm run live:dummy -- --launch auto --with-pilot` (finds Brave/Chrome/Edge and runs headless; use `--headed` to watch, or attach mode via `--remote-debugging-port=9222`).
+3. Read the on-page panels / console: module tests report to `window.__GEOFS_MODULE_TEST_REPORT__`, feature scenarios to `window.__GEOFS_TEST_PILOT_REPORT__`.
 
-To verify an EFI deployment on top of that, `npm run build`, install `dist/index.user.js`, reload GeoFS and run the harness again: the deployment section reports the injected userscript runtime and checks that its meta version matches the built version.
-
-The harness can also grab a **test frame** (`GeoFSLiveCheck.captureFrame()`, or the panel's **Capture Frame** / **Save PNG** buttons) for extension verification: when the GeoFS-EFI userscript is injected it uses the extension's own `flightAssistant.captureTestFrame()`, so the PNG shows the live game render together with the extension UI and a metadata banner (versions, aircraft, timestamp). The same capture is available from the extension itself via the **Developer & Diagnostics** panel's "Capture Test Frame" button or `flightAssistant.captureTestFrame()` in the console.
+A test frame showing the live game render together with the extension UI and a metadata banner (versions, aircraft, timestamp) is available via the **Developer & Diagnostics** panel's "Capture Test Frame" button or `flightAssistant.captureTestFrame()` in the console.
 
 ## Live feature scenarios (Test Pilot)
 
 `scripts/geofs-test-pilot.js` runs **feature scenarios for this extension on the live simulator** — GeoFS is the environment, not the subject: the suite verifies what *geofs-efi* brings module by module (UI, fuel, markers/navigation icons, radar, aircraft config, career + custom scenarios, market, transport, developer diagnostics, lifecycle, persistence, capture), not GeoFS's own API surface. Paste it into the console on a `geo-fs.com` page (or install as a userscript) — it auto-runs once GeoFS is ready and shows an on-page panel.
 
-Every module of the extension is owned by at least one feature test — a contract enforced by `npm run registries:check`. The catalog below is auto-generated from `scripts/geofs-test-pilot.js` (`npm run registries:sync`):
+Every module of the extension is owned by at least one feature test. The catalog below mirrors `scripts/geofs-test-pilot.js`:
 
-<!-- efisync:features -->
 | Feature test | Covers | What it verifies |
 |---|---|---|
 | `ui-shell` | — | Extension UI: config button, panel and module tabs |
@@ -72,7 +66,6 @@ Every module of the extension is owned by at least one feature test — a contra
 | `session-watchdog` | — | Live session: telemetry flows and no module errors |
 | `persistence-keys` | — | Module enable-state persists through Storage |
 | `improvements` | — | Improvements: test-frame capture and version coherence |
-<!-- efisync:end -->
 
 Every result lands in a report (`window.__GEOFS_TEST_PILOT_REPORT__`) and each scenario can capture a test frame (uses the EFI capture when the userscript is injected).
 
@@ -145,14 +138,7 @@ npm run mock:serve         # serve the mock GeoFS page for manual testing
 
 Artifacts (report + screenshots) land in `artifacts/live-dummy/<timestamp>/` (gitignored). The dummy prologue provides the userscript-manager APIs (`GM.getValue/setValue`, `unsafeWindow`) the extension expects, so the same built file runs unchanged under Tampermonkey or the dummy — with an in-memory fallback when the browser blocks `localStorage` (e.g. Brave shields).
 
-When the extension is already installed (Tampermonkey), the dummy tests **that installed build** and only injects `dist/index.user.js` when it is missing or outdated (`--force-extension` always injects). The live-check harness is included by default (`--no-harness` to skip).
-
-The API surface embedded in the harness is generated from `src/types/geofs.d.ts`:
-
-```sh
-npm run live:surface   # regenerate after changing the declarations
-npm run live:check     # CI guard: fail if the embedded surface is stale
-```
+When the extension is already installed (Tampermonkey), the dummy tests **that installed build** and only injects `dist/index.user.js` when it is missing or outdated (`--force-extension` always injects).
 
 ## Contributing
 

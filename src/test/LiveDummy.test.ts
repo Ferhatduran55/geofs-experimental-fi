@@ -46,12 +46,11 @@ describe("GeoFS live dummy client — CLI plan", () => {
       "prologue",
       "geofs-efi userscript",
       "module tests",
-      "live-check harness",
     ]);
     expect(plan[1].path).toBe("dist/index.user.js");
     const withPilot = buildInjectionPlan({ withPilot: true });
     expect(withPilot[withPilot.length - 1].path).toBe("scripts/geofs-test-pilot.js");
-    const installed = buildInjectionPlan({ injectExtension: false, withHarness: false });
+    const installed = buildInjectionPlan({ injectExtension: false });
     expect(installed.map((p: any) => p.name)).toEqual(["prologue", "module tests"]);
   });
 

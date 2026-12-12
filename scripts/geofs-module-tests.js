@@ -313,22 +313,6 @@
         ctx.note("mode " + r.mode + (r.dataUrl ? ", " + String(r.dataUrl).length + " bytes of data URL" : ""));
       },
     },
-    {
-      id: "harness-bridge",
-      module: "improvements",
-      title: "Live-check harness prefers the extension capture",
-      timeoutMs: 15000,
-      run: async function (ctx) {
-        var H = ctx.deps.liveCheck;
-        if (!H || typeof H.captureFrame !== "function") ctx.skip("live-check harness not loaded");
-        var frame = await H.captureFrame();
-        ctx.assert(
-          frame && frame.source === "geofs-efi",
-          "harness should use the extension capture, got " + (frame && frame.source)
-        );
-        ctx.note("harness capture via " + frame.source);
-      },
-    },
   ];
 
   // ---------------------------------------------------------------------
@@ -431,7 +415,6 @@
       },
       flightAssistant: g.flightAssistant || uw.flightAssistant,
       geofs: uw.geofs,
-      liveCheck: g.GeoFSLiveCheck || uw.GeoFSLiveCheck,
       efiCore: uw.__efiCore,
       now: function () {
         return Date.now();
@@ -482,7 +465,6 @@
     );
     window.__GEOFS_MODULE_TEST_REPORT__ = report;
     if (window.__GEOFS_TEST_PILOT_REPORT__) window.__GEOFS_TEST_PILOT_REPORT__.moduleTests = report;
-    if (window.__GEOFS_LIVE_REPORT__) window.__GEOFS_LIVE_REPORT__.moduleTests = report;
     renderPanel(report);
     return report;
   }

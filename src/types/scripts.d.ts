@@ -6,7 +6,6 @@ declare module "*live-dummy.mjs" {
   ): Record<string, any> | null;
   export function buildInjectionPlan(options: {
     withPilot?: boolean;
-    withHarness?: boolean;
     injectExtension?: boolean;
   }): Array<Record<string, any>>;
   export function findBrowserPath(deps: {
