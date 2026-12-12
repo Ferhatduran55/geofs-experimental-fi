@@ -74,6 +74,7 @@
             return {
               1: { name: "Piper Cub", mass: 500, engines: 1 },
               8: { name: "Mock Aircraft", mass: 1500, engines: 2 },
+              22: { name: "F-16 Fighting Falcon", mass: 8500, engines: 1 },
               43: { name: "Glider Mock", mass: 400, engines: 0 },
             };
           })(),
@@ -162,6 +163,10 @@
           inst.definition = { mass: entry.mass, name: entry.name };
           inst.engines = [];
           for (var i = 0; i < (entry.engines || 0); i++) inst.engines.push({ rpm: 0, on: false });
+          // GeoFS rebuilds the cockpit instrument container on aircraft change
+          // but keeps window.instruments.list entries — dead indicator objects.
+          var cockpit = document.querySelector(".geofs-instruments-container");
+          if (cockpit) cockpit.innerHTML = "";
           return Promise.resolve(num);
         },
         gui: {

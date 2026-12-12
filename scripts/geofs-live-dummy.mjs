@@ -36,7 +36,8 @@
  *                             comma list of ids/names (e.g. 1,2,3 or cub,f16)
  *   --out <dir>               artifact directory (default artifacts/live-dummy/<ts>)
  *
- * Every module test and pilot scenario runs in its own evaluate (isolated), so
+ * Injection waits for the GeoFS full-ready signal (never over the loading
+ * screen). Every module test and pilot scenario runs in its own evaluate (isolated), so
  * one slow entry cannot take down the rest; each result is printed to the
  * terminal as it lands. Artifacts (report.json + frame.png screenshot) are
  * written on EVERY run — including failed ones, keeping the partial results.
@@ -330,6 +331,29 @@ async function runOneEntry(cdp, sessionId, kit, label, id) {
   } catch (e) {
     log(`${label} ${id}: fail — ${e.message}`);
     return { id, title: id, status: "fail", errors: [e.message], notes: [], warnings: [] };
+  }
+}
+
+// GeoFS exposes the aircraft instance while its loading screen is still up
+// (isReady === false). Injecting and testing over the loading screen looks
+// broken and races the terrain — wait for the full-ready signal first.
+async function waitForSimReady(cdp, sessionId, timeoutMs = 60000) {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const st = await evaluate(
+      cdp,
+      sessionId,
+      `({ ready: !!(window.geofs && window.geofs.aircraft && window.geofs.aircraft.instance), full: window.geofs ? window.geofs.isReady : null })`
+    );
+    if (st && st.ready && st.full !== false) {
+      log(st.full === true ? "GeoFS fully ready" : "GeoFS has no isReady signal — proceeding");
+      return;
+    }
+    if (Date.now() > deadline) {
+      log("GeoFS still reports loading after 60s — continuing anyway");
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 500));
   }
 }
 
@@ -642,6 +666,7 @@ async function main() {
     // context get wiped by the next navigation commit.
     await waitForPageLoad(cdp, sessionId);
     await waitForGeoFSRuntime(cdp, sessionId);
+    await waitForSimReady(cdp, sessionId);
     await dismissPagePopups(cdp, sessionId);
 
     // 1. Prologue (userscript sandbox shims + disable kit auto-run)

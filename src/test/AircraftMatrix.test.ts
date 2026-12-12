@@ -132,6 +132,7 @@ function makeFakeWorld(): FakeWorld {
   const list: Record<number, { name: string; mass: number; engines: number; props: number }> = {
     1: { name: "Piper Cub", mass: 500, engines: 1, props: 4 },
     8: { name: "Mock Aircraft", mass: 1500, engines: 2, props: 2 },
+    22: { name: "F-16 Fighting Falcon", mass: 8500, engines: 1, props: 5 },
     43: { name: "Glider Mock", mass: 400, engines: 0, props: 3 },
   };
 
@@ -184,7 +185,7 @@ function makeFakeWorld(): FakeWorld {
   };
 }
 
-const FAST = { stepWaitMs: 1, careerTicks: 2, switchWaitMs: 500, rebindWaitMs: 500, fuelRebindWaitMs: 500 };
+const FAST = { stepWaitMs: 1, careerTicks: 2, switchWaitMs: 500, rebindWaitMs: 500, fuelRebindWaitMs: 500, instrumentsWaitMs: 300 };
 
 describe("GeoFSAircraftMatrix kit", () => {
   it("loads as a self-contained UMD module", () => {
@@ -195,7 +196,7 @@ describe("GeoFSAircraftMatrix kit", () => {
   it("lists aircraft from geofs.aircraft.list (object and array forms)", () => {
     const world = makeFakeWorld();
     const list = kit.listAircraft(world.deps);
-    expect(list.map((a) => a.id)).toEqual([1, 8, 43]);
+    expect(list.map((a) => a.id)).toEqual([1, 8, 22, 43]);
     expect(list.find((a) => a.id === 43)?.name).toBe("Glider Mock");
 
     const arrayDeps = { geofs: { aircraft: { list: [{ id: 7, name: "Jet" }, { id: 9, name: "Prop" }] } } };
@@ -209,9 +210,11 @@ describe("GeoFSAircraftMatrix kit", () => {
 
   it("resolves 'all', ids and name fragments", () => {
     const world = makeFakeWorld();
-    expect(kit.resolveAircraft("all", world.deps).map((a) => a.id)).toEqual([1, 8, 43]);
+    expect(kit.resolveAircraft("all", world.deps).map((a) => a.id)).toEqual([1, 8, 22, 43]);
     expect(kit.resolveAircraft("1,43", world.deps).map((a) => a.id)).toEqual([1, 43]);
     expect(kit.resolveAircraft("cub", world.deps)).toEqual([{ id: 1, name: "Piper Cub" }]);
+    // alphanumeric-only matching: "f16" must find "F-16 Fighting Falcon"
+    expect(kit.resolveAircraft("cub,f16", world.deps).map((a) => a.id)).toEqual([1, 22]);
     expect(kit.resolveAircraft([{ id: 8, name: "Mock Aircraft" }], world.deps)).toEqual([
       { id: 8, name: "Mock Aircraft" },
     ]);
@@ -222,8 +225,8 @@ describe("GeoFSAircraftMatrix kit", () => {
   it("passes every check on healthy aircraft", async () => {
     const world = makeFakeWorld();
     const report = await kit.run({ aircraft: "all", deps: world.deps, ...FAST });
-    expect(report.results).toHaveLength(3);
-    expect(report.summary).toEqual({ pass: 3, warn: 0, fail: 0, skip: 0, total: 3 });
+    expect(report.results).toHaveLength(4);
+    expect(report.summary).toEqual({ pass: 4, warn: 0, fail: 0, skip: 0, total: 4 });
     for (const r of report.results) {
       expect(r.checks.map((c) => c.check)).toEqual([
         "switch",
@@ -280,6 +283,30 @@ describe("GeoFSAircraftMatrix kit", () => {
     const fuel = res.checks.find((c) => c.check === "fuel");
     expect(fuel?.status).toBe("fail");
     expect(fuel?.errors.join(" ")).toMatch(/did not rebind on switch/);
+  });
+
+  it("fails the instruments check when the gauge is registered but detached from the cockpit", async () => {
+    const world = makeFakeWorld();
+    (world.deps.win as any).__efiInstrumentManager = {
+      getActiveInstruments: () => [
+        { name: "efiFuelGauge", isActive: true, attached: false },
+      ],
+    };
+    const res = await kit.runOne({ id: 8, name: "Mock Aircraft" }, { deps: world.deps, ...FAST });
+    const ins = res.checks.find((c) => c.check === "instruments");
+    expect(ins?.status).toBe("fail");
+    expect(ins?.errors.join(" ")).toMatch(/detached from the cockpit DOM/);
+    expect(res.status).toBe("fail");
+  });
+
+  it("passes the instruments check via the manager snapshot when the gauge is attached", async () => {
+    const world = makeFakeWorld();
+    (world.deps.win as any).__efiInstrumentManager = {
+      getActiveInstruments: () => [{ name: "efiFuelGauge", isActive: true, attached: true }],
+    };
+    const res = await kit.runOne({ id: 8, name: "Mock Aircraft" }, { deps: world.deps, ...FAST });
+    expect(res.checks.find((c) => c.check === "instruments")?.status).toBe("pass");
+    expect(res.status).toBe("pass");
   });
 
   it("fails the instruments check when the fuel gauge is missing on the airframe", async () => {

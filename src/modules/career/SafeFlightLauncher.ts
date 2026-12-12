@@ -17,6 +17,9 @@ export interface LaunchOptions {
 export class SafeFlightLauncher {
   private static launchInProgress = false;
 
+  /** Post-teleport scene settle window (terrain streaming). Tests set it to 0. */
+  static sceneSettleMs = 2500;
+
   /**
    * Safely loads aircraft, positions it on runway threshold, engages brakes,
    * refuels and resets Cesium camera so it never freezes or desyncs.
@@ -148,11 +151,36 @@ export class SafeFlightLauncher {
         }
       }
 
-      // Request Cesium scene render to prevent black screen.
-      if (geofs.api?.viewer?.scene?.requestRender) {
-        try {
-          geofs.api.viewer.scene.requestRender();
-        } catch (_) {}
+      // Force-clear any pause a modal may have set while we were loading — a
+      // paused scene never streams terrain at the new location and the world
+      // stays empty ("frozen") around the teleported aircraft.
+      setGeoFSPaused(geofs, false);
+      try {
+        if (typeof (geofs as any).pauseLevel === "number") (geofs as any).pauseLevel = 0;
+        if ("userPause" in geofs) (geofs as any).userPause = false;
+        if ("absolutePause" in geofs) (geofs as any).absolutePause = false;
+      } catch {}
+
+      // Keep Cesium rendering briefly so terrain tiles at the new location
+      // stream in (requestRenderMode only loads tiles on render ticks). Ticks
+      // are counted, not timed, so fake-timer tests can drain the loop.
+      const scene = geofs.api?.viewer?.scene;
+      const settleMs = Math.max(0, SafeFlightLauncher.sceneSettleMs);
+      if (settleMs > 0) {
+        const settleTicks = Math.ceil(settleMs / 150);
+        await new Promise<void>((resolve) => {
+          let ticks = 0;
+          const timer = setInterval(() => {
+            try {
+              if (scene?.requestRender) scene.requestRender();
+              if (geofs.camera?.update) geofs.camera.update(0);
+            } catch (_) {}
+            if (++ticks >= settleTicks) {
+              clearInterval(timer);
+              resolve();
+            }
+          }, 150);
+        });
       }
 
       // Engage parking brakes and zero throttle.

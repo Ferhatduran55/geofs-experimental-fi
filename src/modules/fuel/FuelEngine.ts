@@ -383,6 +383,8 @@ export class FuelEngine {
     log.info("FuelEngine deactivated");
   }
 
+  static pendingInitToken: number = 0;
+
   static checkAircraftChange(): void {
     const aircraft = (unsafeWindow as any).geofs?.aircraft?.instance;
     if (!aircraft) return;
@@ -391,9 +393,14 @@ export class FuelEngine {
     if (currentId !== this.currentAircraftId && this.currentAircraftId !== -1) {
       // Re-bind identity immediately so state never reports a stale aircraft,
       // then run the full re-initialize (preset, capacity, saved fuel) once
-      // GeoFS has settled the new instance.
+      // GeoFS has settled the new instance. The token cancels a pending
+      // initialize from a previous switch so it cannot stomp the new one.
       this.currentAircraftId = currentId;
-      setTimeout(() => this.initialize(), 500);
+      const token = ++this.pendingInitToken;
+      setTimeout(() => {
+        if (token !== this.pendingInitToken) return;
+        void this.initialize();
+      }, 500);
       return;
     }
 

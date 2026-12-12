@@ -32,12 +32,22 @@ const waitForGeoFSReady = (timeoutMs = 60_000): Promise<void> =>
 
     const checkState = () => {
       const geofs = (unsafeWindow as any).geofs;
-      if (geofs?.isReady || geofs?.aircraft?.instance) finish();
+      if (!geofs) return;
+      // Prefer the full-readiness signal: the aircraft instance exists while
+      // the GeoFS loading screen is still up, and booting over it looks broken.
+      // Builds without isReady keep the old instance-based behavior.
+      if (geofs.isReady === true || (!("isReady" in geofs) && geofs.aircraft?.instance)) {
+        finish();
+      }
     };
 
     pollTimer = window.setInterval(checkState, 200);
     timeoutTimer = window.setTimeout(() => {
-      finish(new Error("GeoFS did not signal readiness within 60 seconds."));
+      // Degrade instead of failing: if an aircraft instance exists, boot over
+      // a possibly-still-loading sim rather than never booting at all.
+      const geofs = (unsafeWindow as any).geofs;
+      if (geofs?.aircraft?.instance) finish();
+      else finish(new Error("GeoFS did not signal readiness within 60 seconds."));
     }, timeoutMs);
 
     const registerReadyCallback = (unsafeWindow as any).executeOnEventDone;

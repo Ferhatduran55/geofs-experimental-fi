@@ -32,6 +32,11 @@
     return { geofs: win.geofs, fa: win.flightAssistant, win: win, document: win.document };
   }
 
+  // "f16" must match "F-16 Fighting Falcon" — compare alphanumeric-only forms.
+  function normName(s) {
+    return String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
+  }
+
   function sleep(ms) {
     return new Promise(function (resolve) {
       setTimeout(resolve, ms);
@@ -194,9 +199,9 @@
         }
         if (!hit) hit = { id: asNum, name: raw };
       } else {
-        var needle = raw.toLowerCase();
+        var needle = normName(raw);
         for (var m = 0; m < official.length; m++) {
-          if (official[m].name.toLowerCase().indexOf(needle) !== -1) {
+          if (needle && normName(official[m].name).indexOf(needle) !== -1) {
             hit = official[m];
             break;
           }
@@ -315,8 +320,19 @@
     // (window.instruments.list is the global our engine binds to) and finally
     // to the rendered DOM.
     var mgr = win.__efiInstrumentManager;
-    var gaugeActive =
-      mgr && typeof mgr.isActive === "function" ? !!mgr.isActive("efiFuelGauge") : null;
+    var gaugeActive = null;
+    var gaugeAttached = null;
+    if (mgr && typeof mgr.getActiveInstruments === "function") {
+      var snap = mgr.getActiveInstruments();
+      for (var s = 0; s < snap.length; s++) {
+        if (snap[s].name === "efiFuelGauge") {
+          gaugeActive = !!snap[s].isActive;
+          gaugeAttached = !!snap[s].attached;
+        }
+      }
+    } else if (mgr && typeof mgr.isActive === "function") {
+      gaugeActive = !!mgr.isActive("efiFuelGauge");
+    }
     var list = (win.instruments && win.instruments.list) || (geofs && geofs.instruments && geofs.instruments.list) || {};
     var names = Object.keys(list);
     if (gaugeActive === null) gaugeActive = names.indexOf("efiFuelGauge") !== -1;
@@ -327,7 +343,11 @@
         notes.push("gauge present in DOM only");
       }
     }
-    if (fuelOn && !gaugeActive) {
+    if (fuelOn && gaugeActive && gaugeAttached === false) {
+      // registered but its DOM died with a cockpit rebuild — exactly the
+      // "invisible until toggled" failure this matrix must catch.
+      errors.push("efiFuelGauge registered but detached from the cockpit DOM (aircraft switch left a dead indicator)");
+    } else if (fuelOn && !gaugeActive) {
       errors.push("efiFuelGauge not attached on this airframe (instrument list: " + names.join(", ") + ")");
     }
     if (names.indexOf("efi-radar") !== -1) notes.push("efi-radar attached");
@@ -396,6 +416,7 @@
   function runOne(entry, options, onResult) {
     options = options || {};
     var deps = options.deps || defaultDeps();
+    /* deps is used by the switch-wait chain below */
     var geofs = deps.geofs;
     var fa = deps.fa;
     if (!fa || !fa.core) return Promise.reject(new Error("flightAssistant namespace not available"));
@@ -436,6 +457,23 @@
                 return !st || Number(st.currentAircraftId) === entry.id;
               },
               options.fuelRebindWaitMs || 5000,
+              200
+            ).catch(function () {});
+          }).then(function () {
+            // Instruments re-attach asynchronously after the cockpit rebuild —
+            // wait for the steady state; a genuinely broken re-attach still
+            // times out and the instruments check reports the detachment.
+            return waitFor(
+              function () {
+                var mgr = deps.win && deps.win.__efiInstrumentManager;
+                if (!mgr || typeof mgr.getActiveInstruments !== "function") return true;
+                var snap = mgr.getActiveInstruments();
+                for (var i = 0; i < snap.length; i++) {
+                  if (snap[i].name === "efiFuelGauge") return !!snap[i].attached;
+                }
+                return true;
+              },
+              options.instrumentsWaitMs || 5000,
               200
             ).catch(function () {});
           });

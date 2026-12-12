@@ -108,8 +108,13 @@ describe("SafeFlightLauncher failure safety", () => {
     expect(pause).toHaveBeenCalledTimes(2);
 
     finishPlacement?.();
+    // Drain the post-teleport scene-settle ticks (terrain streaming window).
+    await vi.advanceTimersByTimeAsync(3000);
     await expect(firstLaunch).resolves.toBe(true);
-    expect(pause).toHaveBeenCalledTimes(3);
+    // start unpause + duplicate-release unpause + post-place force-unpause +
+    // final resume — the post-place one clears any modal pause so terrain at
+    // the new location can stream in (the mission-start freeze).
+    expect(pause).toHaveBeenCalledTimes(4);
   });
 
   it("aborts instead of spawning with the previous aircraft after a load timeout", async () => {
