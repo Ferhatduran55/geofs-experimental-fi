@@ -37,6 +37,24 @@ export class MarkersModule implements IModule {
     log.info("MarkersModule disabled");
   }
 
+  getState(): {
+    markersEnabled: boolean;
+    settings: typeof MarkerEngine.settings;
+  } {
+    return {
+      markersEnabled: MarkerEngine.markersEnabled,
+      settings: { ...MarkerEngine.settings },
+    };
+  }
+
+  getMarker(id: string, isSelf: boolean = false): unknown {
+    return MarkerEngine.getMarker(id, isSelf);
+  }
+
+  getGroup(aircraftId: string | number): string {
+    return MarkerEngine.getGroup(aircraftId);
+  }
+
   getSettingsDefinition(): SettingsDefinition {
     return {
       id: "markers",

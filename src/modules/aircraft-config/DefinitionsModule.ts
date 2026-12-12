@@ -27,6 +27,10 @@ export class DefinitionsModule implements IModule {
     log.info("DefinitionsModule initialized.");
   }
 
+  getState(): { tabId: string; enabled: boolean } {
+    return { tabId: "definitions", enabled: this._isEnabled };
+  }
+
   async enable(): Promise<void> {
     if (this._isEnabled || !this.core) return;
     this._isEnabled = true;

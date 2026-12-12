@@ -38,6 +38,22 @@ export class RadarModule implements IModule {
     log.info("RadarModule disabled");
   }
 
+  getState(): {
+    isActive: boolean;
+    instrumentName: string;
+    targetCount: number;
+    sweepAngle: number;
+    settings: typeof RadarEngine.settings;
+  } {
+    return {
+      isActive: RadarEngine.isActive,
+      instrumentName: RadarEngine.getInstrumentDefinition().name,
+      targetCount: RadarEngine.targets.size,
+      sweepAngle: RadarEngine.sweepAngle,
+      settings: { ...RadarEngine.settings },
+    };
+  }
+
   getSettingsDefinition(): SettingsDefinition {
     return {
       id: "radar",

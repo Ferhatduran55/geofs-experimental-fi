@@ -3,11 +3,13 @@
  * running ON the live GeoFS simulator (the simulator is the environment, not
  * the subject: GeoFS's own API surface is GeoFS's business, not ours).
  *
- * Scenarios cover what geofs-efi brings: the extension UI (config button,
- * panel, module tabs), the fuel system reacting to live flight ticks, settings
- * definitions, a live-session watchdog (telemetry flow + zero module errors),
- * enable-state persistence, and the test-frame capture improvement. A small
- * AI pilot helper is kept only as a session driver where flight motion helps.
+ * Scenarios cover what geofs-efi brings, module by module: the extension UI
+ * (config button, panel, tab icons), the fuel system reacting to live flight
+ * ticks, settings definitions, navigation icons (markers), the radar
+ * instrument, aircraft config (definitions/engines restore + save round-trip),
+ * the career system + custom scenario launch, market economy, transport ops,
+ * developer diagnostics, a live-session watchdog (telemetry + zero module
+ * errors), enable-state persistence, and the test-frame capture improvement.
  *
  * Usage (browser console on geo-fs.com, or paste as a userscript):
  *        GeoFSTestPilot.run()               // run all scenarios (auto-runs on load)
@@ -76,12 +78,17 @@
 
   var GROUPS = [
     "ui",
-    "core",
-    "modules",
     "fuel",
     "settings",
-    "storage",
+    "markers",
+    "radar",
+    "config",
+    "career",
+    "market",
+    "transport",
+    "developer",
     "telemetry",
+    "storage",
     "improvements",
   ];
 
@@ -232,11 +239,14 @@
             var panel = ctx.deps.document.querySelector(".geofs-efi-list");
             var html = panel ? String(panel.innerHTML || panel.textContent || "") : "";
             var rendered = 0;
+            var withIcon = 0;
             for (var i = 0; i < tabs.length; i++) {
               if (html.indexOf(tabs[i].id) !== -1) rendered++;
+              if (typeof tabs[i].icon === "function") withIcon++;
             }
             ctx.assert(rendered >= 1, "no tab ids found in the panel DOM");
-            ctx.note(tabs.length + " tabs, " + rendered + " rendered in panel DOM");
+            ctx.assert(withIcon === tabs.length, "some tabs are missing their navigation icon");
+            ctx.note(tabs.length + " tabs, " + rendered + " rendered in panel DOM, " + withIcon + " with icons");
           },
         },
       ],
@@ -273,9 +283,6 @@
           run: async function (ctx) {
             var core = ctx.deps.flightAssistant.core;
             var fuel = core.modules.get("fuel");
-            // make consumption observable: a real sim has engines running in
-            // flight; the mock sits at idle — spin the first engine up once
-            // (the sim recomputes rpm from its engine model every physics tick).
             var inst = ctx.deps.geofs && ctx.deps.geofs.aircraft && ctx.deps.geofs.aircraft.instance;
             var engine = inst && inst.engines && inst.engines[0];
             if (engine && Number(engine.rpm || 0) < 100) {
@@ -345,6 +352,349 @@
       ],
     },
     {
+      id: "markers-icons",
+      title: "Navigation icons: aircraft marker SVG set on the map",
+      group: "markers",
+      timeoutMs: 20000,
+      functions: ["modules.markers.getState", "modules.markers.getMarker", "modules.markers.getGroup"],
+      steps: [
+        {
+          name: "marker icons registered",
+          run: async function (ctx) {
+            var runner = ctx.deps.flightAssistant.core.modules;
+            var markers = runner.get("markers");
+            ctx.assert(markers && typeof markers.getState === "function", "markers module getState() missing");
+            if (!runner.isEnabled("markers")) await runner.enable("markers");
+            var st = markers.getState();
+            ctx.assert(st && typeof st.markersEnabled === "boolean", "markers state missing");
+            var icons = ctx.deps.flightAssistant.instance && ctx.deps.flightAssistant.instance.icons;
+            ctx.assert(icons && Object.keys(icons).length > 0, "no navigation icons registered (flightAssistant.instance.icons empty)");
+            ctx.note(Object.keys(icons).length + " marker icons registered (enabled=" + st.markersEnabled + ")");
+          },
+        },
+        {
+          name: "marker lookup and grouping work",
+          run: function (ctx) {
+            var markers = ctx.deps.flightAssistant.core.modules.get("markers");
+            var icons = ctx.deps.flightAssistant.instance.icons;
+            var firstKey = Object.keys(icons)[0];
+            ctx.assert(markers.getMarker(firstKey) === icons[firstKey], "getMarker did not round-trip the icon");
+            var inst = ctx.deps.geofs && ctx.deps.geofs.aircraft && ctx.deps.geofs.aircraft.instance;
+            var group = markers.getGroup(inst ? inst.id : 8);
+            ctx.assert(typeof group === "string" && group.length > 0, "getGroup failed");
+            ctx.note("getMarker round-trip ok, group('" + (inst ? inst.id : 8) + "') = " + group);
+          },
+        },
+      ],
+    },
+    {
+      id: "radar-instrument",
+      title: "Radar instrument: registration, DOM render and live state",
+      group: "radar",
+      timeoutMs: 25000,
+      functions: ["modules.radar.getState", "instruments.definitions", "dom.efi-radar-screen"],
+      steps: [
+        {
+          name: "radar engine active with named instrument",
+          run: async function (ctx) {
+            var runner = ctx.deps.flightAssistant.core.modules;
+            var radar = runner.get("radar");
+            ctx.assert(radar && typeof radar.getState === "function", "radar module getState() missing");
+            if (!runner.isEnabled("radar")) await runner.enable("radar");
+            var st = radar.getState();
+            ctx.assert(st.isActive, "radar engine not active after enable");
+            ctx.assert(typeof st.instrumentName === "string" && st.instrumentName.length > 0, "instrument name missing");
+            ctx.note("radar active, instrument '" + st.instrumentName + "', range " + (st.settings && st.settings.range));
+          },
+        },
+        {
+          name: "instrument registered with the sim's instrument system",
+          run: async function (ctx) {
+            var st = ctx.deps.flightAssistant.core.modules.get("radar").getState();
+            var instruments = ctx.deps.instruments;
+            if (!instruments || !instruments.definitions) {
+              ctx.skip("this GeoFS build does not expose instruments.definitions — cannot verify radar registration");
+            }
+            ctx.assert(instruments.definitions[st.instrumentName], "radar instrument not in instruments.definitions");
+            ctx.assert(instruments.list && instruments.list[st.instrumentName], "radar indicator not instantiated in instruments.list");
+            ctx.note("instruments.definitions + instruments.list both contain '" + st.instrumentName + "'");
+          },
+        },
+        {
+          name: "radar screen renders sweep and blip layers",
+          run: async function (ctx) {
+            var doc = ctx.deps.document;
+            var screen = doc.querySelector(".efi-radar-screen");
+            if (!screen) {
+              await ctx.wait(800);
+              screen = doc.querySelector(".efi-radar-screen");
+            }
+            if (!screen) {
+              ctx.warn("instrument registered but .efi-radar-screen not rendered by the host");
+              return;
+            }
+            var html = String(screen.innerHTML || "");
+            ctx.assert(html.indexOf("efi-radar-sweep") !== -1, "radar sweep layer missing from screen DOM");
+            ctx.assert(html.indexOf("efi-radar-blips") !== -1, "radar blips layer missing from screen DOM");
+            var st = ctx.deps.flightAssistant.core.modules.get("radar").getState();
+            ctx.note("screen DOM ok (sweep + blips), " + st.targetCount + " target(s) tracked");
+          },
+        },
+      ],
+    },
+    {
+      id: "config-tabs",
+      title: "Aircraft config: definitions/engines tabs, restore and save round-trip",
+      group: "config",
+      timeoutMs: 25000,
+      functions: ["modules.aircraft-config.getState", "modules.aircraft-config.restoreDefaults", "modules.aircraft-config.saveSetup"],
+      steps: [
+        {
+          name: "definitions and engines tabs registered",
+          run: function (ctx) {
+            var tabs = ctx.deps.flightAssistant.core.ui.getTabs();
+            for (var i = 0; i < tabs.length; i++) {
+              if (tabs[i].id === "definitions") var hasDef = true;
+              if (tabs[i].id === "engines") var hasEng = true;
+            }
+            ctx.assert(hasDef, "definitions tab not registered");
+            ctx.assert(hasEng, "engines tab not registered");
+            var mods = ctx.deps.flightAssistant.core.modules;
+            var defState = mods.get("definitions").getState();
+            var engState = mods.get("engines").getState();
+            ctx.assert(defState.enabled && engState.enabled, "definitions/engines modules not enabled");
+            ctx.note("tabs + module states ok");
+          },
+        },
+        {
+          name: "definition defaults captured and restorable",
+          run: function (ctx) {
+            var config = ctx.deps.flightAssistant.core.modules.get("aircraft-config");
+            var st = config.getState();
+            ctx.assert(st.definitionCount >= 1, "no captured definition defaults (captureDefaults did not run)");
+            var inst = ctx.deps.geofs.aircraft.instance;
+            var origMass = inst.definition.mass;
+            inst.definition.mass = Number(origMass) + 37;
+            var restored = config.restoreDefaults();
+            ctx.assert(inst.definition.mass === origMass, "restoreDefaults did not restore definition.mass");
+            ctx.assert(restored.definitions >= 1, "restoreDefaults restored 0 definitions");
+            ctx.note("captured " + st.definitionCount + " definition / " + st.engineCount + " engine defaults, restored " + restored.definitions + "/" + restored.engines);
+          },
+        },
+        {
+          name: "aircraft setup save round-trip",
+          run: async function (ctx) {
+            var config = ctx.deps.flightAssistant.core.modules.get("aircraft-config");
+            var had = await config.hasSavedSetup();
+            if (had) {
+              ctx.warn("an aircraft setup save already exists — round-trip skipped to preserve it");
+              return;
+            }
+            ctx.assert(!(await config.hasSavedSetup()), "hasSavedSetup true before save");
+            ctx.assert((await config.saveSetup()) === true, "saveSetup failed");
+            ctx.assert(await config.hasSavedSetup(), "hasSavedSetup false after save");
+            ctx.assert((await config.deleteSetup()) === true, "deleteSetup failed");
+            ctx.assert(!(await config.hasSavedSetup()), "hasSavedSetup true after delete");
+            ctx.note("save → verify → delete round-trip ok");
+          },
+        },
+      ],
+    },
+    {
+      id: "career-flight-state",
+      title: "Career system: balance, market rates and flight state machine",
+      group: "career",
+      timeoutMs: 25000,
+      functions: ["modules.career.getState", "modules.market.getState", "eventBus.flight:tick"],
+      steps: [
+        {
+          name: "career state readable",
+          run: function (ctx) {
+            var career = ctx.deps.flightAssistant.core.modules.get("career");
+            ctx.assert(career && typeof career.getState === "function", "career module getState() missing");
+            if (!ctx.deps.flightAssistant.core.modules.isEnabled("career")) {
+              throw new Error("career module is disabled — enable it in the settings tab first");
+            }
+            var st = career.getState();
+            ctx.assert(typeof st.balance === "number" && st.balance >= 0, "career balance not numeric");
+            ctx.assert(typeof st.flightState === "string", "flight state not readable");
+            ctx.note("balance $" + st.balance + ", " + st.logbookEntries + " logbook entries, state " + st.flightState + ", " + st.availableMissions + " missions offered");
+          },
+        },
+        {
+          name: "flight state machine reacts to airborne telemetry",
+          run: async function (ctx) {
+            var core = ctx.deps.flightAssistant.core;
+            var career = core.modules.get("career");
+            var s0 = career.getState();
+            for (var i = 0; i < 3; i++) {
+              core.eventBus.emit("flight:tick", {
+                deltaTime: 0.5,
+                kias: 130,
+                altitudeFt: 3000 + i * 100,
+                verticalSpeedFpm: 900,
+                gForce: 1,
+                groundContact: false,
+                lla: [41.25, 29, 900],
+              });
+              await ctx.wait(50);
+            }
+            var s1 = career.getState();
+            ctx.assert(
+              s1.isAirborne || (s1.flightState !== "PARKED" && s1.flightState !== "TAXI"),
+              "flight state machine did not react to airborne ticks (still " + s1.flightState + ")"
+            );
+            ctx.note("state " + s0.flightState + " → " + s1.flightState + (s1.isAirborne ? " (airborne)" : ""));
+          },
+        },
+        {
+          name: "market economy rates are live",
+          run: function (ctx) {
+            var market = ctx.deps.flightAssistant.core.modules.get("market");
+            ctx.assert(market && typeof market.getCurrentRates === "function", "market module API missing");
+            var rates = market.getCurrentRates();
+            for (var key in rates) {
+              ctx.assert(Number.isFinite(rates[key]) && rates[key] > 0, "market rate " + key + " invalid: " + rates[key]);
+            }
+            var trend = market.getTodaysTrend();
+            ctx.assert(Array.isArray(trend) && trend.length >= 1, "market trend empty");
+            var st = market.getState();
+            ctx.assert(st.trendPoints === trend.length, "market getState trend count mismatch");
+            ctx.note("rates live (pax " + rates.passengerRatePerNm + " $/pax/NM, fuel " + rates.fuelRatePerGal + " $/gal), " + trend.length + " trend points");
+          },
+        },
+      ],
+    },
+    {
+      id: "scenario-launch",
+      title: "Custom scenario: save, launch and see the mission",
+      group: "career",
+      timeoutMs: 40000,
+      functions: ["modules.career.saveScenario", "modules.career.launchScenario", "modules.career.getState"],
+      steps: [
+        {
+          name: "scenario saves and lists",
+          run: async function (ctx) {
+            var career = ctx.deps.flightAssistant.core.modules.get("career");
+            var inst = ctx.deps.geofs.aircraft.instance;
+            var scenario = {
+              id: "efi-live-" + Date.now(),
+              name: "EFI live test scenario",
+              aircraftId: inst.id,
+              aircraftName: (inst.definition && inst.definition.name) || "Aircraft",
+              originAirport: { icao: "LTFM", name: "Istanbul Airport", lat: 41.26, lon: 28.74, elevationFt: 325, heading: 36 },
+              destinationAirport: { icao: "LTFJ", name: "Sabiha Gokcen", lat: 40.9, lon: 29.31, elevationFt: 312, heading: 6 },
+              fuelPercent: 80,
+              payload: { type: "passenger", amount: 1 },
+              customReward: 1500,
+              createdAt: Date.now(),
+            };
+            ctx.__state.scenario = scenario;
+            ctx.assert((await career.saveScenario(scenario)) === true, "saveScenario rejected the scenario");
+            var list = await career.getSavedScenarios();
+            var found = false;
+            for (var i = 0; i < list.length; i++) {
+              if (list[i] && list[i].id === scenario.id) found = true;
+            }
+            ctx.assert(found, "saved scenario not visible in getSavedScenarios");
+            ctx.note("scenario saved and listed: " + scenario.id);
+          },
+        },
+        {
+          name: "scenario launches and mission is visible",
+          run: async function (ctx) {
+            var career = ctx.deps.flightAssistant.core.modules.get("career");
+            var scenario = ctx.__state.scenario;
+            var launchError = null;
+            var ok = await career.launchScenario(scenario, function (err) {
+              launchError = err;
+            });
+            ctx.assert(
+              ok === true,
+              "launchScenario rejected the scenario" + (launchError ? ": " + String((launchError && launchError.message) || launchError) : "")
+            );
+            var st = career.getState();
+            ctx.assert(st.currentMission, "scenario launched but no visible mission");
+            ctx.assert(st.currentMission.originIcao === "LTFM", "mission origin mismatch: " + st.currentMission.originIcao);
+            ctx.note("mission active and visible: " + st.currentMission.id + " (" + st.currentMission.originIcao + " → " + st.currentMission.destinationIcao + ")");
+          },
+        },
+        {
+          name: "cleanup test scenario and contract",
+          run: async function (ctx) {
+            var career = ctx.deps.flightAssistant.core.modules.get("career");
+            var scenario = ctx.__state.scenario;
+            await career.deleteScenario(scenario.id);
+            var list = await career.getSavedScenarios();
+            for (var i = 0; i < list.length; i++) {
+              ctx.assert(!list[i] || list[i].id !== scenario.id, "test scenario still listed after delete");
+            }
+            career.currentMission = null;
+            await ctx.deps.flightAssistant.Storage.remove("career_current_mission");
+            ctx.note("test scenario + contract cleaned up (aircraft stays at the scenario departure field)");
+          },
+        },
+      ],
+    },
+    {
+      id: "transport-ops",
+      title: "Transport operations: dispatch state and mission loading",
+      group: "transport",
+      timeoutMs: 15000,
+      functions: ["modules.transport.getState", "modules.transport.loadActiveMission"],
+      steps: [
+        {
+          name: "transport state loads cleanly",
+          run: async function (ctx) {
+            var transport = ctx.deps.flightAssistant.core.modules.get("transport");
+            ctx.assert(transport && typeof transport.getState === "function", "transport module getState() missing");
+            await transport.loadActiveMission();
+            var st = transport.getState();
+            ctx.assert(st && typeof st === "object" && "currentMission" in st, "transport state shape wrong");
+            ctx.note(st.currentMission ? "active transport mission: " + st.currentMission.id : "idle (no active transport contract) — correct idle state");
+          },
+        },
+      ],
+    },
+    {
+      id: "developer-diagnostics",
+      title: "Developer diagnostics: module error tracking and logs",
+      group: "developer",
+      timeoutMs: 15000,
+      functions: ["modules.developer.getState", "modules.developer.getModuleLogs", "modules.developer.clearModuleErrors"],
+      steps: [
+        {
+          name: "error map covers every module",
+          run: function (ctx) {
+            var dev = ctx.deps.flightAssistant.core.modules.get("developer");
+            ctx.assert(dev && typeof dev.getState === "function", "developer module getState() missing");
+            var st = dev.getState();
+            ctx.assert(st.moduleErrors && typeof st.moduleErrors === "object", "module error map missing");
+            var total = 0;
+            var keys = 0;
+            for (var id in st.moduleErrors) {
+              keys++;
+              ctx.assert(typeof st.moduleErrors[id] === "number" && st.moduleErrors[id] >= 0, "bad error count for " + id);
+              total += st.moduleErrors[id];
+            }
+            ctx.assert(keys >= 11, "error map covers " + keys + " modules, expected 11");
+            ctx.note(keys + " modules tracked, " + total + " recorded error(s)");
+          },
+        },
+        {
+          name: "module logs readable and clearable",
+          run: function (ctx) {
+            var dev = ctx.deps.flightAssistant.core.modules.get("developer");
+            var logs = dev.getModuleLogs("fuel");
+            ctx.assert(Array.isArray(logs), "getModuleLogs did not return an array");
+            dev.clearModuleErrors("fuel");
+            ctx.assert(dev.getModuleErrorCount("fuel") === 0, "clearModuleErrors did not reset the counter");
+            ctx.note(logs.length + " fuel log entr" + (logs.length === 1 ? "y" : "ies") + ", error counter reset");
+          },
+        },
+      ],
+    },
+    {
       id: "session-watchdog",
       title: "Live session: telemetry flows and no module errors",
       group: "telemetry",
@@ -368,7 +718,6 @@
               while (ticks.length < 5 && waited < 8000) {
                 await ctx.wait(250);
                 waited += 250;
-                // if the simulator is quiet (paused/menu), boost with synthetic ticks
                 if (ticks.length < 5 && waited >= 3000) {
                   bus.emit("flight:tick", {
                     deltaTime: 0.1,

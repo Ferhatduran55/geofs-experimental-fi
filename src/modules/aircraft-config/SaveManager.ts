@@ -150,6 +150,17 @@ export class SaveManager {
     }
   }
 
+  static async hasSaved(): Promise<boolean> {
+    try {
+      const aircraftKey = getAircraftKey();
+      if (!aircraftKey) return false;
+      const data = await Storage.get(aircraftKey);
+      return Boolean(data && typeof data === "object");
+    } catch {
+      return false;
+    }
+  }
+
   static async load(): Promise<boolean> {
     try {
       const aircraftKey = getAircraftKey();

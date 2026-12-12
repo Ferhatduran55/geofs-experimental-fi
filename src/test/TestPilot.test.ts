@@ -51,11 +51,28 @@ function loadPilot(): PilotApi {
 
 const pilot = loadPilot();
 
+const EXPECTED_SCENARIO_IDS = [
+  "ui-shell",
+  "fuel-live",
+  "settings-definitions",
+  "markers-icons",
+  "radar-instrument",
+  "config-tabs",
+  "career-flight-state",
+  "scenario-launch",
+  "transport-ops",
+  "developer-diagnostics",
+  "session-watchdog",
+  "persistence-keys",
+  "improvements",
+];
+
 function makeStubDeps() {
-  // DOM fixture: the real extension mounts these on GeoFS
+  // DOM fixture: what the real extension mounts on GeoFS
   document.body.innerHTML = `
     <button id="geofs-efi-button"></button>
-    <ul class="geofs-efi-list"><li data-tab="settings"></li><li data-tab="fuel"></li><li data-tab="markers"></li></ul>`;
+    <ul class="geofs-efi-list"><li data-tab="settings"></li><li data-tab="fuel"></li><li data-tab="markers"></li></ul>
+    <div class="geofs-instruments-container"><div class="efi-radar-screen"><div class="efi-radar-sweep-line"></div><div class="efi-radar-blips"></div></div></div>`;
 
   const listeners = new Map<string, Set<(p: any) => void>>();
   const bus = {
@@ -72,7 +89,7 @@ function makeStubDeps() {
     },
   };
 
-  // fuel module state reacts to flight:tick like the real FuelEngine binding
+  // ---- fuel module state reacts to flight:tick like the real FuelEngine binding
   const fuelState = {
     isActive: true,
     fuelPercentage: 100,
@@ -91,8 +108,34 @@ function makeStubDeps() {
     fuelState.currentAircraftId = p.id;
   });
 
+  // ---- career flight state machine reacts to airborne ticks
+  const careerState = {
+    balance: 10000,
+    logbookEntries: 2,
+    currentMission: null as any,
+    availableMissions: 3,
+    flightState: "PARKED",
+    isAirborne: false,
+  };
+  bus.on("flight:tick", (t: any) => {
+    if (t && t.groundContact === false) {
+      careerState.flightState = "IN_FLIGHT";
+      careerState.isAirborne = true;
+    }
+  });
+
   const states = new Map<string, boolean>();
   const storageData = new Map<string, any>();
+  const savedScenarios = new Map<string, any>();
+  let setupSaved = false;
+
+  const instance = {
+    id: 8,
+    definition: { mass: 1500, name: "Stub Aircraft" },
+    engines: [{ rpm: 0, on: false }],
+    llaLocation: [41.25, 29, 304.8],
+  };
+
   const mkModule = (id: string, extra: any = {}) => ({
     id,
     name: "module-" + id,
@@ -102,11 +145,120 @@ function makeStubDeps() {
     disable: () => undefined,
     ...extra,
   });
+
   const modules = new Map<string, any>([
-    ["fuel", mkModule("fuel", { getState: () => ({ ...fuelState }) })],
-    ["markers", mkModule("markers", { getSettingsDefinition: () => ({ id: "markers", label: "Aircraft Markers" }) })],
-    ["settings", mkModule("settings")],
-    ["developer", mkModule("developer")],
+    [
+      "fuel",
+      mkModule("fuel", {
+        getState: () => ({ ...fuelState }),
+      }),
+    ],
+    [
+      "markers",
+      mkModule("markers", {
+        getSettingsDefinition: () => ({ id: "markers", label: "Aircraft Markers", description: "x" }),
+        getState: () => ({ markersEnabled: true, settings: { selfColor: "#fff" } }),
+        getMarker: (key: string) => (globalThis as any).__stubIcons?.[key],
+        getGroup: () => "default",
+      }),
+    ],
+    [
+      "radar",
+      mkModule("radar", {
+        getState: () => ({
+          isActive: true,
+          instrumentName: "efi-radar",
+          targetCount: 2,
+          sweepAngle: 45,
+          settings: { range: 20 },
+        }),
+      }),
+    ],
+    [
+      "aircraft-config",
+      mkModule("aircraft-config", {
+        getState: () => ({ capturedAircraftId: 8, definitionCount: 2, engineCount: 1 }),
+        restoreDefaults: () => {
+          instance.definition.mass = 1500;
+          return { definitions: 2, engines: 1 };
+        },
+        hasSavedSetup: async () => setupSaved,
+        saveSetup: async () => {
+          setupSaved = true;
+          return true;
+        },
+        deleteSetup: async () => {
+          setupSaved = false;
+          return true;
+        },
+      }),
+    ],
+    ["definitions", mkModule("definitions", { getState: () => ({ tabId: "definitions", enabled: true }) })],
+    ["engines", mkModule("engines", { getState: () => ({ tabId: "engines", enabled: true }) })],
+    [
+      "career",
+      mkModule("career", {
+        getState: () => ({ ...careerState }),
+        saveScenario: async (s: any) => {
+          savedScenarios.set(s.id, s);
+          return true;
+        },
+        getSavedScenarios: async () => Array.from(savedScenarios.values()),
+        deleteScenario: async (id: string) => {
+          savedScenarios.delete(id);
+          return true;
+        },
+        launchScenario: async (s: any) => {
+          if (!savedScenarios.has(s.id)) return false;
+          careerState.currentMission = {
+            id: "custom_" + s.id,
+            originIcao: s.originAirport.icao,
+            destinationIcao: s.destinationAirport.icao,
+          };
+          return true;
+        },
+      }),
+    ],
+    [
+      "transport",
+      mkModule("transport", {
+        getState: () => ({ currentMission: null }),
+        loadActiveMission: async () => undefined,
+      }),
+    ],
+    [
+      "market",
+      mkModule("market", {
+        getCurrentRates: () => ({
+          passengerRatePerNm: 0.45,
+          cargoRatePerNm: 0.005,
+          fuelRatePerGal: 5.8,
+          baseContractFee: 250,
+        }),
+        getTodaysTrend: () => Array.from({ length: 24 }, (_, hour) => ({ hour, rates: {} })),
+        getState: () => ({
+          rates: { passengerRatePerNm: 0.45, cargoRatePerNm: 0.005, fuelRatePerGal: 5.8, baseContractFee: 250 },
+          trendPoints: 24,
+        }),
+      }),
+    ],
+    [
+      "developer",
+      mkModule("developer", {
+        getState: () => ({
+          moduleErrors: Object.fromEntries(
+            ["aircraft-config", "definitions", "engines", "fuel", "markers", "radar", "career", "transport", "market", "developer", "settings"].map(
+              (id) => [id, 0]
+            )
+          ),
+          moduleLogCounts: {},
+        }),
+        getModuleLogs: () => [],
+        clearModuleErrors: () => undefined,
+        getModuleErrorCount: () => 0,
+      }),
+    ],
+    ["settings", mkModule("settings", { getState: () => ({ tabId: "settings", enabled: true }) })],
   ]);
   for (const id of modules.keys()) states.set(id, true);
 
@@ -132,16 +284,32 @@ function makeStubDeps() {
   };
 
   const captureCalls: any[] = [];
+  const icons: Record<string, any> = { "8": { svg: "stub-8" }, "9": { svg: "stub-9" } };
+  (globalThis as any).__stubIcons = icons;
+
   const deps: any = {
     meta: { geofsVersion: 4 },
     document,
+    instruments: {
+      definitions: { "efi-radar": { container: ".geofs-instruments-container" } },
+      list: { "efi-radar": { domElement: document.createElement("div") } },
+    },
     flightAssistant: {
       version: "9.9.9",
+      instance: { icons },
       core: {
         version: "9.9.9",
         eventBus: bus,
         modules: runner,
-        ui: { getTabs: () => [{ id: "settings" }, { id: "fuel" }, { id: "markers" }, { id: "developer" }] },
+        ui: {
+          getTabs: () =>
+            ["settings", "fuel", "markers", "developer", "definitions", "engines", "career"].map((id) => ({
+              id,
+              title: id,
+              icon: () => null,
+              render: async () => [],
+            })),
+        },
       },
       Storage: {
         set: async (k: string, v: any) => {
@@ -168,7 +336,7 @@ function makeStubDeps() {
         };
       },
     },
-    geofs: { version: 4 },
+    geofs: { version: 4, aircraft: { instance } },
     controls: { setEngineThrottles: () => undefined },
     now: () => Date.now(),
     wait: (ms: number) => new Promise((r) => setTimeout(r, Math.min(ms, 1))),
@@ -179,12 +347,17 @@ function makeStubDeps() {
   deps.__captureCalls = captureCalls;
   deps.__bus = bus;
   deps.__fuelState = fuelState;
+  deps.__careerState = careerState;
+  deps.__instance = instance;
+  deps.__setSetupSaved = (v: boolean) => {
+    setupSaved = v;
+  };
   return deps;
 }
 
 describe("EFI feature scenarios — registry", () => {
-  it("targets our extension's features, not GeoFS's own API", () => {
-    expect(pilot.SCENARIOS.length).toBeGreaterThanOrEqual(5);
+  it("covers every extension module with unique, grouped scenarios", () => {
+    expect(pilot.SCENARIOS.length).toBeGreaterThanOrEqual(13);
     const ids = new Set<string>();
     for (const scenario of pilot.SCENARIOS) {
       expect(ids.has(scenario.id)).toBe(false);
@@ -193,7 +366,7 @@ describe("EFI feature scenarios — registry", () => {
       expect(scenario.timeoutMs).toBeGreaterThan(1000);
       expect(scenario.steps.length).toBeGreaterThan(0);
     }
-    for (const expected of ["ui-shell", "fuel-live", "settings-definitions", "session-watchdog", "persistence-keys", "improvements"]) {
+    for (const expected of EXPECTED_SCENARIO_IDS) {
       expect(ids.has(expected)).toBe(true);
     }
   });
@@ -231,6 +404,7 @@ describe("EFI feature scenarios — executor against a stub extension", () => {
 
   afterEach(() => {
     document.body.innerHTML = "";
+    delete (globalThis as any).__stubIcons;
   });
 
   it("runs every scenario green against the stub extension and captures frames", async () => {
@@ -242,10 +416,13 @@ describe("EFI feature scenarios — executor against a stub extension", () => {
     expect(report.scenarios.every((s: any) => s.frame === "data:image/png;base64,FRAME")).toBe(true);
     const fuel = report.scenarios.find((s: any) => s.id === "fuel-live");
     expect(fuel.notes.join(" ")).toContain("ticks handled 0 → 3");
+    const launch = report.scenarios.find((s: any) => s.id === "scenario-launch");
+    expect(launch.notes.join(" ")).toContain("mission active and visible");
+    const markers = report.scenarios.find((s: any) => s.id === "markers-icons");
+    expect(markers.notes.join(" ")).toContain("marker icons registered");
   });
 
   it("fails the fuel scenario when the fuel engine ignores flight ticks", async () => {
-    // replace the tick listener effect with an inert fuel state
     const inert = { ...deps.__fuelState };
     deps.flightAssistant.core.modules.get = (id: string) =>
       id === "fuel"
@@ -278,5 +455,30 @@ describe("EFI feature scenarios — executor against a stub extension", () => {
     const executor = pilot.createExecutor(deps);
     const report = await executor.runScenarios({ only: ["persistence-keys"] });
     expect(["pass", "warn"]).toContain(report.scenarios[0].status);
+  });
+
+  it("skips the radar DOM check on hosts without instruments.definitions", async () => {
+    deps.instruments = undefined;
+    const executor = pilot.createExecutor(deps);
+    const report = await executor.runScenarios({ only: ["radar-instrument"] });
+    expect(report.scenarios[0].status).toBe("skip");
+    expect(report.scenarios[0].notes.join(" ")).toContain("instruments.definitions");
+  });
+
+  it("fails scenario-launch when the launcher rejects the scenario", async () => {
+    deps.flightAssistant.core.modules.get("career").launchScenario = async () => false;
+    const executor = pilot.createExecutor(deps);
+    const report = await executor.runScenarios({ only: ["scenario-launch"] });
+    expect(report.scenarios[0].status).toBe("fail");
+    expect(report.scenarios[0].notes.join(" ")).toContain("launchScenario rejected");
+  });
+
+  it("mutates and restores the definition through restoreDefaults", async () => {
+    const executor = pilot.createExecutor(deps);
+    const report = await executor.runScenarios({ only: ["config-tabs"] });
+    expect(report.scenarios[0].status).toBe("pass");
+    expect(deps.__instance.definition.mass).toBe(1500);
+    expect(report.scenarios[0].notes.join(" ")).toContain("restored 2/1");
+    expect(report.scenarios[0].notes.join(" ")).toContain("round-trip ok");
   });
 });

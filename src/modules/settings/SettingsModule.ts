@@ -24,6 +24,10 @@ export class SettingsModule implements IModule {
     log.info("SettingsModule initialized.");
   }
 
+  getState(): { tabId: string; enabled: boolean } {
+    return { tabId: "settings", enabled: this._isEnabled };
+  }
+
   async enable(): Promise<void> {
     if (this._isEnabled || !this.core) return;
     this._isEnabled = true;

@@ -42,6 +42,13 @@ export class MarketModule implements IModule {
     log.info("MarketModule disabled");
   }
 
+  getState(): { rates: MarketRates; trendPoints: number } {
+    return {
+      rates: this.getCurrentRates(),
+      trendPoints: this.getTodaysTrend().length,
+    };
+  }
+
   getCurrentRates(): MarketRates {
     return MarketEngine.getCurrentRates();
   }

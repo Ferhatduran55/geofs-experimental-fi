@@ -27,6 +27,10 @@ export class EnginesModule implements IModule {
     log.info("EnginesModule initialized.");
   }
 
+  getState(): { tabId: string; enabled: boolean } {
+    return { tabId: "engines", enabled: this._isEnabled };
+  }
+
   async enable(): Promise<void> {
     if (this._isEnabled || !this.core) return;
     this._isEnabled = true;
