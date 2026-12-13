@@ -71,11 +71,16 @@ export class TransportModule implements IModule {
 
   /** Dispatch-board offers — the same procedural pool the operations modal shows. */
   getMissionOffers(): TransportMission[] {
-    const geofs = (unsafeWindow as any).geofs;
-    const inst = geofs?.aircraft?.instance;
-    const lla = inst?.llaLocation || [41.2753, 28.7519];
-    const mass = inst?.definition?.mass || 2500;
-    return TransportEngine.generate30MinDeterministicOperations(lla[0], lla[1], mass, inst?.id);
+    try {
+      const geofs = (unsafeWindow as any).geofs;
+      const inst = geofs?.aircraft?.instance;
+      const lla = inst?.llaLocation || [41.2753, 28.7519];
+      const mass = inst?.definition?.mass || 2500;
+      return TransportEngine.generate30MinDeterministicOperations(lla[0], lla[1], mass, inst?.id);
+    } catch (e) {
+      log.error("getMissionOffers failed:", e);
+      return [];
+    }
   }
 
   /**
