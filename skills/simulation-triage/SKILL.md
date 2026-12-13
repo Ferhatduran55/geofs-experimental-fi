@@ -45,5 +45,5 @@ where a failure occurred.
   synchronous extension paths — bounded scans + caches instead.
 - Test kits must never crash the host page: wrap live API calls and record
   `ok` / `throw` / `missing`.
-- Re-run the full mock suite after any fix (`skills/simulation-run`), then
-  `npm run check`.
+- Re-run the live suite via CI after any fix (`skills/simulation-run`), then
+  `npm run check`. The mock suite is only a fast offline smoke — never the gate.

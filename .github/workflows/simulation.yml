@@ -2,11 +2,13 @@ name: Simulation
 
 # Automated simulation testing for the GeoFS experimental flight interface.
 #
-# - mock-suite: runs the full live-dummy harness against the deterministic mock
-#   GeoFS page on every push/PR. Same code paths as a real live run, fully
-#   offline — this is the self-test gate for every change.
-# - live-probe: runs the same harness against the real GeoFS beta on a daily
-#   schedule (and on demand). This is the only honest live-compatibility check.
+# The gate is the LIVE suite: the live-dummy harness drives a real headless
+# browser against the deployed GeoFS beta (https://beta.geo-fs.com). The mock
+# page is NOT a gate — it is only an offline fallback for sandboxes without
+# network access to geo-fs.com.
+#
+# - live-suite: full live run (module tests + pilot scenarios + aircraft
+#   matrix) on every push, every pull request, daily, and on manual dispatch.
 # - publish: pushes the newest report + screenshots to the orphan
 #   `test-reports` branch, which the Vercel dashboard renders.
 
@@ -19,11 +21,6 @@ on:
       - dev
       - master
   workflow_dispatch:
-    inputs:
-      live:
-        description: "Also probe the real GeoFS beta (live-probe)"
-        type: boolean
-        default: false
   schedule:
     - cron: "23 4 * * *"
 
@@ -36,13 +33,13 @@ concurrency:
 
 env:
   LIVE_DUMMY_UA: "GeoFS-Experimental-Fi/1.0 (simulation-ci; +https://github.com/Ferhatduran55/geofs-experimental-fi)"
+  LIVE_DUMMY_URL: "https://beta.geo-fs.com/geofs.php?v=4"
 
 jobs:
-  mock-suite:
-    name: Mock simulation suite
-    if: github.event_name != 'schedule'
+  live-suite:
+    name: Live simulation suite (real GeoFS)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - name: Check out source
         uses: actions/checkout@v7.0.1
@@ -59,54 +56,10 @@ jobs:
       - name: Build the userscript
         run: npm run build
 
-      - name: Run simulation suite (mock GeoFS, headless)
+      - name: Run live-dummy suite against the deployed GeoFS beta (headless)
         run: >-
           node scripts/geofs-live-dummy.mjs
-          --mock --launch auto --with-pilot --aircraft all
-          --user-agent "$LIVE_DUMMY_UA"
-
-      - name: Stage artifact bundle
-        if: always()
-        run: |
-          mkdir -p staged
-          if [ -d artifacts/live-dummy ]; then cp -r artifacts/live-dummy staged/; fi
-
-      - name: Upload report and screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: mock-suite-report
-          path: staged
-          if-no-files-found: warn
-          retention-days: 14
-
-  live-probe:
-    name: Live GeoFS probe
-    if: >-
-      github.event_name == 'schedule' ||
-      (github.event_name == 'workflow_dispatch' && inputs.live)
-    runs-on: ubuntu-latest
-    timeout-minutes: 35
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v7.0.1
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund
-
-      - name: Build the userscript
-        run: npm run build
-
-      - name: Probe the real GeoFS beta (headless)
-        run: >-
-          node scripts/geofs-live-dummy.mjs
-          --url "https://beta.geo-fs.com/geofs.php?v=4"
+          --url "$LIVE_DUMMY_URL"
           --launch auto --with-pilot --aircraft all
           --user-agent "$LIVE_DUMMY_UA"
 
@@ -120,14 +73,14 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: live-probe-report
+          name: live-suite-report
           path: staged
           if-no-files-found: warn
           retention-days: 30
 
   publish:
     name: Publish report to test-reports
-    needs: [mock-suite, live-probe]
+    needs: [live-suite]
     if: always() && !cancelled() && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -145,9 +98,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # Prefer the live probe report when both ran; fall back to the mock suite.
-          REPORT=$(find downloaded -path '*live-probe-report*' -name report.json | head -1 || true)
-          [ -n "$REPORT" ] || REPORT=$(find downloaded -name report.json | head -1 || true)
+          REPORT=$(find downloaded -name report.json | head -1 || true)
           if [ -z "$REPORT" ]; then
             echo "No report.json found in artifacts — nothing to publish."
             exit 0

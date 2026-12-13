@@ -11,7 +11,7 @@ npm run check     # 2. full gate: types, tests, registry sync, build, release bu
 
 If `npm run check` is green, the repository is healthy and you can start working immediately. There is no other setup: no external services, no API keys, no docker, no database. Use `npm run check:quick` (types + tests, ~15 s) while iterating; run the full `npm run check` before you finish.
 
-**Definition of done for any change: `npm run check` is green AND the mock simulation suite is green** (see "Cloud simulation" below). When you improve the extension or the model of it, you must test it yourself through this harness before finishing — CI re-runs the same suite on your push.
+**Definition of done for any change: `npm run check` is green AND the live simulation suite is green on CI** (see "Cloud simulation" below). The live suite runs the harness against the **deployed GeoFS beta** — the mock page is an offline fallback only, never the gate. When you improve the extension or the model of it, you must test it yourself through this harness before finishing — CI re-runs the live suite on your push.
 
 ## What this project is
 
@@ -25,8 +25,8 @@ If `npm run check` is green, the repository is healthy and you can start working
 | Add or fix a test | Add/extend `src/test/*.test.ts`, run `npm run test:ci`. Standalone `scripts/*.js` are loaded in tests via `new Function("module","exports", src + "\nreturn module.exports;")` |
 | Add a module | Create `src/modules/<name>/` implementing `IModule` (`id`, `name`, `version`, `init/enable/disable`), register it in `src/modules/index.ts`, add its id to `EXPECTED_MODULE_IDS` in `scripts/geofs-module-tests.js`, add a unit test |
 | Update GeoFS API declarations | Edit `src/types/geofs.d.ts`; `npm run check` (typecheck + strict tsc) keeps it consistent |
-| Self-test any change (offline) | `npm run build` then `node scripts/geofs-live-dummy.mjs --mock --launch auto --with-pilot --aircraft all` — full simulation suite (9 module tests, 14 pilot scenarios, 4-aircraft matrix, ~15 s). CI runs exactly this on every push (`.github/workflows/simulation.yml`) |
-| Verify against the real simulator | You cannot reach geo-fs.com from the build sandbox. Give the user: `npm run live:dummy -- --launch auto --with-pilot` (finds Brave/Chrome/Edge, runs headless — no window, no manual path), or attach mode (`--remote-debugging-port=9222`). The `live-probe` CI job probes beta GeoFS daily with an honest `--user-agent` — never claim live compatibility without a live report. The dummy tests the already-installed extension when present and only injects `dist/index.user.js` when missing/outdated |
+| Self-test any change | Push and confirm the **live-suite** CI job is green (`.github/workflows/simulation.yml` runs the full live-dummy suite against the deployed GeoFS beta on every push/PR). Offline sandboxes without geo-fs.com access fall back to the mock page: `npm run build` then `node scripts/geofs-live-dummy.mjs --mock --launch auto --with-pilot --aircraft all` — same code paths, but NOT the gate |
+| Verify against the real simulator | The **live-suite** CI job does exactly this on every push/PR with an honest `--user-agent` — check its run before claiming live compatibility. On a machine with a browser you can also run: `npm run live:dummy -- --launch auto --with-pilot` (finds Brave/Chrome/Edge, runs headless — no window, no manual path), or attach mode (`--remote-debugging-port=9222`). The dummy tests the already-installed extension when present and only injects `dist/index.user.js` when missing/outdated |
 | Smoke-test the live tooling offline | `node scripts/geofs-live-dummy.mjs --mock --launch <chromium> --with-pilot` (uses `scripts/mock/mock-geofs.html`) |
 | Release | `npm run release:patch\|minor\|major` (bumps version, builds, verifies bundle) |
 
@@ -53,14 +53,13 @@ If `npm run check` is green, the repository is healthy and you can start working
 
 ## Cloud simulation — GitHub Actions + Vercel dashboard
 
-- `.github/workflows/simulation.yml` runs the simulation suite in the cloud:
-  - **mock-suite** — full offline suite (`--mock --launch auto --with-pilot --aircraft all`) on every push/PR. This is the automated self-test gate for model/feature work.
-  - **live-probe** — the same harness against the real beta GeoFS, daily and on manual dispatch (input `live: true`). The only honest live-compatibility check.
+- `.github/workflows/simulation.yml` runs the **live simulation suite** in the cloud:
+  - **live-suite** — the full live-dummy suite (`--url https://beta.geo-fs.com/geofs.php?v=4 --launch auto --with-pilot --aircraft all`) against the **deployed GeoFS beta**, on every push/PR, daily, and on manual dispatch. This is THE gate. The mock page is not trusted as a gate.
   - **publish** — pushes the newest `report.json` + screenshots to the orphan `test-reports` branch (single-commit force push, never merged).
 - Every run leaves artifacts (failures and interruptions included) — `actions/upload-artifact` keeps `report.json` + `frame*.png` on the workflow run.
 - Automated runners identify themselves with a dedicated User-Agent: `--user-agent` / `--ua` flag or `LIVE_DUMMY_UA` env (browser launch flag + CDP `Emulation.setUserAgentOverride`). Keep the UA honest and its link current.
 - `dashboard/index.html` is the static results dashboard deployed to Vercel: it renders the newest published report (same-dir `report.json`, raw GitHub fallback) and the screenshots.
-- **Self-testing rule: any improvement must go through this harness before you declare it done.** Run the mock suite locally, push, and confirm the CI run is green; treat a red `live-probe` as a live-compatibility regression and fix or report it.
+- **Self-testing rule: any improvement must go through this harness before you declare it done.** Push, and confirm the live-suite CI run is green against the real deployment. A red run is a live-compatibility regression (product or script) — fix it or report it with the run URL. `--mock` is only for offline sandboxes and quick local iteration; never present a mock-only run as verification.
 
 ## Skills
 

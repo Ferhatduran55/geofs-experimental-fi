@@ -765,6 +765,9 @@ async function main() {
       "--no-default-browser-check",
     ];
     if (!opts.headed) args.push("--headless=new", "--disable-gpu");
+    // Permit software WebGL (SwiftShader) so GPU-less machines (CI runners)
+    // can still boot the real GeoFS/Cesium stack; harmless where a GPU exists.
+    args.push("--enable-unsafe-swiftshader");
     if (!opts.sound) args.push("--mute-audio");
     if (opts.userAgent) args.push("--user-agent=" + opts.userAgent);
     args.push(launchUrl);
