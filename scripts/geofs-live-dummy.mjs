@@ -206,6 +206,24 @@ export function summarizeReport(report) {
   return summary;
 }
 
+// Lower GeoFS's rendering quality for test runs: full-quality tiles and
+// textures burst the renderer (software GL on CI) and the page dies after
+// heavy teleports. Live runs default to no sound/visuals anyway.
+const LOW_GRAPHICS = `(() => {
+  try {
+    const g = window.geofs;
+    if (!g) return;
+    if (g.preferences && g.preferences.graphics) {
+      g.preferences.graphics.quality = 0;
+      if ("shadowQuality" in g.preferences.graphics) g.preferences.graphics.shadowQuality = 0;
+    }
+    if (g.api && typeof g.api.renderingQuality === "function") g.api.renderingQuality(1, true);
+    console.info("[EFI:dummy] rendering quality lowered for the test run");
+  } catch (e) {
+    console.info("[EFI:dummy] could not lower rendering quality: " + e.message);
+  }
+})();`;
+
 const PROLOGUE = `(() => {
   window.unsafeWindow = window.unsafeWindow || window;
   // Act as a minimal userscript manager host: the extension legitimately
@@ -472,7 +490,10 @@ let pageDead = false;
 // Heavy teleport scenarios run last: a spawn/teleport bursts terrain tiles and
 // rebuilds GeoFS's runway collections and the host can stall for minutes
 // afterwards — that stall must not eat the light scenarios.
-const HEAVY_SCENARIOS = new Set(["scenario-launch", "mission-transport-e2e"]);
+const HEAVY_RANK = new Map([
+  ["mission-transport-e2e", 1],
+  ["scenario-launch", 2],
+]);
 
 // Ride out transient host stalls before dispatching work into the page: wait
 // for a trivial probe to answer, then dispatch regardless — a queued evaluate
@@ -823,6 +844,8 @@ async function main() {
     // Permit software WebGL (SwiftShader) so GPU-less machines (CI runners)
     // can still boot the real GeoFS/Cesium stack; harmless where a GPU exists.
     args.push("--enable-unsafe-swiftshader");
+    // Keep shared-memory-backed surfaces off /dev/shm (tiny on some runners).
+    args.push("--disable-dev-shm-usage");
     if (!opts.sound) args.push("--mute-audio");
     if (opts.userAgent) args.push("--user-agent=" + opts.userAgent);
     args.push(launchUrl);
@@ -865,6 +888,7 @@ async function main() {
 
     // 1. Prologue (userscript sandbox shims + disable kit auto-run)
     await evaluate(cdp, sessionId, PROLOGUE);
+    await evaluate(cdp, sessionId, LOW_GRAPHICS);
 
     // 2. Detect an already-installed extension (e.g. Tampermonkey) so we test
     //    what the user actually runs instead of booting a duplicate copy.
@@ -963,7 +987,7 @@ async function main() {
           `window.GeoFSTestPilot.SCENARIOS.map(function (s) { return s.id; })`
         );
         scenarioIds = filterIds(allScenarioIds, opts.only, opts.skip, "scenarios");
-        scenarioIds.sort((a, b) => Number(HEAVY_SCENARIOS.has(a)) - Number(HEAVY_SCENARIOS.has(b)));
+        scenarioIds.sort((a, b) => (HEAVY_RANK.get(a) || 0) - (HEAVY_RANK.get(b) || 0));
       }
       if (opts.only && testIds.length + scenarioIds.length === 0) {
         throw new Error(
