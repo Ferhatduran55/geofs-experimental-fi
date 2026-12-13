@@ -154,7 +154,8 @@ export class SafeFlightLauncher {
       // only unpauses for FAR placements (same-region hops queue no terrain).
       const prevLla: [number, number] | null = (() => {
         try {
-          const l = (newInst && (newInst as any).lla) || geofs.aircraft?.instance?.lla;
+          const inst: any = (newInst as any) || geofs.aircraft?.instance;
+          const l = inst?.llaLocation || inst?.lla;
           return Array.isArray(l) && Number.isFinite(l[0]) && Number.isFinite(l[1])
             ? [l[0], l[1]]
             : null;
