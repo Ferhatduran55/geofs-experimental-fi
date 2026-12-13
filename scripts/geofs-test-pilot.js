@@ -783,6 +783,7 @@
         // 1 NM destination radius rule: on ground at stopped speed for 3s.
         // One authoritative tick with a large delta reaches the 3s gate even
         // when the host's ambient sim ticks interleave and reset the counter.
+        console.info("[EFI:mission] phase: arrival tick 1 (teleport to " + dest.icao + ")");
         t.tick({
           deltaTime: 3.5,
           kias: 10,
@@ -793,6 +794,7 @@
           lla: [dest.lat, dest.lon, (dest.elevationFt || 0) / 3.28084],
         });
         await t.wait(150);
+        console.info("[EFI:mission] phase: arrival tick 2 (settling)");
         t.tick({
           deltaTime: 1,
           kias: 5,
@@ -1043,6 +1045,7 @@
           var step = scenario.steps[i];
           var stepStarted = deps.now();
           var stepResult = { name: step.name, status: "pass" };
+          console.info("[EFI:dummy] step: " + scenario.id + " / " + step.name);
           try {
             await new Promise(function (resolve, reject) {
               var remaining = Math.max(1, deadline - deps.now());
