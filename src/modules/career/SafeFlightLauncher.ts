@@ -184,13 +184,16 @@ export class SafeFlightLauncher {
       log.info("camera reset done");
       // Force-clear any pause a modal may have set while we were loading — a
       // paused scene never streams terrain at the new location and the world
-      // stays empty ("frozen") around the teleported aircraft.
-      setGeoFSPaused(geofs, false);
-      try {
-        if (typeof (geofs as any).pauseLevel === "number") (geofs as any).pauseLevel = 0;
-        if ("userPause" in geofs) (geofs as any).userPause = false;
-        if ("absolutePause" in geofs) (geofs as any).absolutePause = false;
-      } catch {}
+      // stays empty ("frozen") around the teleported aircraft. Frozen test
+      // runs keep the sim paused on purpose (see the harness freeze snippet).
+      if (!(globalThis as any).__efiNoRender) {
+        setGeoFSPaused(geofs, false);
+        try {
+          if (typeof (geofs as any).pauseLevel === "number") (geofs as any).pauseLevel = 0;
+          if ("userPause" in geofs) (geofs as any).userPause = false;
+          if ("absolutePause" in geofs) (geofs as any).absolutePause = false;
+        } catch {}
+      }
 
       // Keep Cesium rendering briefly so terrain tiles at the new location
       // stream in (requestRenderMode only loads tiles on render ticks). Ticks

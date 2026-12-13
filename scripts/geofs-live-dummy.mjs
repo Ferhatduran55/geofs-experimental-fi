@@ -271,6 +271,25 @@ const LOW_GRAPHICS = `(() => {
   } catch (e) {
     console.info("[EFI:dummy] could not disable trees/buildings: " + e.message);
   }
+})();
+
+// Pause the GeoFS simulation for test runs: the live sim's per-frame physics
+// queries terrain heights, which loads and processes new terrain regions
+// synchronously after every teleport and blocks the page for good. The test
+// suite drives everything through synthetic ticks, so the sim can stay paused.
+(() => {
+  try {
+    const g = window.geofs;
+    if (!g) return;
+    if (typeof g.pause === "function") g.pause(true);
+    else if (typeof g.pause === "boolean") g.pause = true;
+    else if (typeof g.paused === "boolean") g.paused = true;
+    if ("userPause" in g) g.userPause = true;
+    if ("absolutePause" in g) g.absolutePause = true;
+    console.info("[EFI:dummy] GeoFS simulation paused for the test run");
+  } catch (e) {
+    console.info("[EFI:dummy] could not pause the GeoFS simulation: " + e.message);
+  }
 })();`;
 
 const PROLOGUE = `(() => {
