@@ -6,6 +6,51 @@ describe("SafeFlightLauncher failure safety", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.useRealTimers();
+    delete (globalThis as any).__efiNoRender;
+  });
+
+  it("keeps GeoFS paused when rendering is frozen for live tests", async () => {
+    vi.useFakeTimers();
+    let isPaused = true;
+    const pause = vi.fn((paused: boolean) => {
+      isPaused = paused;
+    });
+    const place = vi.fn();
+    vi.spyOn(FuelEngine, "refuel").mockImplementation(() => undefined);
+    (globalThis as any).__efiNoRender = true;
+    (globalThis as any).unsafeWindow = {
+      geofs: {
+        pause,
+        aircraft: {
+          instance: {
+            id: 2,
+            llaLocation: [41.2, 28.8, 20],
+            rigidBody: {},
+            object3d: {},
+            place,
+          },
+        },
+      },
+    };
+
+    const launch = SafeFlightLauncher.launchFlight({
+      aircraftId: 2,
+      originAirport: {
+        icao: "LTFM",
+        name: "Istanbul Airport",
+        lat: 41.2753,
+        lon: 28.7519,
+        elevationFt: 325,
+        heading: 90,
+      },
+      fuelPercent: 75,
+    });
+    await vi.advanceTimersByTimeAsync(200);
+
+    await expect(launch).resolves.toBe(true);
+    expect(place).toHaveBeenCalledOnce();
+    expect(pause).not.toHaveBeenCalled();
+    expect(isPaused).toBe(true);
   });
 
   it("waits for readiness even when the requested aircraft is already selected", async () => {

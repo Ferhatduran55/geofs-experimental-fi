@@ -35,7 +35,7 @@ export class SafeFlightLauncher {
       // A second modal may have paused GeoFS while opening. Keep the first
       // serialized dispatch running, but do not call onError because its UI
       // callback may pause the simulator again.
-      setGeoFSPaused(geofs, false);
+      if (!(globalThis as any).__efiNoRender) setGeoFSPaused(geofs, false);
       Notify.errorNow(error.message);
       return false;
     }
@@ -53,7 +53,7 @@ export class SafeFlightLauncher {
       log.info(`Launching flight: targetAcId=${targetAcId}, currentId=${currentId}, airport=${options.originAirport.icao}`);
 
       // Ensure GeoFS / Cesium frame loop is unpaused so 3D glTF textures and meshes compile cleanly
-      setGeoFSPaused(geofs, false);
+      if (!(globalThis as any).__efiNoRender) setGeoFSPaused(geofs, false);
 
       // 1. Change Aircraft if necessary, then wait for the requested instance
       // and its 3D model / physics entity to be ready.
@@ -176,7 +176,7 @@ export class SafeFlightLauncher {
       }
 
       // 4. Resume Game
-      setGeoFSPaused(geofs, false);
+      if (!(globalThis as any).__efiNoRender) setGeoFSPaused(geofs, false);
 
       log.info("Flight successfully launched on runway threshold");
       await options.onSuccess?.();
