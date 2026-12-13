@@ -451,7 +451,7 @@ async function runOneEntry(cdp, sessionId, kit, label, id, prefix, budgetMs = 90
       // to answer again, then retry this entry once.
       if (!isRetry) {
         log(`waiting for the page to recover before retrying ${label} ${id}…`);
-        for (let w = 0; w < 8; w++) {
+        for (let w = 0; w < 20; w++) {
           if (await probePageAlive(cdp, sessionId)) {
             log(`page recovered — retrying ${label} ${id}`);
             consoleTail.push(`dummy: page recovered — retrying ${label} ${id}`);
@@ -564,10 +564,10 @@ async function waitForPageTurn(cdp, sessionId, label) {
   // A healthy page answers instantly (cost ≈ 0). A stalled page after a heavy
   // spawn/teleport can block for minutes — wait up to ~3 minutes for it to
   // come back before dispatching, then give up honestly.
-  for (let attempt = 0; attempt < 12; attempt++) {
+  for (let attempt = 0; attempt < 20; attempt++) {
     if (pageDead) return false;
     if (await probePageAlive(cdp, sessionId)) return true;
-    log(`page busy — waiting 15s before ${label} (probe ${attempt + 1}/12)`);
+    log(`page busy — waiting 15s before ${label} (probe ${attempt + 1}/20)`);
     await new Promise((r) => setTimeout(r, 15000));
   }
   return false;
