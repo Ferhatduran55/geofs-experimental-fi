@@ -108,6 +108,7 @@ export function parseArgs(argv) {
       case "--no-screenshot": opts.screenshot = false; break;
       case "--headed": opts.headed = true; break;
       case "--sound": opts.sound = true; break;
+      case "--ui": opts.ui = true; break;
       case "--verbose": opts.verbose = true; break;
       case "--aircraft": opts.aircraft = next(); break;
       case "--only": opts.only = next(); break;
@@ -889,6 +890,13 @@ async function main() {
     // 1. Prologue (userscript sandbox shims + disable kit auto-run)
     await evaluate(cdp, sessionId, PROLOGUE);
     await evaluate(cdp, sessionId, LOW_GRAPHICS);
+    if (!opts.ui) {
+      await evaluate(
+        cdp,
+        sessionId,
+        'try { window.__efiQuietUI = true; console.info("[EFI:dummy] UI notifications muted (use --ui to show)"); } catch (e) {}'
+      );
+    }
 
     // 2. Detect an already-installed extension (e.g. Tampermonkey) so we test
     //    what the user actually runs instead of booting a duplicate copy.

@@ -18,6 +18,11 @@ class ModalManagerImpl {
   }
 
   show(props: ModalProps) {
+    if ((globalThis as any).__efiQuietUI === true) {
+      // Quiet test runs: no modal DOM (see Notify.quiet), just the log trail.
+      console.info("[EFI:Modal] " + String((props && props.title) || "(untitled)"));
+      return;
+    }
     const finalProps = {
       type: "default" as ModalType,
       position: "center" as ModalPosition,

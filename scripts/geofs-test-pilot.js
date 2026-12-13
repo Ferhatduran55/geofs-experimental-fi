@@ -754,6 +754,7 @@
         const dest = mission.destinationAirport;
         for (let i = 0; i < 3; i++) {
           const f = 0.3 + i * 0.2;
+          console.info("[EFI:mission] tracking tick " + (i + 1));
           t.tick({
             deltaTime: 1,
             kias: 120,
@@ -767,7 +768,9 @@
               1500,
             ],
           });
+          console.info("[EFI:mission] tracking tick " + (i + 1) + " ok");
           await t.wait(50);
+          console.info("[EFI:mission] tracking wait " + (i + 1) + " ok");
         }
         const st = t.state("career").currentMission;
         t.expect(st, "mission vanished mid-flight");
