@@ -393,10 +393,10 @@ async function evaluate(cdp, sessionId, expression, { awaitPromise = false, time
 // entry can never take the remaining entries down with it. Returns a result
 // entry shaped like the kits' own results; a timeout/error becomes a "fail"
 // entry so it is kept in the report and printed like any other result.
-async function runOneEntry(cdp, sessionId, kit, label, id, prefix, budgetMs = 90000, isRetry = false) {
+async function runOneEntry(cdp, sessionId, kit, label, id, prefix, budgetMs = 90000, isRetry = false, force = false) {
   const cbName = label === "module-test" ? "onTest" : "onScenario";
   const pilotOpts = kit === "GeoFSTestPilot" ? "quick: true, frames: false," : "";
-  if (!(await waitForPageTurn(cdp, sessionId, `${label} ${id}`))) {
+  if (!(await waitForPageTurn(cdp, sessionId, `${label} ${id}`, force))) {
     pageDead = true;
     artifactState.pageUnresponsive = true;
     log(`page unresponsive — skipping ${label} ${id} (run finishes with artifacts)`);
@@ -455,7 +455,7 @@ async function runOneEntry(cdp, sessionId, kit, label, id, prefix, budgetMs = 90
           if (await probePageAlive(cdp, sessionId)) {
             log(`page recovered — retrying ${label} ${id}`);
             consoleTail.push(`dummy: page recovered — retrying ${label} ${id}`);
-            return runOneEntry(cdp, sessionId, kit, label, id, prefix, budgetMs, true);
+            return runOneEntry(cdp, sessionId, kit, label, id, prefix, budgetMs, true, force);
           }
           await new Promise((r) => setTimeout(r, 15000));
         }
@@ -560,15 +560,21 @@ const HEAVY_RANK = new Map([
 // Ride out transient host stalls before dispatching work into the page: wait
 // for a trivial probe to answer, then dispatch regardless — a queued evaluate
 // still runs once the stall clears, and its own budget covers the wait.
-async function waitForPageTurn(cdp, sessionId, label) {
+async function waitForPageTurn(cdp, sessionId, label, force = false) {
   // A healthy page answers instantly (cost ≈ 0). A stalled page after a heavy
-  // spawn/teleport can block for minutes — wait up to ~3 minutes for it to
-  // come back before dispatching, then give up honestly.
+  // spawn/teleport can block for minutes — wait up to ~5 minutes for it to
+  // come back before dispatching. With `force`, dispatch anyway: a queued
+  // evaluate runs once the stall clears, and its budget must outlast the
+  // stall (heavy entries get minutes-long budgets for exactly this reason).
   for (let attempt = 0; attempt < 20; attempt++) {
     if (pageDead) return false;
     if (await probePageAlive(cdp, sessionId)) return true;
     log(`page busy — waiting 15s before ${label} (probe ${attempt + 1}/20)`);
     await new Promise((r) => setTimeout(r, 15000));
+  }
+  if (force && !pageDead) {
+    log(`page still busy before ${label} — dispatching anyway (the queued evaluate rides the stall out)`);
+    return true;
   }
   return false;
 }
@@ -1096,7 +1102,17 @@ async function main() {
             continue;
           }
           scenarioResults.push(
-            await runOneEntry(cdp, sessionId, "GeoFSTestPilot", "scenario", scenarioIds[i], `${i + 1}/${scenarioIds.length} `, 180000)
+            await runOneEntry(
+            cdp,
+            sessionId,
+            "GeoFSTestPilot",
+            "scenario",
+            scenarioIds[i],
+            `${i + 1}/${scenarioIds.length} `,
+            HEAVY_RANK.has(scenarioIds[i]) ? 600000 : 180000,
+            false,
+            HEAVY_RANK.has(scenarioIds[i])
+          )
           );
         }
         pilotReport = artifactState.pilotReport = { results: scenarioResults };
@@ -1132,7 +1148,7 @@ async function main() {
             matrixResults.push({ id: target.id, name: target.name, status: "skip", errors: [reason], notes: [], checks: [] });
             continue;
           }
-          if (!(await waitForPageTurn(cdp, sessionId, `aircraft ${target.id}`))) {
+          if (!(await waitForPageTurn(cdp, sessionId, `aircraft ${target.id}`, true))) {
             pageDead = true;
             artifactState.pageUnresponsive = true;
             log(`aircraft ${target.id} (${target.name || "?"}): skip — page unresponsive`);
@@ -1152,7 +1168,7 @@ async function main() {
                     (r.errors && r.errors.length ? " — " + r.errors.join("; ") : ""));
                 },
               })`,
-              { awaitPromise: true, timeoutMs: 180000 }
+              { awaitPromise: true, timeoutMs: 300000 }
             );
             for (const r of (rep && rep.results) || []) matrixResults.push(r);
           } catch (e) {
