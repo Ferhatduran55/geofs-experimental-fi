@@ -260,7 +260,11 @@ export class SafeFlightLauncher {
   private static async sampleGroundMeters(geofs: any, lat: number, lon: number): Promise<number | null> {
     try {
       const api = geofs && geofs.api;
-      if (api && typeof api.getGuarantiedGroundAltitude === "function") {
+      if (
+        api &&
+        typeof api.getGuarantiedGroundAltitude === "function" &&
+        !(globalThis as any).__efiNoRender
+      ) {
         const result = await Promise.race([
           Promise.resolve(api.getGuarantiedGroundAltitude([lat, lon, 0])),
           new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000)),

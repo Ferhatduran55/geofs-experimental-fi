@@ -126,8 +126,10 @@ export class CareerModule implements IModule {
         aircraft.aircraftRecord?.name || aircraft.definition?.name || "Unknown Aircraft";
       this.currentAircraftMassKg = Number(aircraft.definition?.mass) || 1500;
     }
-    // Crash grace around spawns/switches (see checkCrashState).
-    SafeFlightLauncher.onSpawn = () => this.armCrashGrace();
+    // Crash grace around spawns/switches (see checkCrashState). A spawn can
+    // take well over 10s on a live host (terrain + model work), so the grace
+    // must outlast the whole launch, not just its first seconds.
+    SafeFlightLauncher.onSpawn = () => this.armCrashGrace(30000);
     if (typeof unsafeWindow !== "undefined") {
       (unsafeWindow as any).__efiCareerModule = this;
       // The mission flow's flight launcher — exposed for live diagnostics and
@@ -165,7 +167,7 @@ export class CareerModule implements IModule {
       }),
 
       bus.on("aircraft:changed", (data) => {
-        this.armCrashGrace();
+        this.armCrashGrace(30000);
         const prevAircraftId = this.currentAircraftId;
         this.currentAircraftId = data.id;
         this.currentAircraftName = data.name;
