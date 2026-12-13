@@ -326,20 +326,10 @@ async function evaluate(cdp, sessionId, expression, { awaitPromise = false, time
 // entry can never take the remaining entries down with it. Returns a result
 // entry shaped like the kits' own results; a timeout/error becomes a "fail"
 // entry so it is kept in the report and printed like any other result.
-async function runOneEntry(cdp, sessionId, kit, label, id, prefix, budgetMs = 90000) {
+async function runOneEntry(cdp, sessionId, kit, label, id, prefix, budgetMs = 90000, isRetry = false) {
   const cbName = label === "module-test" ? "onTest" : "onScenario";
   const pilotOpts = kit === "GeoFSTestPilot" ? "quick: true, frames: false," : "";
-  // Ride out transient host stalls (terrain-tile or runway-collection bursts
-  // after teleports): wait for the page to answer a trivial probe before
-  // dispatching, then dispatch regardless — a queued evaluate still runs once
-  // the stall clears, and its own budget covers the wait.
-  for (let attempt = 0; attempt < 3 && !pageDead; attempt++) {
-    if (await probePageAlive(cdp, sessionId)) break;
-    if (attempt < 2) {
-      log(`page busy — waiting 10s before ${label} ${id} (probe ${attempt + 1}/2)`);
-      await new Promise((r) => setTimeout(r, 10000));
-    }
-  }
+  await waitForPageTurn(cdp, sessionId, `${label} ${id}`);
   consoleTail.push(`dummy: dispatching ${label} ${id} (budget ${budgetMs}ms)`);
   try {
     const rep = await evaluate(
@@ -371,6 +361,20 @@ async function runOneEntry(cdp, sessionId, kit, label, id, prefix, budgetMs = 90
     log(`${label} ${prefix || ""}${id}: fail — ${e.message}`);
     consoleTail.push(`dummy: ${label} ${id} failed: ${e.message}`);
     if (String(e.message).indexOf("CDP timeout") !== -1 && !pageDead) {
+      // Transient host stalls (terrain-tile bursts / runway-collection rebuilds
+      // after teleports) can block the page for minutes. Wait patiently for it
+      // to answer again, then retry this entry once.
+      if (!isRetry) {
+        log(`waiting for the page to recover before retrying ${label} ${id}…`);
+        for (let w = 0; w < 8; w++) {
+          if (await probePageAlive(cdp, sessionId)) {
+            log(`page recovered — retrying ${label} ${id}`);
+            consoleTail.push(`dummy: page recovered — retrying ${label} ${id}`);
+            return runOneEntry(cdp, sessionId, kit, label, id, prefix, budgetMs, true);
+          }
+          await new Promise((r) => setTimeout(r, 15000));
+        }
+      }
       if (!(await probePageAlive(cdp, sessionId))) {
         pageDead = true;
         artifactState.pageUnresponsive = true;
@@ -459,6 +463,24 @@ const CONSOLE_TAIL_MAX = 200;
 // and when it is, skip everything that remains so the run still finishes with
 // full artifacts instead of burning one timeout budget per entry.
 let pageDead = false;
+
+// Heavy teleport scenarios run last: a spawn/teleport bursts terrain tiles and
+// rebuilds GeoFS's runway collections and the host can stall for minutes
+// afterwards — that stall must not eat the light scenarios.
+const HEAVY_SCENARIOS = new Set(["scenario-launch", "mission-transport-e2e"]);
+
+// Ride out transient host stalls before dispatching work into the page: wait
+// for a trivial probe to answer, then dispatch regardless — a queued evaluate
+// still runs once the stall clears, and its own budget covers the wait.
+async function waitForPageTurn(cdp, sessionId, label) {
+  for (let attempt = 0; attempt < 3 && !pageDead; attempt++) {
+    if (await probePageAlive(cdp, sessionId)) return;
+    if (attempt < 2) {
+      log(`page busy — waiting 10s before ${label} (probe ${attempt + 1}/2)`);
+      await new Promise((r) => setTimeout(r, 10000));
+    }
+  }
+}
 
 async function probePageAlive(cdp, sessionId) {
   try {
@@ -933,6 +955,7 @@ async function main() {
           `window.GeoFSTestPilot.SCENARIOS.map(function (s) { return s.id; })`
         );
         scenarioIds = filterIds(allScenarioIds, opts.only, opts.skip, "scenarios");
+        scenarioIds.sort((a, b) => Number(HEAVY_SCENARIOS.has(a)) - Number(HEAVY_SCENARIOS.has(b)));
       }
       if (opts.only && testIds.length + scenarioIds.length === 0) {
         throw new Error(
@@ -1008,6 +1031,7 @@ async function main() {
             matrixResults.push({ id: target.id, name: target.name, status: "skip", errors: [reason], notes: [], checks: [] });
             continue;
           }
+          await waitForPageTurn(cdp, sessionId, `aircraft ${target.id}`);
           try {
             const rep = await evaluate(
               cdp,
