@@ -120,7 +120,7 @@ export function getGeoFSRunways(): AirportInfo[] {
       rw = {
         icao: parts[0],
         name: rw[0],
-        heading: typeof rw[1] === "number" ? rw[1] : undefined,
+        heading: typeof rw[1] === "number" && rw[1] >= 0 ? rw[1] : undefined,
         location: [rw[2], rw[3], 0],
       };
     }
@@ -149,7 +149,7 @@ export function getGeoFSRunways(): AirportInfo[] {
     const name = rw.name && rw.name !== icao ? String(rw.name).trim() : rw.title;
     const city = rw.city || rw.locality || undefined;
     const country = rw.country || rw.c || undefined;
-    const heading = typeof rw.heading === "number" ? Math.round(rw.heading) : undefined;
+    const heading = typeof rw.heading === "number" && rw.heading >= 0 ? Math.round(rw.heading) : undefined;
     const runwayHeading = heading !== undefined ? `RWY ${heading.toString().padStart(3, "0")}°` : undefined;
     const lengthFeet = rw.lengthFeet !== undefined ? Math.round(Number(rw.lengthFeet)) : (rw.length ? Math.round(Number(rw.length) * 3.28084) : undefined);
     const widthFeet = rw.widthFeet !== undefined ? Math.round(Number(rw.widthFeet)) : (rw.width ? Math.round(Number(rw.width) * 3.28084) : undefined);
@@ -279,7 +279,7 @@ export function getNearGeoFSRunways(centerLat: number, centerLon: number, radius
     const name = rw.name && rw.name !== icao ? String(rw.name).trim() : rw.title;
     const city = rw.city || rw.locality || undefined;
     const country = rw.country || rw.c || undefined;
-    const heading = typeof rw.heading === "number" ? Math.round(rw.heading) : undefined;
+    const heading = typeof rw.heading === "number" && rw.heading >= 0 ? Math.round(rw.heading) : undefined;
     const runwayHeading = heading !== undefined ? `RWY ${heading.toString().padStart(3, "0")}°` : undefined;
     const lengthFeet = rw.lengthFeet !== undefined ? Math.round(Number(rw.lengthFeet)) : (rw.length ? Math.round(Number(rw.length) * 3.28084) : undefined);
     const widthFeet = rw.widthFeet !== undefined ? Math.round(Number(rw.widthFeet)) : (rw.width ? Math.round(Number(rw.width) * 3.28084) : undefined);

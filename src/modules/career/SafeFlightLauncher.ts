@@ -102,7 +102,13 @@ export class SafeFlightLauncher {
 
       // 3. Position Aircraft precisely on runway threshold
       const dep = options.originAirport;
-      const heading = dep.heading !== undefined ? dep.heading : 270;
+      // GeoFS rows encode "unknown heading" as -1 — never feed a negative
+      // heading into placement orientation.
+      const rawHeading = Number(dep.heading);
+      const heading =
+        Number.isFinite(rawHeading) && rawHeading >= 0
+          ? ((Math.round(rawHeading) % 360) + 360) % 360
+          : 270;
       // Registry rows (especially positional GeoFS rows) may carry no
       // elevation. Placing at ~0 m MSL on a hill buries the aircraft in the
       // terrain and GeoFS's physics/terrain resolution wedges the page —
@@ -152,7 +158,7 @@ export class SafeFlightLauncher {
         Promise.resolve(placeCall),
         new Promise((resolve) => setTimeout(resolve, 12000)),
       ]);
-      log.info("placement settled — continuing the launch");
+      log.info("placement promise settled (or 12s elapsed) — continuing the launch");
 
       // Re-hook Cesium camera target and reset camera orientation.
       if (geofs.camera) {
@@ -174,6 +180,7 @@ export class SafeFlightLauncher {
         }
       }
 
+      log.info("camera reset done");
       // Force-clear any pause a modal may have set while we were loading — a
       // paused scene never streams terrain at the new location and the world
       // stays empty ("frozen") around the teleported aircraft.
@@ -187,6 +194,7 @@ export class SafeFlightLauncher {
       // Keep Cesium rendering briefly so terrain tiles at the new location
       // stream in (requestRenderMode only loads tiles on render ticks). Ticks
       // are counted, not timed, so fake-timer tests can drain the loop.
+      log.info("scene settle loop starting");
       const scene = geofs.api?.viewer?.scene;
       const settleMs = Math.max(0, SafeFlightLauncher.sceneSettleMs);
       if (settleMs > 0) {
@@ -206,6 +214,7 @@ export class SafeFlightLauncher {
         });
       }
 
+      log.info("scene settle loop done");
       // Engage parking brakes and zero throttle.
       const controls = (unsafeWindow as any).controls || newInst.controls;
       if (controls) {

@@ -134,7 +134,7 @@ describe("SafeFlightLauncher failure safety", () => {
         lat: 41.22,
         lon: 29.01,
         elevationFt: 0,
-        heading: 12,
+        heading: -1,
       },
       fuelPercent: 75,
     });
@@ -143,8 +143,10 @@ describe("SafeFlightLauncher failure safety", () => {
 
     expect(await launch).toBe(true);
     expect(getGroundAltitude).toHaveBeenCalled();
-    const [coord] = place.mock.calls[0];
+    const [coord, orientation] = place.mock.calls[0];
     expect(coord[2]).toBeCloseTo(99 + 1.2, 3);
+    // -1 is GeoFS's "unknown heading" — placement must fall back to 270.
+    expect(orientation).toEqual([270, 0, 0]);
   });
 
   it("serializes dispatches without pausing an in-progress launch", async () => {
