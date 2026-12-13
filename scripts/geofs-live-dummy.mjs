@@ -329,7 +329,12 @@ async function evaluate(cdp, sessionId, expression, { awaitPromise = false, time
 async function runOneEntry(cdp, sessionId, kit, label, id, prefix, budgetMs = 90000, isRetry = false) {
   const cbName = label === "module-test" ? "onTest" : "onScenario";
   const pilotOpts = kit === "GeoFSTestPilot" ? "quick: true, frames: false," : "";
-  await waitForPageTurn(cdp, sessionId, `${label} ${id}`);
+  if (!(await waitForPageTurn(cdp, sessionId, `${label} ${id}`))) {
+    pageDead = true;
+    artifactState.pageUnresponsive = true;
+    log(`page unresponsive — skipping ${label} ${id} (run finishes with artifacts)`);
+    return skipEntry(id, "page unresponsive before start (run finished with artifacts)");
+  }
   consoleTail.push(`dummy: dispatching ${label} ${id} (budget ${budgetMs}ms)`);
   try {
     const rep = await evaluate(
@@ -473,13 +478,16 @@ const HEAVY_SCENARIOS = new Set(["scenario-launch", "mission-transport-e2e"]);
 // for a trivial probe to answer, then dispatch regardless — a queued evaluate
 // still runs once the stall clears, and its own budget covers the wait.
 async function waitForPageTurn(cdp, sessionId, label) {
-  for (let attempt = 0; attempt < 3 && !pageDead; attempt++) {
-    if (await probePageAlive(cdp, sessionId)) return;
-    if (attempt < 2) {
-      log(`page busy — waiting 10s before ${label} (probe ${attempt + 1}/2)`);
-      await new Promise((r) => setTimeout(r, 10000));
-    }
+  // A healthy page answers instantly (cost ≈ 0). A stalled page after a heavy
+  // spawn/teleport can block for minutes — wait up to ~3 minutes for it to
+  // come back before dispatching, then give up honestly.
+  for (let attempt = 0; attempt < 12; attempt++) {
+    if (pageDead) return false;
+    if (await probePageAlive(cdp, sessionId)) return true;
+    log(`page busy — waiting 15s before ${label} (probe ${attempt + 1}/12)`);
+    await new Promise((r) => setTimeout(r, 15000));
   }
+  return false;
 }
 
 async function probePageAlive(cdp, sessionId) {
@@ -1031,7 +1039,13 @@ async function main() {
             matrixResults.push({ id: target.id, name: target.name, status: "skip", errors: [reason], notes: [], checks: [] });
             continue;
           }
-          await waitForPageTurn(cdp, sessionId, `aircraft ${target.id}`);
+          if (!(await waitForPageTurn(cdp, sessionId, `aircraft ${target.id}`))) {
+            pageDead = true;
+            artifactState.pageUnresponsive = true;
+            log(`aircraft ${target.id} (${target.name || "?"}): skip — page unresponsive`);
+            matrixResults.push({ id: target.id, name: target.name, status: "skip", errors: ["page unresponsive before start (run finished with artifacts)"], notes: [], checks: [] });
+            continue;
+          }
           try {
             const rep = await evaluate(
               cdp,
@@ -1073,8 +1087,10 @@ async function main() {
     const matrixFail = aircraftMatrix ? summarizeReport(aircraftMatrix).fail : 0;
     const pilotFail = pilotReport ? summarizeReport(pilotReport).fail : 0;
     // A failing test must fail the process even though the run completed and
-    // left artifacts — CI gates on the exit code.
-    return (summary && summary.fail > 0) || pilotFail > 0 || matrixFail > 0 ? 1 : 0;
+    // left artifacts — CI gates on the exit code. A wedged host page fails the
+    // run too: skips after an unresponsive page mean the suite could not
+    // verify what it promised.
+    return (summary && summary.fail > 0) || pilotFail > 0 || matrixFail > 0 || artifactState.pageUnresponsive ? 1 : 0;
   } finally {
     if (child) child.kill("SIGTERM");
     if (mockHandle) mockHandle.server.close();
