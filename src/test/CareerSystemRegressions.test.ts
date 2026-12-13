@@ -241,7 +241,7 @@ describe("Career system regressions", () => {
       fuelRatePerGal: 6,
       baseContractFee: 250,
     });
-    const { career: activeCareer } = await initializeCareer(makeMission());
+    const { career: activeCareer } = await initializeCareer(makeMission({ elapsedFlightMs: 600000, cumulativeFlownNm: 900 }));
     const balanceBefore = activeCareer.balance;
     (activeCareer as any).handleLanding({
       airportIcao: "DIVR",
@@ -271,7 +271,7 @@ describe("Career system regressions", () => {
     });
     FuelEngine.isActive = true;
     FuelEngine.currentFuelGal = 100;
-    const { career: activeCareer } = await initializeCareer(makeMission());
+    const { career: activeCareer } = await initializeCareer(makeMission({ elapsedFlightMs: 3600000, cumulativeFlownNm: 0.6 }));
     (activeCareer as any).handleTakeoff({
       airportIcao: "ORIG",
       coordinates: [0, 0, 100],
@@ -293,6 +293,24 @@ describe("Career system regressions", () => {
     expect(activeCareer.logbook["4"][0].financials?.fuelCost).toBe(90);
     expect(activeCareer.logbook["4"][0].fuelCost).toBe(90);
     expect(activeCareer.balance).toBe(10000 + activeCareer.logbook["4"][0].financials!.netIncome);
+  });
+
+  it("does not settle a fresh contract on the spawn-transition landing", async () => {
+    // Accepting a mission then spawning/placing at the origin fires a landing
+    // transition before the flight begins — that must never abort the mission.
+    const { career: activeCareer } = await initializeCareer(makeMission());
+    (activeCareer as any).handleLanding({
+      airportIcao: "ORIG",
+      coordinates: [0, 0, 100],
+      timestamp: Date.now(),
+      flightDurationMs: 5800,
+      flownDistanceNm: 5818,
+      maxGForce: 1,
+      touchdownVsfpm: -60,
+    });
+
+    expect(activeCareer.currentMission).not.toBeNull();
+    expect(activeCareer.currentMission!.id).toBe("mission-test");
   });
 
   it("keeps the original mission fuel baseline when a flight resumes after reload", async () => {

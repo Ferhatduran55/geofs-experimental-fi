@@ -649,7 +649,7 @@
     covers: ["transport", "career", "fuel", "aircraft-config"],
     // Generous wall-clock budget: live runs follow heavy scenario-launch
     // teleports and host-side tile/rebuild stalls eat real time.
-    timeoutMs: 180000,
+    timeoutMs: 120000,
     steps: {
       "take a contract from the dispatch board": async (t) => {
         const transport = t.module("transport");
@@ -659,6 +659,15 @@
         console.info("[EFI:mission] phase: probing the dispatch board (live runway scan)");
         const offers = transport.getMissionOffers();
         console.info("[EFI:mission] phase: dispatch board scanned — " + (offers ? offers.length : 0) + " offer(s)");
+        if (Array.isArray(offers)) {
+          console.info("[EFI:mission] offers: " + offers.slice(0, 3).map(function (o) {
+            return (o.originAirport && o.originAirport.icao) + " " +
+              (o.originAirport ? o.originAirport.lat.toFixed(2) + "," + o.originAirport.lon.toFixed(2) : "?") +
+              "→" + (o.destinationAirport && o.destinationAirport.icao) + " " +
+              (o.destinationAirport ? o.destinationAirport.lat.toFixed(2) + "," + o.destinationAirport.lon.toFixed(2) : "?") +
+              " " + o.fixedDistanceNm + "NM";
+          }).join(" | "));
+        }
         t.expect(Array.isArray(offers) && offers.length >= 1, "dispatch board produced no offers");
         // Validate the real dispatch board (offers are generated from live GeoFS
         // runway data), then pin the accepted contract to the aircraft already
@@ -672,6 +681,10 @@
         });
         const base = sorted[0];
         t.expect(base.originAirport && base.destinationAirport, "offer is missing airport info");
+        console.info(
+          "[EFI:mission] chosen: " + base.originAirport.icao + "→" + base.destinationAirport.icao + " " +
+            base.fixedDistanceNm + "NM (ac " + base.aircraftId + ")"
+        );
         console.info("[EFI:mission] phase: accepting the shortest contract");
         const mission = (t.__state.mission = transport.acceptMission({
           ...base,

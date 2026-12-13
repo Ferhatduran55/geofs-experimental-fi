@@ -661,7 +661,14 @@ export class CareerModule implements IModule {
     const fuelCost = Math.round(burnedFuelGal * fuelPricePerGal);
     let flightStatus: FlightLogEntry["status"] = "completed";
 
-    if (activeMission) {
+    // A contract that has not started flying (spawn/placement right after
+    // acceptance, or any ground transition before departure) cannot have
+    // diverted or landed short: settle the mission only once it has flown.
+    const missionHasFlown =
+      (activeMission?.elapsedFlightMs || 0) > 0 || (activeMission?.cumulativeFlownNm || 0) > 0;
+    const settleMission = activeMission && missionHasFlown;
+
+    if (settleMission) {
       // Check if arrived at intended destination (by ICAO or 1 NM distance)
       const distToDest = calculateDistanceNm(
         data.coordinates[0],
