@@ -936,6 +936,12 @@
         t.note("version " + t.fa.version + " coherent");
       },
       "captureTestFrame produces a framed screenshot": async (t) => {
+        if (typeof globalThis !== "undefined" && globalThis.__efiNoRender) {
+          // Frozen test runs never paint; a DOM-overlay capture forces a full
+          // canvas composite which starves the page for minutes.
+          t.note("capture skipped — rendering frozen for the test run");
+          return;
+        }
         const r = await t.fa.captureTestFrame({ includeDomOverlay: true });
         t.expect(r && r.source === "geofs-efi", "capture result missing or wrong source");
         t.expect(
