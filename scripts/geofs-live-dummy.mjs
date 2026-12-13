@@ -239,7 +239,10 @@ const LOW_GRAPHICS = `(() => {
     scene.requestRenderMode = true;
     scene.maximumRenderTimeChange = Infinity;
     if (scene.globe && "tileCacheSize" in scene.globe) scene.globe.tileCacheSize = 8;
-    console.info("[EFI:dummy] scene rendering frozen for the test run");
+    // Airtight: Cesium's change-driven auto-renders call scene.requestRender
+    // internally — a no-op keeps marker/label updates from starting storms.
+    scene.requestRender = function () {};
+    console.info("[EFI:dummy] scene rendering frozen for the test run (requestRender disabled)");
   } catch (e) {
     console.info("[EFI:dummy] could not freeze scene rendering: " + e.message);
   }
@@ -375,6 +378,17 @@ async function runOneEntry(cdp, sessionId, kit, label, id, prefix, budgetMs = 90
     return skipEntry(id, "page unresponsive before start (run finished with artifacts)");
   }
   consoleTail.push(`dummy: dispatching ${label} ${id} (budget ${budgetMs}ms)`);
+  // Heartbeat probes while the scenario runs: a probe that answers means the
+  // page is alive (the scenario's promise chain is stuck); a probe that does
+  // not means the page main thread is blocked. Evidence lands in the tail.
+  const heartbeat = setInterval(() => {
+    Promise.race([
+      evaluate(cdp, sessionId, "1", { timeoutMs: 5000 }).then(() => "ok"),
+      new Promise((resolve) => setTimeout(() => resolve("blocked"), 5500)),
+    ])
+      .then((state) => consoleTail.push(`dummy: heartbeat ${label} ${id}: ${state}`))
+      .catch(() => consoleTail.push(`dummy: heartbeat ${label} ${id}: blocked`));
+  }, 30000);
   try {
     const rep = await evaluate(
       cdp,
@@ -390,6 +404,7 @@ async function runOneEntry(cdp, sessionId, kit, label, id, prefix, budgetMs = 90
       })`,
       { awaitPromise: true, timeoutMs: budgetMs }
     );
+    clearInterval(heartbeat);
     const results = (rep && (rep.results || rep.scenarios)) || [];
     return (
       results[0] || {
@@ -402,6 +417,7 @@ async function runOneEntry(cdp, sessionId, kit, label, id, prefix, budgetMs = 90
       }
     );
   } catch (e) {
+    clearInterval(heartbeat);
     log(`${label} ${prefix || ""}${id}: fail — ${e.message}`);
     consoleTail.push(`dummy: ${label} ${id} failed: ${e.message}`);
     if (String(e.message).indexOf("CDP timeout") !== -1 && !pageDead) {
