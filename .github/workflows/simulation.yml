@@ -141,6 +141,8 @@ jobs:
           path: downloaded
 
       - name: Publish newest report to the test-reports branch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           # Prefer the live probe report when both ran; fall back to the mock suite.
@@ -155,12 +157,12 @@ jobs:
           cp dashboard/index.html _site/
           cp "$REPORT" _site/report.json
           cp "$RUN_DIR"/frame*.png _site/ 2>/dev/null || true
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git init _tr
           git -C _tr checkout -b test-reports
+          git -C _tr config user.name "github-actions[bot]"
+          git -C _tr config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           cp _site/* _tr/
-          git -C _tr remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git -C _tr remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git -C _tr add -A
           git -C _tr commit -m "simulation report $(date -u +%FT%TZ) (${GITHUB_SHA})"
           git -C _tr push -f origin test-reports
