@@ -454,7 +454,15 @@
                 if (!fa.core.modules.isEnabled("fuel")) return true;
                 var fuel = fa.core.modules.get("fuel");
                 var st = fuel && typeof fuel.getState === "function" ? fuel.getState() : null;
-                return !st || Number(st.currentAircraftId) === entry.id;
+                // Steady state = id bound AND numbers finite: the id matches
+                // immediately but the deferred initialize() is what computes
+                // the tank figures — judging mid-init read the NaN window.
+                return (
+                  !st ||
+                  (Number(st.currentAircraftId) === entry.id &&
+                    Number.isFinite(st.currentFuelGal) &&
+                    Number.isFinite(st.fuelPercentage))
+                );
               },
               options.fuelRebindWaitMs || 5000,
               200

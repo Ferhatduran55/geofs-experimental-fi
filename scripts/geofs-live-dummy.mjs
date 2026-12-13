@@ -904,6 +904,7 @@ async function main() {
       }
       log(`running module tests… (${testIds.length} of ${allTestIds.length} tests, isolated)`);
       const testResults = [];
+      artifactState.report = { results: testResults };
       for (let i = 0; i < testIds.length; i++) {
         if (pageDead || Date.now() > runDeadline) {
           const reason = skipReason();
@@ -922,6 +923,7 @@ async function main() {
       if (opts.withPilot) {
         log(`running test pilot scenarios (quick)… (${scenarioIds.length} of ${allScenarioIds.length} scenarios, isolated)`);
         const scenarioResults = [];
+        artifactState.pilotReport = { results: scenarioResults };
         for (let i = 0; i < scenarioIds.length; i++) {
           if (pageDead || Date.now() > runDeadline) {
             const reason = skipReason();
@@ -958,6 +960,7 @@ async function main() {
           .join(", ");
         log(`running aircraft matrix… (${targets.length} aircraft: ${label}${targets.length > 8 ? ", …" : ""})`);
         const matrixResults = [];
+        artifactState.aircraftMatrix = { results: matrixResults };
         for (const target of targets) {
           if (pageDead || Date.now() > runDeadline) {
             const reason = skipReason();

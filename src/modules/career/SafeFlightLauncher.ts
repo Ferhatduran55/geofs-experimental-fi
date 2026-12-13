@@ -21,10 +21,19 @@ export class SafeFlightLauncher {
   static sceneSettleMs = 2500;
 
   /**
+   * Called around every spawn (switch/place/settle). CareerModule arms its
+   * crash-detection grace window through this hook: GeoFS drops the aircraft
+   * for a beat while a model loads and can flag `crashed` — that must never
+   * fail an active mission. Kept as a callback to avoid an import cycle.
+   */
+  static onSpawn: (() => void) | null = null;
+
+  /**
    * Safely loads aircraft, positions it on runway threshold, engages brakes,
    * refuels and resets Cesium camera so it never freezes or desyncs.
    */
   static async launchFlight(options: LaunchOptions): Promise<boolean> {
+    SafeFlightLauncher.onSpawn && SafeFlightLauncher.onSpawn();
     const geofs = (unsafeWindow as any).geofs;
     if (!geofs) {
       const error = new Error("GeoFS engine is not available");
@@ -88,6 +97,7 @@ export class SafeFlightLauncher {
       }
 
       // 2. Refuel Aircraft
+      SafeFlightLauncher.onSpawn && SafeFlightLauncher.onSpawn();
       FuelEngine.refuel(options.fuelPercent);
 
       // 3. Position Aircraft precisely on runway threshold

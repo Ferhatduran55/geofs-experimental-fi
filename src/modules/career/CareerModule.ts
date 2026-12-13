@@ -102,6 +102,7 @@ export class CareerModule implements IModule {
   private cancelOnCrashSetting: boolean = true;
   private destArrivalTimerMs: number = 0;
   private isCrashedHandled: boolean = false;
+  private crashGraceUntil: number = 0;
   private _isEnabled: boolean = false;
   private lastLla: [number, number] | null = null;
   private lastSaveCumulativeTime: number = 0;
@@ -125,6 +126,8 @@ export class CareerModule implements IModule {
         aircraft.aircraftRecord?.name || aircraft.definition?.name || "Unknown Aircraft";
       this.currentAircraftMassKg = Number(aircraft.definition?.mass) || 1500;
     }
+    // Crash grace around spawns/switches (see checkCrashState).
+    SafeFlightLauncher.onSpawn = () => this.armCrashGrace();
     if (typeof unsafeWindow !== "undefined") {
       (unsafeWindow as any).__efiCareerModule = this;
       // The mission flow's flight launcher — exposed for live diagnostics and
@@ -156,6 +159,7 @@ export class CareerModule implements IModule {
       }),
 
       bus.on("aircraft:changed", (data) => {
+        this.armCrashGrace();
         const prevAircraftId = this.currentAircraftId;
         this.currentAircraftId = data.id;
         this.currentAircraftName = data.name;
@@ -455,8 +459,19 @@ export class CareerModule implements IModule {
   /**
    * Crash detection and optional mission cancellation
    */
+  /**
+   * Crash detection is suspended for a short window after any spawn or
+   * aircraft change: GeoFS drops the aircraft while a model loads and can set
+   * `crashed` or spike g-force even though the user never crashed. Without
+   * this, launching a mission on a heavy aircraft failed instantly.
+   */
+  armCrashGrace(ms: number = 6000): void {
+    this.crashGraceUntil = Math.max(this.crashGraceUntil, Date.now() + ms);
+  }
+
   private checkCrashState(tick: { gForce: number }): void {
     if (this.isCrashedHandled || !this.currentMission) return;
+    if (Date.now() < this.crashGraceUntil) return;
 
     const geofs = (unsafeWindow as any).geofs;
     const isCrashed = geofs?.aircraft?.instance?.crashed === true || tick.gForce > 9.5;

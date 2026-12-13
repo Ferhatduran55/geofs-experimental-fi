@@ -226,6 +226,8 @@ export class FuelEngine {
     try {
       const savedCapacity = await Storage.get(this.STORAGE_KEYS.capacityMultiplier);
       const savedConsumption = await Storage.get(this.STORAGE_KEYS.consumptionMultiplier);
+      // Number.isFinite: a poisoned NaN passes `typeof x === "number"` and would
+      // turn every downstream fuel figure into NaN.
 
       // If user had saved custom multiplier, preserve it (migrating old default 0.6349/0.05 to 1.0)
       if (typeof savedCapacity === "number" && Math.abs(savedCapacity - 0.6349575) > 0.001) {
@@ -278,7 +280,9 @@ export class FuelEngine {
       }
 
       return {
-        percentage: typeof savedPercentage === "number" ? savedPercentage : 100,
+        // Number.isFinite: `typeof NaN === "number"` — a poisoned save would
+        // otherwise be restored as the tank state forever.
+        percentage: Number.isFinite(savedPercentage) ? savedPercentage : 100,
         isActive: savedIsActive === true,
       };
     } catch (error) {
@@ -316,7 +320,11 @@ export class FuelEngine {
 
     this.fuelCapacityGal = Math.max(1, Math.round(baseCapacity * massRatio * this.capacityMultiplier * 10) / 10);
 
-    const oldPercentage = this.fuelPercentage;
+    const oldPercentage = Number.isFinite(this.fuelPercentage) ? this.fuelPercentage : 100;
+    if (!Number.isFinite(this.fuelCapacityGal) || this.fuelCapacityGal < 1) {
+      this.fuelCapacityGal = 1;
+    }
+    this.fuelPercentage = oldPercentage;
     this.currentFuelGal = (this.fuelCapacityGal * oldPercentage) / 100;
   }
 
@@ -483,11 +491,25 @@ export class FuelEngine {
       totalConsumptionGalPerSec += perEngineGalPerSec;
     }
 
-    this.consumptionRateGalPerSec = totalConsumptionGalPerSec;
+    this.consumptionRateGalPerSec = Number.isFinite(totalConsumptionGalPerSec) ? totalConsumptionGalPerSec : 0;
     this.updateAnimationValues();
 
+    // NaN self-heal: one poisoned tick (e.g. NaN deltaTime while a model loads)
+    // must not turn the tank into NaN — Math.max(0, NaN) stays NaN and would
+    // persist through save/restore.
+    if (!Number.isFinite(this.currentFuelGal)) {
+      this.currentFuelGal =
+        ((Number.isFinite(this.fuelCapacityGal) && this.fuelCapacityGal > 0 ? this.fuelCapacityGal : 1) *
+          (Number.isFinite(this.fuelPercentage) ? this.fuelPercentage : 100)) /
+        100;
+    }
+    if (!Number.isFinite(this.fuelPercentage)) {
+      this.fuelPercentage = (this.currentFuelGal / Math.max(1, this.fuelCapacityGal)) * 100;
+    }
+
     if (this.fuelPercentage > 0) {
-      const consumedFuel = this.consumptionRateGalPerSec * deltaTime;
+      const safeDt = Number.isFinite(deltaTime) && deltaTime > 0 ? deltaTime : 0;
+      const consumedFuel = this.consumptionRateGalPerSec * safeDt;
       this.currentFuelGal = Math.max(0, this.currentFuelGal - consumedFuel);
       this.fuelPercentage = (this.currentFuelGal / Math.max(1, this.fuelCapacityGal)) * 100;
     }
@@ -506,7 +528,7 @@ export class FuelEngine {
   }
 
   static refuel(percentage: number = 100): void {
-    percentage = Math.max(0, Math.min(100, percentage));
+    percentage = Number.isFinite(percentage) ? Math.max(0, Math.min(100, percentage)) : 100;
     this.fuelPercentage = percentage;
     this.currentFuelGal = (this.fuelCapacityGal * percentage) / 100;
 

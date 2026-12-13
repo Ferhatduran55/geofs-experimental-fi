@@ -348,6 +348,32 @@ describe("Career system regressions", () => {
     expect(activeCareer.logbook["4"][0].flownDistanceNm).toBe(42.4);
     expect(activeCareer.logbook["4"][0].status).toBe("crashed");
   });
+
+  it("spares the active mission through the spawn crash-grace window", async () => {
+    const { career: activeCareer, eventBus: bus } = await initializeCareer(makeMission());
+    const spike = {
+      deltaTime: 0.1,
+      kias: 120,
+      altitudeFt: 1000,
+      verticalSpeedFpm: 0,
+      gForce: 10,
+      groundContact: false,
+      lla: [0, 0, 100] as [number, number, number],
+    };
+    const balanceBefore = activeCareer.getState().balance;
+
+    // Inside the grace window (spawn/model load) the same spike must not
+    // count as a crash — that is what killed missions on heavy aircraft.
+    activeCareer.armCrashGrace(60000);
+    bus.emit("flight:tick", spike);
+    expect(activeCareer.currentMission).not.toBeNull();
+    expect(activeCareer.getState().balance).toBe(balanceBefore);
+
+    // Once the grace window expires, the same spike must fail the mission.
+    (activeCareer as any).crashGraceUntil = 0;
+    bus.emit("flight:tick", spike);
+    expect(activeCareer.currentMission).toBeNull();
+  });
 });
 
 describe("Transport dispatch integrity", () => {
@@ -551,4 +577,5 @@ describe("Flight distance precision", () => {
 
     expect(stateMachine.getTrackingData()?.flownDistanceNm).toBeGreaterThan(0.1);
   });
+
 });

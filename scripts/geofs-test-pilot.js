@@ -654,7 +654,23 @@
         t.expect(typeof transport.getMissionOffers === "function", "transport.getMissionOffers API missing");
         const offers = transport.getMissionOffers();
         t.expect(Array.isArray(offers) && offers.length >= 1, "dispatch board produced no offers");
-        const mission = (t.__state.mission = transport.acceptMission(offers[0]));
+        // Validate the real dispatch board (offers are generated from live GeoFS
+        // runway data), then pin the accepted contract to the aircraft already
+        // loaded: the e2e exercises mission mechanics, not a heavy model
+        // download mid-run (a 747 spawn stalls the page and trips physics
+        // spikes). The shortest hop keeps the flight phase quick.
+        const inst = t.geofs.aircraft.instance;
+        const currentId = Number(inst.id);
+        const sorted = offers.slice().sort(function (a, b) {
+          return (a.fixedDistanceNm || 9999) - (b.fixedDistanceNm || 9999);
+        });
+        const base = sorted[0];
+        t.expect(base.originAirport && base.destinationAirport, "offer is missing airport info");
+        const mission = (t.__state.mission = transport.acceptMission({
+          ...base,
+          aircraftId: currentId,
+          aircraftModel: (inst.definition && inst.definition.name) || base.aircraftModel,
+        }));
         t.expect(mission.acceptedAt, "acceptMission did not stamp acceptedAt");
         const tst = t.state("transport");
         const cst = t.state("career");
