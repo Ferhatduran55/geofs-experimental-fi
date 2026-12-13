@@ -771,9 +771,8 @@
             ],
           });
           console.info("[EFI:mission] tracking tick " + (i + 1) + " ok");
-          await t.wait(50);
-          console.info("[EFI:mission] tracking wait " + (i + 1) + " ok");
         }
+        console.info("[EFI:mission] tracking ticks done");
         const st = t.state("career").currentMission;
         t.expect(st, "mission vanished mid-flight");
         t.expect(
@@ -798,7 +797,6 @@
           groundContact: true,
           lla: [dest.lat, dest.lon, (dest.elevationFt || 0) / 3.28084],
         });
-        await t.wait(150);
         console.info("[EFI:mission] phase: arrival tick 2 (settling)");
         t.tick({
           deltaTime: 1,
@@ -809,7 +807,6 @@
           groundContact: true,
           lla: [dest.lat, dest.lon, (dest.elevationFt || 0) / 3.28084],
         });
-        await t.wait(150);
         const cst = t.state("career");
         let devNote = "";
         try {
@@ -1051,6 +1048,7 @@
           var stepStarted = deps.now();
           var stepResult = { name: step.name, status: "pass" };
           console.info("[EFI:dummy] step: " + scenario.id + " / " + step.name);
+          var stepLogName = step.name;
           try {
             await new Promise(function (resolve, reject) {
               var remaining = Math.max(1, deadline - deps.now());
@@ -1069,6 +1067,7 @@
               );
             });
             ctx.__stepDone();
+            console.info("[EFI:dummy] step ok: " + scenario.id + " / " + stepLogName);
           } catch (e) {
             if (e && e.isSkip) {
               stepResult.status = "skip";
