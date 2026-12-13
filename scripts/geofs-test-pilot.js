@@ -572,13 +572,33 @@
       "scenario saves and lists": async (t) => {
         const career = t.module("career");
         const inst = t.geofs.aircraft.instance;
+        // The launch below spawns the aircraft at the scenario origin. On live
+        // runs a FAR teleport makes GeoFS decode a cold terrain region
+        // synchronously and can wedge the page for many minutes, so prefer the
+        // dispatch board's own origin — the nearest real runway to the
+        // aircraft (already warm). Mock runs fall back to the LTFM fixture.
+        let originAirport = { icao: "LTFM", name: "Istanbul Airport", lat: 41.26, lon: 28.74, elevationFt: 325, heading: 36 };
+        let destinationAirport = { icao: "LTFJ", name: "Sabiha Gokcen", lat: 40.9, lon: 29.31, elevationFt: 312, heading: 6 };
+        try {
+          const transport = t.module("transport");
+          const offers = transport && typeof transport.getMissionOffers === "function" ? transport.getMissionOffers() : null;
+          if (Array.isArray(offers) && offers[0] && offers[0].originAirport && offers[0].originAirport.icao) {
+            originAirport = offers[0].originAirport;
+            if (offers[0].destinationAirport && offers[0].destinationAirport.icao) {
+              destinationAirport = offers[0].destinationAirport;
+            }
+            console.info("[EFI:dummy] scenario origin pinned to the local dispatch field " + originAirport.icao);
+          }
+        } catch (e) {
+          /* board unavailable — fixture airports stay */
+        }
         const scenario = {
           id: "efi-live-" + Date.now(),
           name: "EFI live test scenario",
           aircraftId: inst.id,
           aircraftName: (inst.definition && inst.definition.name) || "Aircraft",
-          originAirport: { icao: "LTFM", name: "Istanbul Airport", lat: 41.26, lon: 28.74, elevationFt: 325, heading: 36 },
-          destinationAirport: { icao: "LTFJ", name: "Sabiha Gokcen", lat: 40.9, lon: 29.31, elevationFt: 312, heading: 6 },
+          originAirport: originAirport,
+          destinationAirport: destinationAirport,
           fuelPercent: 80,
           payload: { type: "passenger", amount: 1 },
           customReward: 1500,
@@ -605,7 +625,11 @@
         );
         const st = t.state("career");
         t.expect(st.currentMission, "scenario launched but no visible mission");
-        t.equal(st.currentMission.originIcao, "LTFM", "mission origin mismatch");
+        t.equal(
+          st.currentMission.originIcao,
+          t.__state.scenario.originAirport.icao,
+          "mission origin mismatch"
+        );
         t.note(
           "mission active and visible: " + st.currentMission.id +
             " (" + st.currentMission.originIcao + " → " + st.currentMission.destinationIcao + ")"
