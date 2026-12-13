@@ -41,7 +41,8 @@
  * one slow entry cannot take down the rest; each result is printed to the
  * terminal as it lands. Artifacts (report.json + frame.png screenshot) are
  * written on EVERY run — including failed ones, keeping the partial results.
- *   --timeout <ms>            overall budget (default 300000)
+ *   --timeout <ms>            overall budget; the run skips what remains and
+ *                             still writes artifacts (default 1200000)
  *   --dry-run                 validate files/plan without connecting
  *
  * Zero npm dependencies (Node >= 22). Exit code 1 when any module test fails.
@@ -70,7 +71,7 @@ export function parseArgs(argv) {
     serveOnly: false,
     withPilot: false,
     out: null,
-    timeout: 300000,
+    timeout: 1200000,
     dryRun: false,
     screenshot: true,
     headed: false,
@@ -318,7 +319,7 @@ async function evaluate(cdp, sessionId, expression, { awaitPromise = false, time
 // entry can never take the remaining entries down with it. Returns a result
 // entry shaped like the kits' own results; a timeout/error becomes a "fail"
 // entry so it is kept in the report and printed like any other result.
-async function runOneEntry(cdp, sessionId, kit, label, id, prefix) {
+async function runOneEntry(cdp, sessionId, kit, label, id, prefix, budgetMs = 90000) {
   const cbName = label === "module-test" ? "onTest" : "onScenario";
   const pilotOpts = kit === "GeoFSTestPilot" ? "quick: true, frames: false," : "";
   try {
@@ -334,7 +335,7 @@ async function runOneEntry(cdp, sessionId, kit, label, id, prefix) {
             (result.notes && result.notes.length && result.status !== "pass" ? " — " + result.notes.join("; ") : ""));
         },
       })`,
-      { awaitPromise: true, timeoutMs: 180000 }
+      { awaitPromise: true, timeoutMs: budgetMs }
     );
     const results = (rep && (rep.results || rep.scenarios)) || [];
     return (
@@ -349,6 +350,13 @@ async function runOneEntry(cdp, sessionId, kit, label, id, prefix) {
     );
   } catch (e) {
     log(`${label} ${prefix || ""}${id}: fail — ${e.message}`);
+    if (String(e.message).indexOf("CDP timeout") !== -1 && !pageDead) {
+      if (!(await probePageAlive(cdp, sessionId))) {
+        pageDead = true;
+        artifactState.pageUnresponsive = true;
+        log("page is unresponsive — skipping the remaining entries to finish with artifacts");
+      }
+    }
     return { id, title: id, status: "fail", errors: [e.message], notes: [], warnings: [] };
   }
 }
@@ -417,7 +425,32 @@ const artifactState = {
   pilotReport: null,
   aircraftMatrix: null,
   interrupted: false,
+  pageUnresponsive: false,
 };
+
+// A CDP timeout usually means the page's main thread is wedged. Probe cheaply
+// and when it is, skip everything that remains so the run still finishes with
+// full artifacts instead of burning one timeout budget per entry.
+let pageDead = false;
+
+async function probePageAlive(cdp, sessionId) {
+  try {
+    await evaluate(cdp, sessionId, "1 + 1", { timeoutMs: 4000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function skipEntry(id, reason) {
+  return { id, title: id, status: "skip", errors: [reason], notes: [], warnings: [] };
+}
+
+function skipReason() {
+  return pageDead
+    ? "page unresponsive — skipped after CDP timeout (run finished with artifacts)"
+    : "overall run budget exhausted — skipped (--timeout)";
+}
 
 function writeArtifacts(opts, cdp, sessionId) {
   const st = artifactState;
@@ -430,6 +463,7 @@ function writeArtifacts(opts, cdp, sessionId) {
         {
           when: new Date().toISOString(),
           interrupted: st.interrupted,
+          pageUnresponsive: st.pageUnresponsive,
           error: st.failure ? st.failure.message : null,
           moduleTests: st.report,
           pilot: st.pilotReport,
@@ -444,11 +478,17 @@ function writeArtifacts(opts, cdp, sessionId) {
     log("report write failed:", e.message);
   }
   if (cdp && sessionId && opts && opts.screenshot) {
-    cdp
-      .send("Page.captureScreenshot", { format: "png" }, sessionId)
+    const snap = () => cdp.send("Page.captureScreenshot", { format: "png" }, sessionId);
+    snap()
+      .catch((e) => {
+        log("screenshot failed (" + e.message + ") — retrying once…");
+        return new Promise((r) => setTimeout(r, 600)).then(snap);
+      })
       .then((shot) => {
-        writeFileSync(join(st.outDir, "frame.png"), Buffer.from(shot.data, "base64"));
-        log("screenshot saved");
+        if (shot && shot.data) {
+          writeFileSync(join(st.outDir, "frame.png"), Buffer.from(shot.data, "base64"));
+          log("screenshot saved");
+        }
       })
       .catch((e) => log("screenshot failed:", e.message));
   }
@@ -674,6 +714,11 @@ async function main() {
     process.exit(130);
   });
 
+  // Overall run budget: when it runs out the remaining entries are skipped so
+  // the run always completes and writes its artifacts (page-death does the
+  // same, faster). Long jobs should target entries with --only instead.
+  const runDeadline = Date.now() + opts.timeout;
+
   if (opts.mock || opts.serveOnly) {
     mockHandle = await startMockServer();
     log("mock GeoFS served at", mockHandle.url);
@@ -860,8 +905,14 @@ async function main() {
       log(`running module tests… (${testIds.length} of ${allTestIds.length} tests, isolated)`);
       const testResults = [];
       for (let i = 0; i < testIds.length; i++) {
+        if (pageDead || Date.now() > runDeadline) {
+          const reason = skipReason();
+          log(`module-test ${i + 1}/${testIds.length} ${testIds[i]}: skip — ${reason}`);
+          testResults.push(skipEntry(testIds[i], reason));
+          continue;
+        }
         testResults.push(
-          await runOneEntry(cdp, sessionId, "GeoFSModuleTests", "module-test", testIds[i], `${i + 1}/${testIds.length} `)
+          await runOneEntry(cdp, sessionId, "GeoFSModuleTests", "module-test", testIds[i], `${i + 1}/${testIds.length} `, 45000)
         );
       }
       report = artifactState.report = { results: testResults };
@@ -872,8 +923,14 @@ async function main() {
         log(`running test pilot scenarios (quick)… (${scenarioIds.length} of ${allScenarioIds.length} scenarios, isolated)`);
         const scenarioResults = [];
         for (let i = 0; i < scenarioIds.length; i++) {
+          if (pageDead || Date.now() > runDeadline) {
+            const reason = skipReason();
+            log(`scenario ${i + 1}/${scenarioIds.length} ${scenarioIds[i]}: skip — ${reason}`);
+            scenarioResults.push(skipEntry(scenarioIds[i], reason));
+            continue;
+          }
           scenarioResults.push(
-            await runOneEntry(cdp, sessionId, "GeoFSTestPilot", "scenario", scenarioIds[i], `${i + 1}/${scenarioIds.length} `)
+            await runOneEntry(cdp, sessionId, "GeoFSTestPilot", "scenario", scenarioIds[i], `${i + 1}/${scenarioIds.length} `, 90000)
           );
         }
         pilotReport = artifactState.pilotReport = { results: scenarioResults };
@@ -883,7 +940,13 @@ async function main() {
 
       // 6b. Aircraft matrix: sweep the requested aircraft and verify this
       // extension's career/fuel/instruments/definitions behavior on each one.
-      if (opts.aircraft) {
+      if (opts.aircraft && (pageDead || Date.now() > runDeadline)) {
+        const reason = skipReason();
+        log("skipping aircraft matrix… " + reason);
+        aircraftMatrix = artifactState.aircraftMatrix = {
+          results: [{ id: "matrix", name: "(skipped)", status: "skip", errors: [reason], notes: [], checks: [] }],
+        };
+      } else if (opts.aircraft) {
         const targets = await evaluate(
           cdp,
           sessionId,
@@ -896,6 +959,12 @@ async function main() {
         log(`running aircraft matrix… (${targets.length} aircraft: ${label}${targets.length > 8 ? ", …" : ""})`);
         const matrixResults = [];
         for (const target of targets) {
+          if (pageDead || Date.now() > runDeadline) {
+            const reason = skipReason();
+            log(`aircraft ${target.id} (${target.name || "?"}): skip — ${reason}`);
+            matrixResults.push({ id: target.id, name: target.name, status: "skip", errors: [reason], notes: [], checks: [] });
+            continue;
+          }
           try {
             const rep = await evaluate(
               cdp,

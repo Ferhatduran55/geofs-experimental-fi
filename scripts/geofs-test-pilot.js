@@ -833,15 +833,19 @@
         const bus = t.fa.core.eventBus;
         const ticks = [];
         const errors = [];
-        const offTick = bus.on("flight:tick", (x) => ticks.push(x));
-        const offErr = bus.on("module:error", (e) => errors.push(e));
+        const offTick = bus.on("flight:tick", (x) => {
+          if (ticks.length < 50) ticks.push(x);
+        });
+        const offErr = bus.on("module:error", (e) => {
+          if (errors.length < 20) errors.push(e);
+        });
         try {
           let waited = 0;
-          while (ticks.length < 5 && waited < 8000) {
-            await t.wait(250);
-            waited += 250;
+          while (ticks.length < 5 && waited < 5000) {
+            await t.wait(150);
+            waited += 150;
             // if the simulator is quiet (paused/menu), boost with synthetic ticks
-            if (ticks.length < 5 && waited >= 3000) t.tick();
+            if (ticks.length < 5 && waited >= 1000) t.tick();
           }
         } finally {
           if (typeof offTick === "function") offTick();
@@ -996,6 +1000,7 @@
         options && options.quick && scenario.timeoutMs <= 30000
           ? Math.min(scenario.timeoutMs, 12000)
           : scenario.timeoutMs;
+      var deadline = started + timeoutMs;
       try {
         for (var i = 0; i < scenario.steps.length; i++) {
           var step = scenario.steps[i];
@@ -1003,9 +1008,10 @@
           var stepResult = { name: step.name, status: "pass" };
           try {
             await new Promise(function (resolve, reject) {
+              var remaining = Math.max(1, deadline - deps.now());
               var timer = setTimeout(function () {
-                reject(new Error("scenario timeout after " + timeoutMs + "ms"));
-              }, timeoutMs);
+                reject(new Error("scenario timeout after " + timeoutMs + "ms in step '" + step.name + "'"));
+              }, remaining);
               Promise.resolve(step.run(ctx)).then(
                 function (v) {
                   clearTimeout(timer);

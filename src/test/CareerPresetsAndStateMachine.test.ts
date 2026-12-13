@@ -133,9 +133,9 @@ describe("FlightStateMachine Enhancements", () => {
       tracking.departureIcao = "LTBA";
     }
 
-    // Touchdown
+    // Touchdown (>= 800 ms simulated contact: bounce filter must accept it)
     fsm.update({
-      deltaTime: 0.1,
+      deltaTime: 1.0,
       kias: 60,
       groundContact: true,
       lla: [41.275, 28.751, 100],
