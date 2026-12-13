@@ -223,7 +223,9 @@ export function getGeoFSRunways(): AirportInfo[] {
     }
   }
 
-  runwayCache = { at: Date.now(), list: results };
+  // Only cache a non-empty walk: an empty result usually means the host data
+  // is still loading and must not poison lookups for the next 10 seconds.
+  if (results.length > 0) runwayCache = { at: Date.now(), list: results };
   return results;
 }
 

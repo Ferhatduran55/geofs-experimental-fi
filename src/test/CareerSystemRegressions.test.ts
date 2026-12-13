@@ -5,7 +5,7 @@ import Storage from "../shared/Storage";
 import Notify from "../shared/Notify";
 import { CareerModule } from "../modules/career/CareerModule";
 import { FinancialEngine } from "../modules/career/FinancialEngine";
-import { calculateDistanceNm, calculateDistanceNmPrecise } from "../modules/career/AirportDatabase";
+import { calculateDistanceNm, calculateDistanceNmPrecise, clearRunwayCache } from "../modules/career/AirportDatabase";
 import { CustomScenarioEngine, type CustomScenario } from "../modules/career/CustomScenarioEngine";
 import { FlightStateMachine } from "../modules/career/FlightStateMachine";
 import { TransportEngine, type TransportMission } from "../modules/transport/TransportEngine";
@@ -377,8 +377,13 @@ describe("Career system regressions", () => {
 });
 
 describe("Transport dispatch integrity", () => {
+  beforeEach(() => {
+    clearRunwayCache();
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
+    clearRunwayCache();
     delete (globalThis as any).unsafeWindow;
   });
 
