@@ -150,6 +150,18 @@ export class SafeFlightLauncher {
 
       // Pass orientation as Euler vector [heading, 0, 0] to avoid NaN pitch/roll matrix issues.
       const orientationVec: [number, number, number] = [heading, 0, 0];
+      // Snapshot the pre-place position: the frozen-run settle window below
+      // only unpauses for FAR placements (same-region hops queue no terrain).
+      const prevLla: [number, number] | null = (() => {
+        try {
+          const l = (newInst && (newInst as any).lla) || geofs.aircraft?.instance?.lla;
+          return Array.isArray(l) && Number.isFinite(l[0]) && Number.isFinite(l[1])
+            ? [l[0], l[1]]
+            : null;
+        } catch {
+          return null;
+        }
+      })();
       const placeCall =
         typeof newInst.place === "function"
           ? newInst.place(placeCoord, orientationVec)
@@ -209,12 +221,28 @@ export class SafeFlightLauncher {
       const scene = geofs.api?.viewer?.scene;
       const frozenRun = Boolean((globalThis as any).__efiNoRender);
       let settleMs = Math.max(0, SafeFlightLauncher.sceneSettleMs);
+      // Frozen test runs only need the unpause window when the placement
+      // actually moves the aircraft into a different terrain region: a far
+      // teleport queues region work that can land as ONE giant synchronous
+      // decode and wedge the page for many minutes, and a brief unpause drains
+      // it in per-frame chunks (the live-telemetry window's proven pattern).
+      // A LOCAL placement queues nothing new — and the unpause itself has
+      // wedged on accumulated work, so skip it entirely for local hops.
+      let farPlacement = false;
       if (frozenRun && settleMs > 0) {
-        // A teleport queues terrain work for the new region. While the harness
-        // keeps the sim paused that work can land as ONE giant synchronous
-        // decode that wedges the page for many minutes. Briefly unpausing lets
-        // GeoFS drain it in bounded per-frame chunks — the pattern the module
-        // tests' live-telemetry window proves safe — then refreeze below.
+        try {
+          if (prevLla) {
+            const dLat = Math.abs(prevLla[0] - placeCoord[0]);
+            const dLon = Math.abs(prevLla[1] - placeCoord[1]);
+            farPlacement = dLat > 0.3 || dLon > 0.45;
+          } else {
+            farPlacement = true;
+          }
+        } catch {
+          farPlacement = true;
+        }
+      }
+      if (frozenRun && settleMs > 0 && farPlacement) {
         settleMs = Math.max(settleMs, 5000);
         try {
           setGeoFSPaused(geofs, false);
@@ -222,6 +250,8 @@ export class SafeFlightLauncher {
           if ("absolutePause" in geofs) (geofs as any).absolutePause = false;
         } catch {}
         log.info(`terrain settle window open — sim briefly unpaused (${settleMs}ms)`);
+      } else if (frozenRun && settleMs > 0) {
+        log.info("local placement — plain settle wait (no unpause window)");
       }
       if (settleMs > 0) {
         const settleTicks = Math.ceil(settleMs / 150);
@@ -250,7 +280,7 @@ export class SafeFlightLauncher {
           }, settleMs + 4000);
         });
       }
-      if (frozenRun && settleMs > 0) {
+      if (frozenRun && settleMs > 0 && farPlacement) {
         try {
           setGeoFSPaused(geofs, true);
           if ("userPause" in geofs) (geofs as any).userPause = true;

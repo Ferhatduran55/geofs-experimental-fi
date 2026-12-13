@@ -470,7 +470,7 @@ async function runOneEntry(cdp, sessionId, kit, label, id, prefix, budgetMs = 90
       // to answer again, then retry this entry once.
       if (!isRetry) {
         log(`waiting for the page to recover before retrying ${label} ${id}…`);
-        for (let w = 0; w < 20; w++) {
+        for (let w = 0; w < 30; w++) {
           if (await probePageAlive(cdp, sessionId)) {
             log(`page recovered — retrying ${label} ${id}`);
             consoleTail.push(`dummy: page recovered — retrying ${label} ${id}`);
@@ -1184,7 +1184,7 @@ async function main() {
             log(`aircraft ${target.id} (${target.name || "?"}): fail — ${e.message}`);
             if (String(e.message).indexOf("CDP timeout") !== -1 && !pageDead && !isRetry) {
               log(`waiting for the page to recover before retrying aircraft ${target.id}…`);
-              for (let w = 0; w < 20; w++) {
+              for (let w = 0; w < 30; w++) {
                 if (await probePageAlive(cdp, sessionId)) {
                   log(`page recovered — retrying aircraft ${target.id}`);
                   consoleTail.push(`dummy: page recovered — retrying aircraft ${target.id}`);
