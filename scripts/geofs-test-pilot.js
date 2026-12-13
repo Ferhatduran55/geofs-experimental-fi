@@ -262,6 +262,7 @@
       fa.core.eventBus.emit(event, payload);
     };
     ctx.tick = function (payload) {
+      console.info("[EFI:trace] tick emit start");
       ctx.emit(
         "flight:tick",
         payload || {
@@ -274,6 +275,7 @@
           lla: [41.25, 29, 900],
         }
       );
+      console.info("[EFI:trace] tick emit returned");
     };
     ctx.ensureEnabled = async function (id) {
       if (!ctx.modules.isEnabled(id)) await ctx.modules.enable(id);

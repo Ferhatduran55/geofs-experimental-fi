@@ -60,6 +60,7 @@ export class FuelModule implements IModule {
       this.core.eventBus.on("flight:tick", (tick) => {
         if (!this._isEnabled) return;
         FuelEngine.tickUpdate(tick.deltaTime);
+        if (Number(tick.deltaTime) >= 1) console.info("[EFI:trace] fuel ok");
       }),
       this.core.eventBus.on("aircraft:changed", () => {
         if (!this._isEnabled) return;

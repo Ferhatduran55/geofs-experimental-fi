@@ -151,11 +151,17 @@ export class CareerModule implements IModule {
     this.unbindListeners.push(
       bus.on("flight:tick", (tick) => {
         if (!this._isEnabled || !this.stateMachine) return;
+        const trace = Number(tick.deltaTime) >= 1;
         this.stateMachine.update(tick);
+        if (trace) console.info("[EFI:trace] fsm.update ok");
         this.checkCrashState(tick);
+        if (trace) console.info("[EFI:trace] crash ok");
         this.updateActiveMissionProgress(tick);
+        if (trace) console.info("[EFI:trace] mission-progress ok");
         this.checkMissionTimeout();
+        if (trace) console.info("[EFI:trace] timeout ok");
         this.checkDirectDestinationArrival(tick);
+        if (trace) console.info("[EFI:trace] dest-arrival ok");
       }),
 
       bus.on("aircraft:changed", (data) => {
