@@ -223,6 +223,26 @@ const LOW_GRAPHICS = `(() => {
   } catch (e) {
     console.info("[EFI:dummy] could not lower rendering quality: " + e.message);
   }
+})();
+
+// Freeze scene rendering entirely for test runs: a software-GL render of a
+// freshly-loaded tile batch blocks the main thread for minutes (the page
+// stops running timers and every later Runtime.evaluate times out). Tests
+// exercise extension logic and telemetry, not imagery — tiles still load
+// asynchronously (terrain sampling keeps working), they are never painted.
+(() => {
+  try {
+    const g = window.geofs;
+    const scene = g && g.api && g.api.viewer && g.api.viewer.scene;
+    if (!scene) return;
+    window.__efiNoRender = true;
+    scene.requestRenderMode = true;
+    scene.maximumRenderTimeChange = Infinity;
+    if (scene.globe && "tileCacheSize" in scene.globe) scene.globe.tileCacheSize = 8;
+    console.info("[EFI:dummy] scene rendering frozen for the test run");
+  } catch (e) {
+    console.info("[EFI:dummy] could not freeze scene rendering: " + e.message);
+  }
 })();`;
 
 const PROLOGUE = `(() => {

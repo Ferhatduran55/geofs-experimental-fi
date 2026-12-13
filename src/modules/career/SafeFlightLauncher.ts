@@ -115,7 +115,7 @@ export class SafeFlightLauncher {
       // sample the real ground height when the airport has none.
       let elevMeters = Number(dep.elevationFt || 0) / 3.28084;
       if (!(elevMeters > 0)) {
-        const sampled = SafeFlightLauncher.sampleGroundMeters(geofs, dep.lat, dep.lon);
+        const sampled = await SafeFlightLauncher.sampleGroundMeters(geofs, dep.lat, dep.lon);
         if (sampled !== null && Number.isFinite(sampled) && sampled > 0) elevMeters = sampled;
       }
       const placeCoord: [number, number, number] = [dep.lat, dep.lon, elevMeters + 1.2];
@@ -160,8 +160,9 @@ export class SafeFlightLauncher {
       ]);
       log.info("placement promise settled (or 12s elapsed) — continuing the launch");
 
-      // Re-hook Cesium camera target and reset camera orientation.
-      if (geofs.camera) {
+      // Re-hook Cesium camera target and reset camera orientation (visual
+      // only — skipped in frozen test runs where rendering is disabled).
+      if (geofs.camera && !(globalThis as any).__efiNoRender) {
         try {
           if (typeof geofs.camera.setTarget === "function") {
             geofs.camera.setTarget(newInst);
@@ -203,8 +204,8 @@ export class SafeFlightLauncher {
           let ticks = 0;
           const timer = setInterval(() => {
             try {
-              if (scene?.requestRender) scene.requestRender();
-              if (geofs.camera?.update) geofs.camera.update(0);
+              if (scene?.requestRender && !(globalThis as any).__efiNoRender) scene.requestRender();
+              if (geofs.camera?.update && !(globalThis as any).__efiNoRender) geofs.camera.update(0);
             } catch (_) {}
             if (++ticks >= settleTicks) {
               clearInterval(timer);
@@ -251,10 +252,22 @@ export class SafeFlightLauncher {
     }
   }
 
-  /** Terrain height (meters) at a coordinate, or null when unavailable. */
-  private static sampleGroundMeters(geofs: any, lat: number, lon: number): number | null {
+  /**
+   * Terrain height (meters) at a coordinate, or null when unavailable. Uses
+   * GeoFS's guaranteed sampler first (loads terrain even when scene rendering
+   * is frozen), then the fast sync readers.
+   */
+  private static async sampleGroundMeters(geofs: any, lat: number, lon: number): Promise<number | null> {
     try {
       const api = geofs && geofs.api;
+      if (api && typeof api.getGuarantiedGroundAltitude === "function") {
+        const result = await Promise.race([
+          Promise.resolve(api.getGuarantiedGroundAltitude([lat, lon, 0])),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000)),
+        ]);
+        const v = Array.isArray(result) ? Number(result[0]) : Number(result);
+        if (Number.isFinite(v)) return v;
+      }
       if (api && typeof api.getGroundAltitude === "function") {
         const v = Number(api.getGroundAltitude([lat, lon, 0]));
         if (Number.isFinite(v)) return v;
@@ -293,8 +306,9 @@ export class SafeFlightLauncher {
         const geofs = (unsafeWindow as any).geofs;
         const instance = geofs?.aircraft?.instance;
 
-        // Keep Cesium rendering while the aircraft model loads.
-        if (typeof geofs?.api?.viewer?.scene?.requestRender === "function") {
+        // Keep Cesium rendering while the aircraft model loads (frozen test
+        // runs never paint — the check below keeps them unpainted).
+        if (typeof geofs?.api?.viewer?.scene?.requestRender === "function" && !(globalThis as any).__efiNoRender) {
           try {
             geofs.api.viewer.scene.requestRender();
           } catch (_) {}
