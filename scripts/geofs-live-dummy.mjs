@@ -246,6 +246,31 @@ const LOW_GRAPHICS = `(() => {
   } catch (e) {
     console.info("[EFI:dummy] could not freeze scene rendering: " + e.message);
   }
+})();
+
+// Disable GeoFS's trees/buildings 3D-tile systems: their per-frame update()
+// loads and processes big tile batches around the aircraft after every
+// teleport, and the processing blocks the main thread for minutes (the page
+// stops answering entirely — timers and Runtime.evaluate both stall).
+(() => {
+  try {
+    const g = window.geofs;
+    if (!g) return;
+    if (g.preferences && g.preferences.graphics && "buildings" in g.preferences.graphics) {
+      g.preferences.graphics.buildings = false;
+    }
+    if (g.api && typeof g.api.setBuildings === "function") g.api.setBuildings(false);
+    for (const ns of [g.trees, g.buildings]) {
+      if (!ns) continue;
+      try { if (typeof ns.destroy === "function") ns.destroy(); } catch (e) {}
+      if (typeof ns.update === "function") ns.update = function () {};
+      if (typeof ns.updateScreenSpaceError === "function") ns.updateScreenSpaceError = function () {};
+      if (typeof ns.addTrees3DTiles === "function") ns.addTrees3DTiles = function () { return Promise.resolve(); };
+    }
+    console.info("[EFI:dummy] trees/buildings 3D tiles disabled for the test run");
+  } catch (e) {
+    console.info("[EFI:dummy] could not disable trees/buildings: " + e.message);
+  }
 })();`;
 
 const PROLOGUE = `(() => {
