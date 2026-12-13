@@ -44,6 +44,30 @@ describe("AirportDatabase bounded runway registry", () => {
     expect(nearest.icao).toBe("LTBA");
   });
 
+  it("parses positional GeoFS rows [name, heading, lat, lon, …] into real airports", () => {
+    clearRunwayCache();
+    (globalThis as any).unsafeWindow = {
+      geofs: {
+        runways: {
+          // Live GeoFS stores part of its registry as positional arrays with
+          // the name first: [name, heading, lat, lon, major, freq, ident, slope].
+          runways: [
+            ["LTBH|HELI", 12, 40.9769, 28.8146, 1, 122.1, "LTBH", 0],
+            ["LTFM|IST", 34, 41.2753, 28.7519, 1, 118.6, "LTFM", 0],
+            // numeric rows ([lat, lon, …]) must keep using the plain fallback
+            [41.22, 29.01, 50, 270],
+          ],
+        },
+      },
+    };
+    const parsed = getGeoFSRunways();
+    const icaos = parsed.map((r) => r.icao);
+    expect(icaos).toContain("LTBH");
+    expect(icaos).toContain("LTFM");
+    const nearest = findNearestAirport(41.0, 28.8);
+    expect(nearest.icao).toBe("LTBH");
+  });
+
   it("parses the registry once and serves the burst from cache", () => {
     const first = getGeoFSRunways();
     expect(first.length).toBe(3);

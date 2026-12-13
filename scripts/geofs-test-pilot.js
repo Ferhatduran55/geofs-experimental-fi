@@ -652,7 +652,11 @@
       "take a contract from the dispatch board": async (t) => {
         const transport = t.module("transport");
         t.expect(typeof transport.getMissionOffers === "function", "transport.getMissionOffers API missing");
+        // Phase breadcrumbs go to the console (not just t.note): if the page
+        // wedges inside this synchronous call, only console events survive.
+        console.info("[EFI:mission] phase: probing the dispatch board (live runway scan)");
         const offers = transport.getMissionOffers();
+        console.info("[EFI:mission] phase: dispatch board scanned — " + (offers ? offers.length : 0) + " offer(s)");
         t.expect(Array.isArray(offers) && offers.length >= 1, "dispatch board produced no offers");
         // Validate the real dispatch board (offers are generated from live GeoFS
         // runway data), then pin the accepted contract to the aircraft already
@@ -666,6 +670,7 @@
         });
         const base = sorted[0];
         t.expect(base.originAirport && base.destinationAirport, "offer is missing airport info");
+        console.info("[EFI:mission] phase: accepting the shortest contract");
         const mission = (t.__state.mission = transport.acceptMission({
           ...base,
           aircraftId: currentId,
@@ -696,6 +701,7 @@
         const launcher = win.__efiSafeFlightLauncher;
         t.expect(launcher && typeof launcher.launchFlight === "function", "SafeFlightLauncher not exposed (__efiSafeFlightLauncher)");
         let launchError = null;
+        console.info("[EFI:mission] phase: launching the mission flight (spawn + systems rework)");
         const ok = await launcher.launchFlight({
           aircraftId: mission.aircraftId,
           originAirport: mission.originAirport,

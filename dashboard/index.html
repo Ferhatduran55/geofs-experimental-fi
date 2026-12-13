@@ -44,6 +44,9 @@
            vertical-align: top; }
   th { color: var(--muted); font-weight: 600; font-size: 12px; }
   td.notes { color: var(--muted); white-space: pre-wrap; }
+  pre.tail { background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+             padding: 10px 12px; overflow: auto; max-height: 340px; color: var(--muted);
+             white-space: pre-wrap; }
   .frames { display: flex; flex-wrap: wrap; gap: 12px; }
   .frames img { max-width: 320px; border: 1px solid var(--border); border-radius: 8px; }
   .muted { color: var(--muted); }
@@ -134,6 +137,12 @@
 
     document.getElementById("groups").innerHTML = groups.map(([name, rows]) =>
       "<section><h2>" + esc(name) + "</h2>" + table(rows) + "</section>").join("");
+
+    const tail = Array.isArray(data.consoleTail) ? data.consoleTail : [];
+    if (tail.length) {
+      document.getElementById("groups").innerHTML +=
+        "<section><h2>Console tail</h2><pre class=\"tail\">" + esc(tail.join("\n")) + "</pre></section>";
+    }
   }
 
   function scanFrames() {

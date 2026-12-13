@@ -113,6 +113,17 @@ export function getGeoFSRunways(): AirportInfo[] {
   const processRunwayObj = (rw: any) => {
     if (!rw || processed >= MAX_RUNWAY_ENTRIES) return;
     processed++;
+    // GeoFS also stores runway rows positionally:
+    // [name, heading, lat, lon, major, freq, ident, slope] with name "ICAO|IDENT".
+    if (Array.isArray(rw) && typeof rw[0] === "string") {
+      const parts = String(rw[0]).split("|");
+      rw = {
+        icao: parts[0],
+        name: rw[0],
+        heading: typeof rw[1] === "number" ? rw[1] : undefined,
+        location: [rw[2], rw[3], 0],
+      };
+    }
     const loc = rw.threshold || rw.location || rw.lla || (Array.isArray(rw) ? rw : null);
     if (!loc || !Array.isArray(loc) || loc.length < 2) return;
 

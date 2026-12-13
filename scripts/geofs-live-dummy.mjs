@@ -435,6 +435,13 @@ const artifactState = {
   pageUnresponsive: false,
 };
 
+// Ring buffer of page console output (always collected, even without
+// --verbose): the report carries it so a wedge or failure can be diagnosed
+// after the fact. Console events arrive via CDP independently of any pending
+// Runtime.evaluate, so breadcrumbs logged just before a hang still survive.
+const consoleTail = [];
+const CONSOLE_TAIL_MAX = 200;
+
 // A CDP timeout usually means the page's main thread is wedged. Probe cheaply
 // and when it is, skip everything that remains so the run still finishes with
 // full artifacts instead of burning one timeout budget per entry.
@@ -472,6 +479,7 @@ function writeArtifacts(opts, cdp, sessionId) {
           interrupted: st.interrupted,
           pageUnresponsive: st.pageUnresponsive,
           error: st.failure ? st.failure.message : null,
+          consoleTail: consoleTail.slice(-120),
           moduleTests: st.report,
           pilot: st.pilotReport,
           aircraftMatrix: st.aircraftMatrix,
@@ -571,6 +579,8 @@ function makeConsoleForwarder(verbose) {
         .join(" ")
         .replace(/%c/g, "");
       if (!text) return;
+      consoleTail.push("console." + type + ": " + text);
+      if (consoleTail.length > CONSOLE_TAIL_MAX) consoleTail.shift();
       if (verbose || type === "error" || type === "warn" || type === "assert" || /\[EFI:/.test(text)) {
         log("console." + type + ":", text);
       }
@@ -578,6 +588,8 @@ function makeConsoleForwarder(verbose) {
       const d = msg.params.exceptionDetails || {};
       const desc = (d.exception && d.exception.description) || d.text || "unknown page exception";
       log("page exception:", String(desc).split("\n").slice(0, 4).join(" | "));
+      consoleTail.push("page exception: " + String(desc).split("\n").slice(0, 4).join(" | "));
+      if (consoleTail.length > CONSOLE_TAIL_MAX) consoleTail.shift();
     }
   };
 }
@@ -1022,7 +1034,10 @@ async function main() {
     cdp.close();
     if (failure) return 1;
     const matrixFail = aircraftMatrix ? summarizeReport(aircraftMatrix).fail : 0;
-    return (summary && summary.fail > 0) || matrixFail > 0 ? 1 : 0;
+    const pilotFail = pilotReport ? summarizeReport(pilotReport).fail : 0;
+    // A failing test must fail the process even though the run completed and
+    // left artifacts — CI gates on the exit code.
+    return (summary && summary.fail > 0) || pilotFail > 0 || matrixFail > 0 ? 1 : 0;
   } finally {
     if (child) child.kill("SIGTERM");
     if (mockHandle) mockHandle.server.close();
