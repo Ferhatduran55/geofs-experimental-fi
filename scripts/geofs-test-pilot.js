@@ -647,7 +647,9 @@
     title: "Transport contract end-to-end: accept, fly it, deliver",
     group: "transport",
     covers: ["transport", "career", "fuel", "aircraft-config"],
-    timeoutMs: 60000,
+    // Generous wall-clock budget: live runs follow heavy scenario-launch
+    // teleports and host-side tile/rebuild stalls eat real time.
+    timeoutMs: 180000,
     steps: {
       "take a contract from the dispatch board": async (t) => {
         const transport = t.module("transport");
@@ -1083,6 +1085,11 @@
 
     async function runScenarios(options) {
       options = options || {};
+      // First-statement marker: if this line is missing from the console tail,
+      // the page never got to execute the scenario evaluate (host-side stall).
+      if (typeof console !== "undefined") {
+        console.info("[EFI:dummy] suite: starting " + (options.only ? options.only.join(", ") : "all"));
+      }
       var report = createReport(deps.meta);
       report.meta.telemetryAtStart = deps.readTelemetry();
       var list = options.only

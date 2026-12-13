@@ -329,6 +329,18 @@ async function evaluate(cdp, sessionId, expression, { awaitPromise = false, time
 async function runOneEntry(cdp, sessionId, kit, label, id, prefix, budgetMs = 90000) {
   const cbName = label === "module-test" ? "onTest" : "onScenario";
   const pilotOpts = kit === "GeoFSTestPilot" ? "quick: true, frames: false," : "";
+  // Ride out transient host stalls (terrain-tile or runway-collection bursts
+  // after teleports): wait for the page to answer a trivial probe before
+  // dispatching, then dispatch regardless — a queued evaluate still runs once
+  // the stall clears, and its own budget covers the wait.
+  for (let attempt = 0; attempt < 3 && !pageDead; attempt++) {
+    if (await probePageAlive(cdp, sessionId)) break;
+    if (attempt < 2) {
+      log(`page busy — waiting 10s before ${label} ${id} (probe ${attempt + 1}/2)`);
+      await new Promise((r) => setTimeout(r, 10000));
+    }
+  }
+  consoleTail.push(`dummy: dispatching ${label} ${id} (budget ${budgetMs}ms)`);
   try {
     const rep = await evaluate(
       cdp,
@@ -357,6 +369,7 @@ async function runOneEntry(cdp, sessionId, kit, label, id, prefix, budgetMs = 90
     );
   } catch (e) {
     log(`${label} ${prefix || ""}${id}: fail — ${e.message}`);
+    consoleTail.push(`dummy: ${label} ${id} failed: ${e.message}`);
     if (String(e.message).indexOf("CDP timeout") !== -1 && !pageDead) {
       if (!(await probePageAlive(cdp, sessionId))) {
         pageDead = true;
@@ -959,7 +972,7 @@ async function main() {
             continue;
           }
           scenarioResults.push(
-            await runOneEntry(cdp, sessionId, "GeoFSTestPilot", "scenario", scenarioIds[i], `${i + 1}/${scenarioIds.length} `, 90000)
+            await runOneEntry(cdp, sessionId, "GeoFSTestPilot", "scenario", scenarioIds[i], `${i + 1}/${scenarioIds.length} `, 180000)
           );
         }
         pilotReport = artifactState.pilotReport = { results: scenarioResults };
