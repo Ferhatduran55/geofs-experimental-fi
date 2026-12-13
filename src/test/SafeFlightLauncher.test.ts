@@ -102,6 +102,51 @@ describe("SafeFlightLauncher failure safety", () => {
     expect(orientation).toEqual([90, 0, 0]);
   });
 
+  it("samples ground elevation when the airport has none (never place underground)", async () => {
+    // Registry rows can lack elevation; placing at ~0 m MSL on a hill buries
+    // the aircraft and wedges the live page in GeoFS's terrain resolution.
+    vi.useFakeTimers();
+    const place = vi.fn();
+    const getGroundAltitude = vi.fn(() => 99);
+    vi.spyOn(FuelEngine, "refuel");
+    (globalThis as any).unsafeWindow = {
+      geofs: {
+        pause: vi.fn(),
+        api: { getGroundAltitude },
+        aircraft: {
+          instance: {
+            id: 2,
+            llaLocation: [41.2, 28.8, 20],
+            rigidBody: { setLinearVelocity: vi.fn() },
+            object3d: {},
+            models: [],
+            place,
+          },
+        },
+      },
+    };
+
+    const launch = SafeFlightLauncher.launchFlight({
+      aircraftId: 2,
+      originAirport: {
+        icao: "LTFX",
+        name: "No Elevation Field",
+        lat: 41.22,
+        lon: 29.01,
+        elevationFt: 0,
+        heading: 12,
+      },
+      fuelPercent: 75,
+    });
+
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(await launch).toBe(true);
+    expect(getGroundAltitude).toHaveBeenCalled();
+    const [coord] = place.mock.calls[0];
+    expect(coord[2]).toBeCloseTo(99 + 1.2, 3);
+  });
+
   it("serializes dispatches without pausing an in-progress launch", async () => {
     vi.useFakeTimers();
     let finishPlacement: (() => void) | undefined;

@@ -102,9 +102,20 @@ export class SafeFlightLauncher {
 
       // 3. Position Aircraft precisely on runway threshold
       const dep = options.originAirport;
-      let heading = dep.heading !== undefined ? dep.heading : 270;
+      const heading = dep.heading !== undefined ? dep.heading : 270;
+      // Registry rows (especially positional GeoFS rows) may carry no
+      // elevation. Placing at ~0 m MSL on a hill buries the aircraft in the
+      // terrain and GeoFS's physics/terrain resolution wedges the page —
+      // sample the real ground height when the airport has none.
       let elevMeters = Number(dep.elevationFt || 0) / 3.28084;
-      let placeCoord: [number, number, number] = [dep.lat, dep.lon, elevMeters + 1.2];
+      if (!(elevMeters > 0)) {
+        const sampled = SafeFlightLauncher.sampleGroundMeters(geofs, dep.lat, dep.lon);
+        if (sampled !== null && Number.isFinite(sampled) && sampled > 0) elevMeters = sampled;
+      }
+      const placeCoord: [number, number, number] = [dep.lat, dep.lon, elevMeters + 1.2];
+      log.info(
+        `placing at ${dep.lat.toFixed(4)},${dep.lon.toFixed(4)} elev ${(elevMeters * 3.28084).toFixed(0)} ft (heading ${heading})`
+      );
 
       // Placement uses the requested airport only. GeoFS's native
       // `runways.getNearestRunway` is deliberately NOT called here either: it
@@ -126,13 +137,22 @@ export class SafeFlightLauncher {
 
       // Pass orientation as Euler vector [heading, 0, 0] to avoid NaN pitch/roll matrix issues.
       const orientationVec: [number, number, number] = [heading, 0, 0];
-      if (typeof newInst.place === "function") {
-        await Promise.resolve(newInst.place(placeCoord, orientationVec));
-      } else if (typeof geofs.flyTo === "function") {
-        await Promise.resolve(geofs.flyTo([placeCoord[0], placeCoord[1], placeCoord[2], heading]));
-      } else {
+      const placeCall =
+        typeof newInst.place === "function"
+          ? newInst.place(placeCoord, orientationVec)
+          : typeof geofs.flyTo === "function"
+            ? geofs.flyTo([placeCoord[0], placeCoord[1], placeCoord[2], heading])
+            : null;
+      if (placeCall === null) {
         throw new Error("This GeoFS build does not expose a supported aircraft positioning method.");
       }
+      // Placement must never hang the launch forever: some GeoFS builds return
+      // a promise that never settles even though the aircraft was placed.
+      await Promise.race([
+        Promise.resolve(placeCall),
+        new Promise((resolve) => setTimeout(resolve, 12000)),
+      ]);
+      log.info("placement settled — continuing the launch");
 
       // Re-hook Cesium camera target and reset camera orientation.
       if (geofs.camera) {
@@ -220,6 +240,24 @@ export class SafeFlightLauncher {
     } finally {
       this.launchInProgress = false;
     }
+  }
+
+  /** Terrain height (meters) at a coordinate, or null when unavailable. */
+  private static sampleGroundMeters(geofs: any, lat: number, lon: number): number | null {
+    try {
+      const api = geofs && geofs.api;
+      if (api && typeof api.getGroundAltitude === "function") {
+        const v = Number(api.getGroundAltitude([lat, lon, 0]));
+        if (Number.isFinite(v)) return v;
+      }
+      if (api && typeof api.getFastTerrainElevation === "function") {
+        const v = Number(api.getFastTerrainElevation([lat, lon, 0]));
+        if (Number.isFinite(v)) return v;
+      }
+    } catch {
+      /* terrain sampling is best-effort */
+    }
+    return null;
   }
 
   private static waitForAircraftReady(

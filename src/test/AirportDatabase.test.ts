@@ -68,6 +68,27 @@ describe("AirportDatabase bounded runway registry", () => {
     expect(nearest.icao).toBe("LTBH");
   });
 
+  it("upgrades a sighting's elevation when a later source has real data", () => {
+    clearRunwayCache();
+    (globalThis as any).unsafeWindow = {
+      geofs: {
+        runways: {
+          // First sighting: positional row without elevation data. Second
+          // sighting: object row carrying the real elevation — must upgrade.
+          runways: [
+            ["LTFM|IST", 34, 41.2753, 28.7519, 1, 118.6, "LTFM", 0],
+            { icao: "LTFM", name: "Istanbul Airport", location: [41.2753, 28.7519, 99] },
+          ],
+        },
+      },
+    };
+    const parsed = getGeoFSRunways();
+    const entry = parsed.find((r) => r.icao === "LTFM");
+    expect(entry).toBeDefined();
+    // 99 m ≈ 325 ft — underground placement wedges the live page.
+    expect(entry!.elevationFt).toBe(325);
+  });
+
   it("parses the registry once and serves the burst from cache", () => {
     const first = getGeoFSRunways();
     expect(first.length).toBe(3);

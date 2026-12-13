@@ -104,7 +104,7 @@ export function getGeoFSRunways(): AirportInfo[] {
   if (runwayCache && Date.now() - runwayCache.at < 10000) return runwayCache.list;
 
   const results: AirportInfo[] = [];
-  const seenIcaos = new Set<string>();
+  const seenIndex = new Map<string, number>();
   // Hard cap: a pathological live collection must cost bounded time, never a
   // frozen main thread (a stuck Runtime.evaluate takes the whole run down).
   const MAX_RUNWAY_ENTRIES = 100000;
@@ -133,10 +133,19 @@ export function getGeoFSRunways(): AirportInfo[] {
 
     const icao = String(rw.icao || rw.id || rw.name || "").toUpperCase().trim();
     const key = icao || `${lat.toFixed(3)},${lon.toFixed(3)}`;
-    if (seenIcaos.has(key)) return;
-    seenIcaos.add(key);
-
     const elevationFt = Number(rw.elevation || (loc.length > 2 ? loc[2] : 0) || 0) * 3.28084;
+
+    // The same airport appears in several collections (object rows carry
+    // elevation, positional rows and grid rows often do not). Keep the first
+    // sighting but upgrade its elevation when a later source has real data.
+    const existingIdx = seenIndex.get(key);
+    if (existingIdx !== undefined) {
+      const prev = results[existingIdx];
+      const newElev = Math.round(elevationFt);
+      if (!prev.elevationFt && newElev > 0) prev.elevationFt = newElev;
+      return;
+    }
+    seenIndex.set(key, results.length);
     const name = rw.name && rw.name !== icao ? String(rw.name).trim() : rw.title;
     const city = rw.city || rw.locality || undefined;
     const country = rw.country || rw.c || undefined;
