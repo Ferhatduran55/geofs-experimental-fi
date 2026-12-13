@@ -23,6 +23,7 @@ describe("GeoFS live dummy client — CLI plan", () => {
       "--out", "/tmp/x",
       "--timeout", "1234",
       "--dry-run",
+      "--user-agent", "GeoFS-Sim-Test/1.0",
     ]);
     expect(parseArgs(["--launch"]).launch).toBe("auto");
     expect(parseArgs(["--launch", "/usr/bin/chromium"]).launch).toBe("/usr/bin/chromium");
@@ -33,6 +34,9 @@ describe("GeoFS live dummy client — CLI plan", () => {
     expect(custom.out).toBe("/tmp/x");
     expect(custom.timeout).toBe(1234);
     expect(custom.dryRun).toBe(true);
+    expect(custom.userAgent).toBe("GeoFS-Sim-Test/1.0");
+    expect(parseArgs(["--ua", "x/1"]).userAgent).toBe("x/1");
+    expect(parseArgs([]).userAgent).toBeNull();
     expect(custom.headed).toBe(false);
     expect(parseArgs(["--headed"]).headed).toBe(true);
   });

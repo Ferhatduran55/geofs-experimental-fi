@@ -21,6 +21,10 @@
  *                             headless — no window needs to be opened)
  *   --sound                   let the launched browser play audio (default muted)
  *   --verbose                 forward ALL page console output to the terminal
+ *   --user-agent <ua> | --ua  custom User-Agent for the test browser (browser
+ *                             launch flag + CDP Emulation override; env
+ *                             LIVE_DUMMY_UA also works). Automated runners
+ *                             should identify themselves honestly.
  *                             (default: errors/warnings plus [EFI:] logs)
  *   --force-extension         always inject dist/index.user.js even when an
  *                             up-to-date extension is already installed
@@ -80,6 +84,7 @@ export function parseArgs(argv) {
     aircraft: null,
     only: null,
     skip: null,
+    userAgent: null,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -107,6 +112,8 @@ export function parseArgs(argv) {
       case "--aircraft": opts.aircraft = next(); break;
       case "--only": opts.only = next(); break;
       case "--skip": opts.skip = next(); break;
+      case "--user-agent":
+      case "--ua": opts.userAgent = next(); break;
       default:
         if (a.startsWith("--")) throw new Error("unknown flag: " + a);
     }
@@ -685,6 +692,7 @@ const EXTENSION_PROBE = `(() => {
 
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
+  if (!opts.userAgent && process.env.LIVE_DUMMY_UA) opts.userAgent = process.env.LIVE_DUMMY_UA;
 
   if (opts.dryRun) {
     const plan = buildInjectionPlan({
@@ -758,6 +766,7 @@ async function main() {
     ];
     if (!opts.headed) args.push("--headless=new", "--disable-gpu");
     if (!opts.sound) args.push("--mute-audio");
+    if (opts.userAgent) args.push("--user-agent=" + opts.userAgent);
     args.push(launchUrl);
     child = spawn(opts.launch, args, { stdio: "ignore" });
     child.on("error", (err) => log("failed to launch browser:", err.message));
@@ -775,6 +784,9 @@ async function main() {
     });
     await cdp.send("Runtime.enable", {}, sessionId);
     await cdp.send("Page.enable", {}, sessionId);
+    if (opts.userAgent) {
+      await cdp.send("Emulation.setUserAgentOverride", { userAgent: opts.userAgent }, sessionId);
+    }
 
     // From here on, a failure must still leave artifacts behind: wrap the whole
     // session flow (navigate, inject, boot, tests) and record the error.

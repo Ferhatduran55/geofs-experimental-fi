@@ -1,0 +1,167 @@
+name: Simulation
+
+# Automated simulation testing for the GeoFS experimental flight interface.
+#
+# - mock-suite: runs the full live-dummy harness against the deterministic mock
+#   GeoFS page on every push/PR. Same code paths as a real live run, fully
+#   offline — this is the self-test gate for every change.
+# - live-probe: runs the same harness against the real GeoFS beta on a daily
+#   schedule (and on demand). This is the only honest live-compatibility check.
+# - publish: pushes the newest report + screenshots to the orphan
+#   `test-reports` branch, which the Vercel dashboard renders.
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+    branches:
+      - dev
+      - master
+  workflow_dispatch:
+    inputs:
+      live:
+        description: "Also probe the real GeoFS beta (live-probe)"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "23 4 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  LIVE_DUMMY_UA: "GeoFS-Experimental-Fi/1.0 (simulation-ci; +https://github.com/Ferhatduran55/geofs-experimental-fi)"
+
+jobs:
+  mock-suite:
+    name: Mock simulation suite
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build the userscript
+        run: npm run build
+
+      - name: Run simulation suite (mock GeoFS, headless)
+        run: >-
+          node scripts/geofs-live-dummy.mjs
+          --mock --launch auto --with-pilot --aircraft all
+          --user-agent "$LIVE_DUMMY_UA"
+
+      - name: Stage artifact bundle
+        if: always()
+        run: |
+          mkdir -p staged
+          if [ -d artifacts/live-dummy ]; then cp -r artifacts/live-dummy staged/; fi
+
+      - name: Upload report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mock-suite-report
+          path: staged
+          if-no-files-found: warn
+          retention-days: 14
+
+  live-probe:
+    name: Live GeoFS probe
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && inputs.live)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build the userscript
+        run: npm run build
+
+      - name: Probe the real GeoFS beta (headless)
+        run: >-
+          node scripts/geofs-live-dummy.mjs
+          --url "https://beta.geo-fs.com/geofs.php?v=4"
+          --launch auto --with-pilot --aircraft all
+          --user-agent "$LIVE_DUMMY_UA"
+
+      - name: Stage artifact bundle
+        if: always()
+        run: |
+          mkdir -p staged
+          if [ -d artifacts/live-dummy ]; then cp -r artifacts/live-dummy staged/; fi
+
+      - name: Upload report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-probe-report
+          path: staged
+          if-no-files-found: warn
+          retention-days: 30
+
+  publish:
+    name: Publish report to test-reports
+    needs: [mock-suite, live-probe]
+    if: always() && !cancelled() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7.0.1
+
+      - name: Download run artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: downloaded
+
+      - name: Publish newest report to the test-reports branch
+        run: |
+          set -euo pipefail
+          # Prefer the live probe report when both ran; fall back to the mock suite.
+          REPORT=$(find downloaded -path '*live-probe-report*' -name report.json | head -1 || true)
+          [ -n "$REPORT" ] || REPORT=$(find downloaded -name report.json | head -1 || true)
+          if [ -z "$REPORT" ]; then
+            echo "No report.json found in artifacts — nothing to publish."
+            exit 0
+          fi
+          RUN_DIR=$(dirname "$REPORT")
+          mkdir -p _site
+          cp dashboard/index.html _site/
+          cp "$REPORT" _site/report.json
+          cp "$RUN_DIR"/frame*.png _site/ 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git init _tr
+          git -C _tr checkout -b test-reports
+          cp _site/* _tr/
+          git -C _tr remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git -C _tr add -A
+          git -C _tr commit -m "simulation report $(date -u +%FT%TZ) (${GITHUB_SHA})"
+          git -C _tr push -f origin test-reports
+          echo "Published $(basename "$RUN_DIR") to test-reports."
