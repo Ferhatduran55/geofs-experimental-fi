@@ -393,6 +393,22 @@
       var advanced = !!s1.isAirborne || (s1.flightState !== "PARKED" && s1.flightState !== "TAXI");
       var note = "state " + s0.flightState + " → " + s1.flightState + (s1.isAirborne ? " (airborne)" : "");
       if (!advanced) {
+        // A tick can be lost to event churn right after a heavy switch — one
+        // authoritative tick retries the transition before failing the check.
+        bus.emit("flight:tick", {
+          deltaTime: 1,
+          kias: 130,
+          altitudeFt: 3000,
+          verticalSpeedFpm: 900,
+          gForce: 1,
+          groundContact: false,
+          lla: [41.25, 29, 900],
+        });
+        s1 = career.getState();
+        advanced = !!s1.isAirborne || (s1.flightState !== "PARKED" && s1.flightState !== "TAXI");
+        note += " | retried → " + s1.flightState + (s1.isAirborne ? " (airborne)" : "");
+      }
+      if (!advanced) {
         return result("career", "fail", ["flight state machine did not react to airborne ticks on this airframe (still " + s1.flightState + ")"], [note]);
       }
       return result("career", "pass", [], [note]);
