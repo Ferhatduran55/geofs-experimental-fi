@@ -262,6 +262,7 @@
       fa.core.eventBus.emit(event, payload);
     };
     ctx.tick = function (payload) {
+      console.info("[EFI:trace] tick emit start");
       ctx.emit(
         "flight:tick",
         payload || {
@@ -274,6 +275,7 @@
           lla: [41.25, 29, 900],
         }
       );
+      console.info("[EFI:trace] tick emit returned");
     };
     ctx.ensureEnabled = async function (id) {
       if (!ctx.modules.isEnabled(id)) await ctx.modules.enable(id);
@@ -643,6 +645,196 @@
   });
 
   feature({
+    id: "mission-transport-e2e",
+    title: "Transport contract end-to-end: accept, fly it, deliver",
+    group: "transport",
+    covers: ["transport", "career", "fuel", "aircraft-config"],
+    // Generous wall-clock budget: live runs follow heavy scenario-launch
+    // teleports and host-side tile/rebuild stalls eat real time.
+    timeoutMs: 120000,
+    steps: {
+      "take a contract from the dispatch board": async (t) => {
+        const transport = t.module("transport");
+        t.expect(typeof transport.getMissionOffers === "function", "transport.getMissionOffers API missing");
+        // Phase breadcrumbs go to the console (not just t.note): if the page
+        // wedges inside this synchronous call, only console events survive.
+        console.info("[EFI:mission] phase: probing the dispatch board (live runway scan)");
+        const offers = transport.getMissionOffers();
+        console.info("[EFI:mission] phase: dispatch board scanned — " + (offers ? offers.length : 0) + " offer(s)");
+        if (Array.isArray(offers)) {
+          console.info("[EFI:mission] offers: " + offers.slice(0, 3).map(function (o) {
+            return (o.originAirport && o.originAirport.icao) + " " +
+              (o.originAirport ? o.originAirport.lat.toFixed(2) + "," + o.originAirport.lon.toFixed(2) : "?") +
+              "→" + (o.destinationAirport && o.destinationAirport.icao) + " " +
+              (o.destinationAirport ? o.destinationAirport.lat.toFixed(2) + "," + o.destinationAirport.lon.toFixed(2) : "?") +
+              " " + o.fixedDistanceNm + "NM";
+          }).join(" | "));
+        }
+        t.expect(Array.isArray(offers) && offers.length >= 1, "dispatch board produced no offers");
+        // Validate the real dispatch board (offers are generated from live GeoFS
+        // runway data), then pin the accepted contract to the aircraft already
+        // loaded: the e2e exercises mission mechanics, not a heavy model
+        // download mid-run (a 747 spawn stalls the page and trips physics
+        // spikes). The shortest hop keeps the flight phase quick.
+        const inst = t.geofs.aircraft.instance;
+        const currentId = Number(inst.id);
+        const sorted = offers.slice().sort(function (a, b) {
+          return (a.fixedDistanceNm || 9999) - (b.fixedDistanceNm || 9999);
+        });
+        const base = sorted[0];
+        t.expect(base.originAirport && base.destinationAirport, "offer is missing airport info");
+        console.info(
+          "[EFI:mission] chosen: " + base.originAirport.icao + "→" + base.destinationAirport.icao + " " +
+            base.fixedDistanceNm + "NM (ac " + base.aircraftId + ")"
+        );
+        console.info("[EFI:mission] phase: accepting the shortest contract");
+        const mission = (t.__state.mission = transport.acceptMission({
+          ...base,
+          aircraftId: currentId,
+          aircraftModel: (inst.definition && inst.definition.name) || base.aircraftModel,
+        }));
+        t.expect(mission.acceptedAt, "acceptMission did not stamp acceptedAt");
+        const tst = t.state("transport");
+        const cst = t.state("career");
+        t.expect(tst.currentMission, "transport state has no active mission after accept");
+        t.expect(cst.currentMission, "career state has no active mission after accept");
+        t.equal(tst.currentMission.id, mission.id, "transport/career mission mismatch");
+        const saved = await t.storage.get("career_current_mission");
+        t.expect(saved && saved.id === mission.id, "mission not persisted to career_current_mission");
+        t.__state.balanceBefore = cst.balance;
+        t.note(
+          "contract accepted: " + mission.originIcao + " → " + mission.destinationIcao +
+            " (aircraft " + mission.aircraftId + ", payout $" + mission.grossRevenue + ")"
+        );
+      },
+      "fly to the mission origin with the mission aircraft": async (t) => {
+        const mission = t.__state.mission;
+        const win =
+          typeof unsafeWindow !== "undefined"
+            ? unsafeWindow
+            : typeof window !== "undefined"
+              ? window
+              : globalThis;
+        const launcher = win.__efiSafeFlightLauncher;
+        t.expect(launcher && typeof launcher.launchFlight === "function", "SafeFlightLauncher not exposed (__efiSafeFlightLauncher)");
+        let launchError = null;
+        console.info("[EFI:mission] phase: launching the mission flight (spawn + systems rework)");
+        const ok = await launcher.launchFlight({
+          aircraftId: mission.aircraftId,
+          originAirport: mission.originAirport,
+          fuelPercent: 80,
+          onError: (err) => {
+            launchError = err;
+          },
+        });
+        t.expect(
+          ok === true,
+          "launchFlight failed" + (launchError ? ": " + String((launchError && launchError.message) || launchError) : "")
+        );
+        const inst = t.geofs.aircraft.instance;
+        t.equal(Number(inst.id), Number(mission.aircraftId), "mission aircraft not loaded (still " + inst.id + ")");
+        // every system must dynamically re-bind to the mission aircraft
+        const cfg = t.state("aircraft-config");
+        t.equal(String(cfg.capturedAircraftId), String(mission.aircraftId), "definitions not re-captured for the mission aircraft");
+        const fuel = t.state("fuel");
+        t.equal(Number(fuel.currentAircraftId), Number(mission.aircraftId), "fuel did not rebind to the mission aircraft");
+        t.expect(Math.abs(fuel.fuelPercentage - 80) <= 5, "fuel not at mission load (" + fuel.fuelPercentage + "%)");
+        const mgr = win.__efiInstrumentManager;
+        if (mgr && typeof mgr.getActiveInstruments === "function") {
+          const gauge = mgr.getActiveInstruments().filter((i) => i.name === "efiFuelGauge")[0];
+          t.expect(gauge && gauge.isActive && gauge.attached, "fuel gauge not attached on the mission aircraft");
+        }
+        const mk = t.state("markers");
+        t.expect(mk && mk.markersEnabled, "markers engine not active on the mission aircraft");
+        t.note(
+          "spawned at " + mission.originAirport.icao + " in aircraft " + inst.id +
+            " — definitions (" + cfg.definitionCount + " props), fuel (" + fuel.fuelPercentage + "%) and instruments rebound"
+        );
+      },
+      "mission tracking reacts to the flight": async (t) => {
+        const mission = t.__state.mission;
+        const dest = mission.destinationAirport;
+        for (let i = 0; i < 3; i++) {
+          const f = 0.3 + i * 0.2;
+          console.info("[EFI:mission] tracking tick " + (i + 1));
+          t.tick({
+            deltaTime: 1,
+            kias: 120,
+            altitudeFt: 5000,
+            verticalSpeedFpm: 0,
+            gForce: 1,
+            groundContact: false,
+            lla: [
+              mission.originAirport.lat + (dest.lat - mission.originAirport.lat) * f,
+              mission.originAirport.lon + (dest.lon - mission.originAirport.lon) * f,
+              1500,
+            ],
+          });
+          console.info("[EFI:mission] tracking tick " + (i + 1) + " ok");
+        }
+        console.info("[EFI:mission] tracking ticks done");
+        const st = t.state("career").currentMission;
+        t.expect(st, "mission vanished mid-flight");
+        t.expect(
+          (st.elapsedFlightMs || 0) > 0 || (st.cumulativeFlownNm || 0) > 0,
+          "mission tracking did not advance (elapsed " + st.elapsedFlightMs + ", flown " + st.cumulativeFlownNm + ")"
+        );
+        t.note("tracking live: " + (st.elapsedFlightMs || 0) + " ms elapsed, " + (st.cumulativeFlownNm || 0) + " NM flown");
+      },
+      "deliver at the destination and close the contract": async (t) => {
+        const mission = t.__state.mission;
+        const dest = mission.destinationAirport;
+        // 1 NM destination radius rule: on ground at stopped speed for 3s.
+        // One authoritative tick with a large delta reaches the 3s gate even
+        // when the host's ambient sim ticks interleave and reset the counter.
+        console.info("[EFI:mission] phase: arrival tick 1 (teleport to " + dest.icao + ")");
+        t.tick({
+          deltaTime: 3.5,
+          kias: 10,
+          altitudeFt: dest.elevationFt || 0,
+          verticalSpeedFpm: 0,
+          gForce: 1,
+          groundContact: true,
+          lla: [dest.lat, dest.lon, (dest.elevationFt || 0) / 3.28084],
+        });
+        console.info("[EFI:mission] phase: arrival tick 2 (settling)");
+        t.tick({
+          deltaTime: 1,
+          kias: 5,
+          altitudeFt: dest.elevationFt || 0,
+          verticalSpeedFpm: 0,
+          gForce: 1,
+          groundContact: true,
+          lla: [dest.lat, dest.lon, (dest.elevationFt || 0) / 3.28084],
+        });
+        const cst = t.state("career");
+        let devNote = "";
+        try {
+          const dev = t.module("developer");
+          if (dev && typeof dev.getModuleErrorCount === "function") {
+            devNote = " | module errors: " + dev.getModuleErrorCount();
+          }
+        } catch (e) {
+          /* host without developer module */
+        }
+        t.expect(!cst.currentMission, "contract still active after sustained arrival at " + dest.icao + devNote);
+        t.expect(
+          cst.balance > t.__state.balanceBefore,
+          "payout not credited (balance " + t.__state.balanceBefore + " → " + cst.balance + ")"
+        );
+        t.note(
+          "delivered at " + dest.icao + ": contract closed, payout credited (balance " +
+            t.__state.balanceBefore + " → " + cst.balance + ")"
+        );
+        // belt-and-braces cleanup for interrupted or degraded runs
+        const transport = t.module("transport");
+        if (t.state("transport").currentMission) transport.abortCurrentMission();
+        await t.storage.remove("career_current_mission");
+      },
+    },
+  });
+
+  feature({
     id: "developer-diagnostics",
     title: "Developer diagnostics: module error tracking and logs",
     group: "developer",
@@ -682,15 +874,19 @@
         const bus = t.fa.core.eventBus;
         const ticks = [];
         const errors = [];
-        const offTick = bus.on("flight:tick", (x) => ticks.push(x));
-        const offErr = bus.on("module:error", (e) => errors.push(e));
+        const offTick = bus.on("flight:tick", (x) => {
+          if (ticks.length < 50) ticks.push(x);
+        });
+        const offErr = bus.on("module:error", (e) => {
+          if (errors.length < 20) errors.push(e);
+        });
         try {
           let waited = 0;
-          while (ticks.length < 5 && waited < 8000) {
-            await t.wait(250);
-            waited += 250;
+          while (ticks.length < 5 && waited < 5000) {
+            await t.wait(150);
+            waited += 150;
             // if the simulator is quiet (paused/menu), boost with synthetic ticks
-            if (ticks.length < 5 && waited >= 3000) t.tick();
+            if (ticks.length < 5 && waited >= 1000) t.tick();
           }
         } finally {
           if (typeof offTick === "function") offTick();
@@ -740,6 +936,12 @@
         t.note("version " + t.fa.version + " coherent");
       },
       "captureTestFrame produces a framed screenshot": async (t) => {
+        if (typeof globalThis !== "undefined" && globalThis.__efiNoRender) {
+          // Frozen test runs never paint; a DOM-overlay capture forces a full
+          // canvas composite which starves the page for minutes.
+          t.note("capture skipped — rendering frozen for the test run");
+          return;
+        }
         const r = await t.fa.captureTestFrame({ includeDomOverlay: true });
         t.expect(r && r.source === "geofs-efi", "capture result missing or wrong source");
         t.expect(
@@ -845,16 +1047,20 @@
         options && options.quick && scenario.timeoutMs <= 30000
           ? Math.min(scenario.timeoutMs, 12000)
           : scenario.timeoutMs;
+      var deadline = started + timeoutMs;
       try {
         for (var i = 0; i < scenario.steps.length; i++) {
           var step = scenario.steps[i];
           var stepStarted = deps.now();
           var stepResult = { name: step.name, status: "pass" };
+          console.info("[EFI:dummy] step: " + scenario.id + " / " + step.name);
+          var stepLogName = step.name;
           try {
             await new Promise(function (resolve, reject) {
+              var remaining = Math.max(1, deadline - deps.now());
               var timer = setTimeout(function () {
-                reject(new Error("scenario timeout after " + timeoutMs + "ms"));
-              }, timeoutMs);
+                reject(new Error("scenario timeout after " + timeoutMs + "ms in step '" + step.name + "'"));
+              }, remaining);
               Promise.resolve(step.run(ctx)).then(
                 function (v) {
                   clearTimeout(timer);
@@ -867,6 +1073,7 @@
               );
             });
             ctx.__stepDone();
+            console.info("[EFI:dummy] step ok: " + scenario.id + " / " + stepLogName);
           } catch (e) {
             if (e && e.isSkip) {
               stepResult.status = "skip";
@@ -904,6 +1111,11 @@
 
     async function runScenarios(options) {
       options = options || {};
+      // First-statement marker: if this line is missing from the console tail,
+      // the page never got to execute the scenario evaluate (host-side stall).
+      if (typeof console !== "undefined") {
+        console.info("[EFI:dummy] suite: starting " + (options.only ? options.only.join(", ") : "all"));
+      }
       var report = createReport(deps.meta);
       report.meta.telemetryAtStart = deps.readTelemetry();
       var list = options.only

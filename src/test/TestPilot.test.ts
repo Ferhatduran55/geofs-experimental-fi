@@ -63,6 +63,7 @@ const EXPECTED_SCENARIO_IDS = [
   "career-flight-state",
   "scenario-launch",
   "transport-ops",
+  "mission-transport-e2e",
   "developer-diagnostics",
   "session-watchdog",
   "persistence-keys",
@@ -119,11 +120,65 @@ function makeStubDeps() {
     flightState: "PARKED",
     isAirborne: false,
   };
+  let destArrivalTimerMs = 0;
   bus.on("flight:tick", (t: any) => {
     if (t && t.groundContact === false) {
       careerState.flightState = "IN_FLIGHT";
       careerState.isAirborne = true;
     }
+    const m = careerState.currentMission;
+    if (!m) {
+      destArrivalTimerMs = 0;
+      return;
+    }
+    // mission progress tracking (mirrors updateActiveMissionProgress)
+    m.elapsedFlightMs = (m.elapsedFlightMs || 0) + (t && t.deltaTime ? t.deltaTime : 1) * 1000;
+    // 1 NM destination rule (mirrors checkDirectDestinationArrival)
+    if (m.destinationAirport && t && t.lla) {
+      const near =
+        Math.abs(t.lla[0] - m.destinationAirport.lat) < 0.02 && Math.abs(t.lla[1] - m.destinationAirport.lon) < 0.02;
+      const stopped = t.groundContact === true && (t.kias || 0) < 25;
+      if (near && stopped) {
+        destArrivalTimerMs += (t && t.deltaTime ? t.deltaTime : 1) * 1000;
+        if (destArrivalTimerMs >= 3000) {
+          careerState.balance += m.grossRevenue || 0;
+          careerState.logbookEntries += 1;
+          careerState.currentMission = null;
+          transportMission = null;
+          destArrivalTimerMs = 0;
+        }
+      } else {
+        destArrivalTimerMs = 0;
+      }
+    }
+  });
+
+  let transportMission: any = null;
+  const stubOffer = () => ({
+    id: "OP-1",
+    category: "Airliner",
+    aircraftId: 8,
+    aircraftModel: "Stub Aircraft",
+    silhouette: "airliner",
+    originIcao: "LTFM",
+    originAirport: { icao: "LTFM", name: "Istanbul Airport", lat: 41.2753, lon: 28.7519, elevationFt: 325 },
+    destinationIcao: "LTBA",
+    destinationAirport: { icao: "LTBA", name: "Ataturk", lat: 40.9769, lon: 28.8146, elevationFt: 163 },
+    fixedDistanceNm: 12,
+    initialBearingDeg: 240,
+    initialBearingFormatted: "240° (SW)",
+    payload: { kind: "passenger", count: 42 },
+    grossRevenue: 2500,
+    ratePerUnitNm: 0.45,
+    baseHandlingFee: 250,
+    expectedDurationMs: 900000,
+    timeLimitMs: 1800000,
+    fuelRequiredPercent: 65,
+    recommendedAircraft: "Stub Aircraft",
+    isAccepted: false,
+    timeSlotIndex: 0,
+    cumulativeFlownNm: 0,
+    elapsedFlightMs: 0,
   });
 
   const states = new Map<string, boolean>();
@@ -224,7 +279,19 @@ function makeStubDeps() {
     [
       "transport",
       mkModule("transport", {
-        getState: () => ({ currentMission: null }),
+        getState: () => ({ currentMission: transportMission }),
+        getMissionOffers: () => [stubOffer()],
+        acceptMission: (mission: any) => {
+          transportMission = { ...mission, isAccepted: true, acceptedAt: Date.now() };
+          careerState.currentMission = transportMission;
+          storageData.set("career_current_mission", transportMission);
+          return transportMission;
+        },
+        abortCurrentMission: () => {
+          transportMission = null;
+          careerState.currentMission = null;
+          storageData.delete("career_current_mission");
+        },
         loadActiveMission: async () => undefined,
       }),
     ],
@@ -288,6 +355,19 @@ function makeStubDeps() {
   const captureCalls: any[] = [];
   const icons: Record<string, any> = { "8": { svg: "stub-8" }, "9": { svg: "stub-9" } };
   (globalThis as any).__stubIcons = icons;
+
+  // mission-flow flight launcher (same contract SafeFlightLauncher exposes live)
+  (globalThis as any).__efiSafeFlightLauncher = {
+    launchFlight: async (options: any) => {
+      bus.emit("aircraft:changed", { id: options.aircraftId, name: "Stub Aircraft", massKg: 1500 });
+      fuelState.currentAircraftId = options.aircraftId;
+      fuelState.fuelPercentage = options.fuelPercent ?? 80;
+      (globalThis as any).__efiInstrumentManager = {
+        getActiveInstruments: () => [{ name: "efiFuelGauge", isActive: true, attached: true, indicator: {} }],
+      };
+      return true;
+    },
+  };
 
   const deps: any = {
     meta: { geofsVersion: 4 },

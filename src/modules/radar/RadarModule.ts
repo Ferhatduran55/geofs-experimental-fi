@@ -1,5 +1,6 @@
 import Logger from "../../shared/Logger";
 import RadarEngine from "./RadarEngine";
+import InstrumentManager from "../../shared/InstrumentManager";
 import type { ICoreEngine, IModule, SettingsDefinition } from "../../core/types";
 
 const log = Logger.create("RadarModule");
@@ -12,12 +13,15 @@ export class RadarModule implements IModule {
   readonly defaultEnabled = false;
 
   private _isEnabled: boolean = false;
+  private core: ICoreEngine | null = null;
+  private unbindListeners: (() => void)[] = [];
 
   isEnabled(): boolean {
     return this._isEnabled;
   }
 
-  async init(_core: ICoreEngine): Promise<void> {
+  async init(core: ICoreEngine): Promise<void> {
+    this.core = core;
     await RadarEngine.loadSettings();
     log.info("RadarModule initialized.");
   }
@@ -27,12 +31,36 @@ export class RadarModule implements IModule {
     this._isEnabled = true;
 
     await RadarEngine.activate();
+
+    // GeoFS rebuilds the cockpit instrument container on aircraft change —
+    // re-attach the radar scope (and any other active instrument) to it.
+    if (this.core) {
+      this.unbindListeners.push(
+        this.core.eventBus.on("aircraft:changed", () => {
+          if (!this._isEnabled) return;
+          window.setTimeout(() => {
+            try {
+              InstrumentManager.reinitializeActiveInstruments();
+            } catch (e) {
+              log.warn("instrument re-attach after aircraft change failed:", e);
+            }
+          }, 300);
+        })
+      );
+    }
     log.info("RadarModule enabled");
   }
 
   async disable(): Promise<void> {
     if (!this._isEnabled) return;
     this._isEnabled = false;
+
+    for (const unbind of this.unbindListeners) {
+      try {
+        unbind();
+      } catch {}
+    }
+    this.unbindListeners = [];
 
     RadarEngine.deactivate();
     log.info("RadarModule disabled");

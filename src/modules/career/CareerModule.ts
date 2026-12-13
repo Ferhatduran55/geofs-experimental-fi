@@ -1,4 +1,5 @@
 import Logger from "../../shared/Logger";
+import SafeFlightLauncher from "./SafeFlightLauncher";
 import Storage from "../../shared/Storage";
 import Notify from "../../shared/Notify";
 import Modal from "../../components/Modal";
@@ -101,6 +102,7 @@ export class CareerModule implements IModule {
   private cancelOnCrashSetting: boolean = true;
   private destArrivalTimerMs: number = 0;
   private isCrashedHandled: boolean = false;
+  private crashGraceUntil: number = 0;
   private _isEnabled: boolean = false;
   private lastLla: [number, number] | null = null;
   private lastSaveCumulativeTime: number = 0;
@@ -124,7 +126,16 @@ export class CareerModule implements IModule {
         aircraft.aircraftRecord?.name || aircraft.definition?.name || "Unknown Aircraft";
       this.currentAircraftMassKg = Number(aircraft.definition?.mass) || 1500;
     }
-    if (typeof unsafeWindow !== "undefined") (unsafeWindow as any).__efiCareerModule = this;
+    // Crash grace around spawns/switches (see checkCrashState). A spawn can
+    // take well over 10s on a live host (terrain + model work), so the grace
+    // must outlast the whole launch, not just its first seconds.
+    SafeFlightLauncher.onSpawn = () => this.armCrashGrace(30000);
+    if (typeof unsafeWindow !== "undefined") {
+      (unsafeWindow as any).__efiCareerModule = this;
+      // The mission flow's flight launcher — exposed for live diagnostics and
+      // the e2e test kits (same entry the custom-scenario launcher uses).
+      (unsafeWindow as any).__efiSafeFlightLauncher = SafeFlightLauncher;
+    }
     this.stateMachine = new FlightStateMachine(core.eventBus);
     MarketEngine.init();
 
@@ -142,14 +153,21 @@ export class CareerModule implements IModule {
     this.unbindListeners.push(
       bus.on("flight:tick", (tick) => {
         if (!this._isEnabled || !this.stateMachine) return;
+        const trace = Number(tick.deltaTime) >= 1;
         this.stateMachine.update(tick);
+        if (trace) console.info("[EFI:trace] fsm.update ok");
         this.checkCrashState(tick);
+        if (trace) console.info("[EFI:trace] crash ok");
         this.updateActiveMissionProgress(tick);
+        if (trace) console.info("[EFI:trace] mission-progress ok");
         this.checkMissionTimeout();
+        if (trace) console.info("[EFI:trace] timeout ok");
         this.checkDirectDestinationArrival(tick);
+        if (trace) console.info("[EFI:trace] dest-arrival ok");
       }),
 
       bus.on("aircraft:changed", (data) => {
+        this.armCrashGrace(30000);
         const prevAircraftId = this.currentAircraftId;
         this.currentAircraftId = data.id;
         this.currentAircraftName = data.name;
@@ -449,8 +467,19 @@ export class CareerModule implements IModule {
   /**
    * Crash detection and optional mission cancellation
    */
+  /**
+   * Crash detection is suspended for a short window after any spawn or
+   * aircraft change: GeoFS drops the aircraft while a model loads and can set
+   * `crashed` or spike g-force even though the user never crashed. Without
+   * this, launching a mission on a heavy aircraft failed instantly.
+   */
+  armCrashGrace(ms: number = 6000): void {
+    this.crashGraceUntil = Math.max(this.crashGraceUntil, Date.now() + ms);
+  }
+
   private checkCrashState(tick: { gForce: number }): void {
     if (this.isCrashedHandled || !this.currentMission) return;
+    if (Date.now() < this.crashGraceUntil) return;
 
     const geofs = (unsafeWindow as any).geofs;
     const isCrashed = geofs?.aircraft?.instance?.crashed === true || tick.gForce > 9.5;
@@ -640,7 +669,14 @@ export class CareerModule implements IModule {
     const fuelCost = Math.round(burnedFuelGal * fuelPricePerGal);
     let flightStatus: FlightLogEntry["status"] = "completed";
 
-    if (activeMission) {
+    // A contract that has not started flying (spawn/placement right after
+    // acceptance, or any ground transition before departure) cannot have
+    // diverted or landed short: settle the mission only once it has flown.
+    const missionHasFlown =
+      (activeMission?.elapsedFlightMs || 0) > 0 || (activeMission?.cumulativeFlownNm || 0) > 0;
+    const settleMission = activeMission && missionHasFlown;
+
+    if (settleMission) {
       // Check if arrived at intended destination (by ICAO or 1 NM distance)
       const distToDest = calculateDistanceNm(
         data.coordinates[0],

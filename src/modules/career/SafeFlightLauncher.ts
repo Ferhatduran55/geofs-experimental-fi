@@ -17,11 +17,23 @@ export interface LaunchOptions {
 export class SafeFlightLauncher {
   private static launchInProgress = false;
 
+  /** Post-teleport scene settle window (terrain streaming). Tests set it to 0. */
+  static sceneSettleMs = 2500;
+
+  /**
+   * Called around every spawn (switch/place/settle). CareerModule arms its
+   * crash-detection grace window through this hook: GeoFS drops the aircraft
+   * for a beat while a model loads and can flag `crashed` — that must never
+   * fail an active mission. Kept as a callback to avoid an import cycle.
+   */
+  static onSpawn: (() => void) | null = null;
+
   /**
    * Safely loads aircraft, positions it on runway threshold, engages brakes,
    * refuels and resets Cesium camera so it never freezes or desyncs.
    */
   static async launchFlight(options: LaunchOptions): Promise<boolean> {
+    SafeFlightLauncher.onSpawn && SafeFlightLauncher.onSpawn();
     const geofs = (unsafeWindow as any).geofs;
     if (!geofs) {
       const error = new Error("GeoFS engine is not available");
@@ -85,27 +97,38 @@ export class SafeFlightLauncher {
       }
 
       // 2. Refuel Aircraft
+      SafeFlightLauncher.onSpawn && SafeFlightLauncher.onSpawn();
       FuelEngine.refuel(options.fuelPercent);
 
       // 3. Position Aircraft precisely on runway threshold
       const dep = options.originAirport;
-      let heading = dep.heading !== undefined ? dep.heading : 270;
+      // GeoFS rows encode "unknown heading" as -1 — never feed a negative
+      // heading into placement orientation.
+      const rawHeading = Number(dep.heading);
+      const heading =
+        Number.isFinite(rawHeading) && rawHeading >= 0
+          ? ((Math.round(rawHeading) % 360) + 360) % 360
+          : 270;
+      // Registry rows (especially positional GeoFS rows) may carry no
+      // elevation. Placing at ~0 m MSL on a hill buries the aircraft in the
+      // terrain and GeoFS's physics/terrain resolution wedges the page —
+      // sample the real ground height when the airport has none.
       let elevMeters = Number(dep.elevationFt || 0) / 3.28084;
-      let placeCoord: [number, number, number] = [dep.lat, dep.lon, elevMeters + 1.2];
-
-      if (typeof geofs.runways?.getNearestRunway === "function") {
-        try {
-          const rw = geofs.runways.getNearestRunway([dep.lat, dep.lon, 0]);
-          if (rw) {
-            const loc = rw.threshold || rw.location;
-            if (loc && Array.isArray(loc) && loc.length >= 2) {
-              const rElev = Number(rw.elevation || (loc.length > 2 ? loc[2] : 0) || 0);
-              placeCoord = [Number(loc[0]), Number(loc[1]), rElev + 1.2];
-            }
-            if (typeof rw.heading === "number") heading = rw.heading;
-          }
-        } catch (e) {}
+      if (!(elevMeters > 0)) {
+        const sampled = await SafeFlightLauncher.sampleGroundMeters(geofs, dep.lat, dep.lon);
+        if (sampled !== null && Number.isFinite(sampled) && sampled > 0) elevMeters = sampled;
       }
+      const placeCoord: [number, number, number] = [dep.lat, dep.lon, elevMeters + 1.2];
+      log.info(
+        `placing at ${dep.lat.toFixed(4)},${dep.lon.toFixed(4)} elev ${(elevMeters * 3.28084).toFixed(0)} ft (heading ${heading})`
+      );
+
+      // Placement uses the requested airport only. GeoFS's native
+      // `runways.getNearestRunway` is deliberately NOT called here either: it
+      // was observed hanging the main thread (for minutes) while GeoFS rebuilds
+      // its runway collections mid-flight, wedging every later
+      // Runtime.evaluate. The airport object already carries threshold
+      // coordinates and heading.
 
       // Give a brief tick for physics engine before placing
       await new Promise((r) => setTimeout(r, 200));
@@ -120,16 +143,26 @@ export class SafeFlightLauncher {
 
       // Pass orientation as Euler vector [heading, 0, 0] to avoid NaN pitch/roll matrix issues.
       const orientationVec: [number, number, number] = [heading, 0, 0];
-      if (typeof newInst.place === "function") {
-        await Promise.resolve(newInst.place(placeCoord, orientationVec));
-      } else if (typeof geofs.flyTo === "function") {
-        await Promise.resolve(geofs.flyTo([placeCoord[0], placeCoord[1], placeCoord[2], heading]));
-      } else {
+      const placeCall =
+        typeof newInst.place === "function"
+          ? newInst.place(placeCoord, orientationVec)
+          : typeof geofs.flyTo === "function"
+            ? geofs.flyTo([placeCoord[0], placeCoord[1], placeCoord[2], heading])
+            : null;
+      if (placeCall === null) {
         throw new Error("This GeoFS build does not expose a supported aircraft positioning method.");
       }
+      // Placement must never hang the launch forever: some GeoFS builds return
+      // a promise that never settles even though the aircraft was placed.
+      await Promise.race([
+        Promise.resolve(placeCall),
+        new Promise((resolve) => setTimeout(resolve, 12000)),
+      ]);
+      log.info("placement promise settled (or 12s elapsed) — continuing the launch");
 
-      // Re-hook Cesium camera target and reset camera orientation.
-      if (geofs.camera) {
+      // Re-hook Cesium camera target and reset camera orientation (visual
+      // only — skipped in frozen test runs where rendering is disabled).
+      if (geofs.camera && !(globalThis as any).__efiNoRender) {
         try {
           if (typeof geofs.camera.setTarget === "function") {
             geofs.camera.setTarget(newInst);
@@ -148,13 +181,44 @@ export class SafeFlightLauncher {
         }
       }
 
-      // Request Cesium scene render to prevent black screen.
-      if (geofs.api?.viewer?.scene?.requestRender) {
+      log.info("camera reset done");
+      // Force-clear any pause a modal may have set while we were loading — a
+      // paused scene never streams terrain at the new location and the world
+      // stays empty ("frozen") around the teleported aircraft. Frozen test
+      // runs keep the sim paused on purpose (see the harness freeze snippet).
+      if (!(globalThis as any).__efiNoRender) {
+        setGeoFSPaused(geofs, false);
         try {
-          geofs.api.viewer.scene.requestRender();
-        } catch (_) {}
+          if (typeof (geofs as any).pauseLevel === "number") (geofs as any).pauseLevel = 0;
+          if ("userPause" in geofs) (geofs as any).userPause = false;
+          if ("absolutePause" in geofs) (geofs as any).absolutePause = false;
+        } catch {}
       }
 
+      // Keep Cesium rendering briefly so terrain tiles at the new location
+      // stream in (requestRenderMode only loads tiles on render ticks). Ticks
+      // are counted, not timed, so fake-timer tests can drain the loop.
+      log.info("scene settle loop starting");
+      const scene = geofs.api?.viewer?.scene;
+      const settleMs = Math.max(0, SafeFlightLauncher.sceneSettleMs);
+      if (settleMs > 0) {
+        const settleTicks = Math.ceil(settleMs / 150);
+        await new Promise<void>((resolve) => {
+          let ticks = 0;
+          const timer = setInterval(() => {
+            try {
+              if (scene?.requestRender && !(globalThis as any).__efiNoRender) scene.requestRender();
+              if (geofs.camera?.update && !(globalThis as any).__efiNoRender) geofs.camera.update(0);
+            } catch (_) {}
+            if (++ticks >= settleTicks) {
+              clearInterval(timer);
+              resolve();
+            }
+          }, 150);
+        });
+      }
+
+      log.info("scene settle loop done");
       // Engage parking brakes and zero throttle.
       const controls = (unsafeWindow as any).controls || newInst.controls;
       if (controls) {
@@ -191,6 +255,40 @@ export class SafeFlightLauncher {
     }
   }
 
+  /**
+   * Terrain height (meters) at a coordinate, or null when unavailable. Uses
+   * GeoFS's guaranteed sampler first (loads terrain even when scene rendering
+   * is frozen), then the fast sync readers.
+   */
+  private static async sampleGroundMeters(geofs: any, lat: number, lon: number): Promise<number | null> {
+    try {
+      const api = geofs && geofs.api;
+      if (
+        api &&
+        typeof api.getGuarantiedGroundAltitude === "function" &&
+        !(globalThis as any).__efiNoRender
+      ) {
+        const result = await Promise.race([
+          Promise.resolve(api.getGuarantiedGroundAltitude([lat, lon, 0])),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000)),
+        ]);
+        const v = Array.isArray(result) ? Number(result[0]) : Number(result);
+        if (Number.isFinite(v)) return v;
+      }
+      if (api && typeof api.getGroundAltitude === "function") {
+        const v = Number(api.getGroundAltitude([lat, lon, 0]));
+        if (Number.isFinite(v)) return v;
+      }
+      if (api && typeof api.getFastTerrainElevation === "function") {
+        const v = Number(api.getFastTerrainElevation([lat, lon, 0]));
+        if (Number.isFinite(v)) return v;
+      }
+    } catch {
+      /* terrain sampling is best-effort */
+    }
+    return null;
+  }
+
   private static waitForAircraftReady(
     targetId: number,
     timeoutMs: number,
@@ -215,8 +313,9 @@ export class SafeFlightLauncher {
         const geofs = (unsafeWindow as any).geofs;
         const instance = geofs?.aircraft?.instance;
 
-        // Keep Cesium rendering while the aircraft model loads.
-        if (typeof geofs?.api?.viewer?.scene?.requestRender === "function") {
+        // Keep Cesium rendering while the aircraft model loads (frozen test
+        // runs never paint — the check below keeps them unpainted).
+        if (typeof geofs?.api?.viewer?.scene?.requestRender === "function" && !(globalThis as any).__efiNoRender) {
           try {
             geofs.api.viewer.scene.requestRender();
           } catch (_) {}

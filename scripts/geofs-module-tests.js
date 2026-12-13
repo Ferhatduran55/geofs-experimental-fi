@@ -232,7 +232,24 @@
       timeoutMs: 15000,
       run: async function (ctx) {
         var geofs = ctx.deps.geofs;
-        if (geofs && (geofs.userPause || geofs.absolutePause)) ctx.skip("simulator is paused");
+        var refroze = false;
+        if (typeof globalThis !== "undefined" && globalThis.__efiNoRender) {
+          // Frozen test runs pause the sim on purpose. Open a short live
+          // window to prove the real telemetry pipeline, then refreeze. This
+          // is safe at the boot location (its terrain is already loaded —
+          // teleports to new regions are what block the page).
+          try {
+            if (geofs) {
+              if (typeof geofs.pause === "function") geofs.pause(false);
+              else if (typeof geofs.pause === "boolean") geofs.pause = false;
+              if ("userPause" in geofs) geofs.userPause = false;
+              if ("absolutePause" in geofs) geofs.absolutePause = false;
+            }
+            refroze = true;
+          } catch (e) {}
+        } else if (geofs && (geofs.userPause || geofs.absolutePause)) {
+          ctx.skip("simulator is paused");
+        }
         var bus = ctx.deps.flightAssistant.core.eventBus;
         var ticks = [];
         var off = bus.on("flight:tick", function (t) {
@@ -241,9 +258,17 @@
         try {
           await ctx.until(function () {
             return ticks.length >= 2;
-          }, 12000);
+          }, 8000);
         } finally {
           if (typeof off === "function") off();
+          if (refroze) {
+            try {
+              if (typeof geofs.pause === "function") geofs.pause(true);
+              else if (typeof geofs.pause === "boolean") geofs.pause = true;
+              if ("userPause" in geofs) geofs.userPause = true;
+              if ("absolutePause" in geofs) geofs.absolutePause = true;
+            } catch (e) {}
+          }
         }
         var t = ticks[0];
         ctx.assert(Number.isFinite(t.deltaTime) && t.deltaTime > 0, "deltaTime not positive");

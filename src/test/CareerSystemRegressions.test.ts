@@ -5,7 +5,7 @@ import Storage from "../shared/Storage";
 import Notify from "../shared/Notify";
 import { CareerModule } from "../modules/career/CareerModule";
 import { FinancialEngine } from "../modules/career/FinancialEngine";
-import { calculateDistanceNm, calculateDistanceNmPrecise } from "../modules/career/AirportDatabase";
+import { calculateDistanceNm, calculateDistanceNmPrecise, clearRunwayCache } from "../modules/career/AirportDatabase";
 import { CustomScenarioEngine, type CustomScenario } from "../modules/career/CustomScenarioEngine";
 import { FlightStateMachine } from "../modules/career/FlightStateMachine";
 import { TransportEngine, type TransportMission } from "../modules/transport/TransportEngine";
@@ -241,7 +241,7 @@ describe("Career system regressions", () => {
       fuelRatePerGal: 6,
       baseContractFee: 250,
     });
-    const { career: activeCareer } = await initializeCareer(makeMission());
+    const { career: activeCareer } = await initializeCareer(makeMission({ elapsedFlightMs: 600000, cumulativeFlownNm: 900 }));
     const balanceBefore = activeCareer.balance;
     (activeCareer as any).handleLanding({
       airportIcao: "DIVR",
@@ -271,7 +271,7 @@ describe("Career system regressions", () => {
     });
     FuelEngine.isActive = true;
     FuelEngine.currentFuelGal = 100;
-    const { career: activeCareer } = await initializeCareer(makeMission());
+    const { career: activeCareer } = await initializeCareer(makeMission({ elapsedFlightMs: 3600000, cumulativeFlownNm: 0.6 }));
     (activeCareer as any).handleTakeoff({
       airportIcao: "ORIG",
       coordinates: [0, 0, 100],
@@ -293,6 +293,24 @@ describe("Career system regressions", () => {
     expect(activeCareer.logbook["4"][0].financials?.fuelCost).toBe(90);
     expect(activeCareer.logbook["4"][0].fuelCost).toBe(90);
     expect(activeCareer.balance).toBe(10000 + activeCareer.logbook["4"][0].financials!.netIncome);
+  });
+
+  it("does not settle a fresh contract on the spawn-transition landing", async () => {
+    // Accepting a mission then spawning/placing at the origin fires a landing
+    // transition before the flight begins — that must never abort the mission.
+    const { career: activeCareer } = await initializeCareer(makeMission());
+    (activeCareer as any).handleLanding({
+      airportIcao: "ORIG",
+      coordinates: [0, 0, 100],
+      timestamp: Date.now(),
+      flightDurationMs: 5800,
+      flownDistanceNm: 5818,
+      maxGForce: 1,
+      touchdownVsfpm: -60,
+    });
+
+    expect(activeCareer.currentMission).not.toBeNull();
+    expect(activeCareer.currentMission!.id).toBe("mission-test");
   });
 
   it("keeps the original mission fuel baseline when a flight resumes after reload", async () => {
@@ -348,11 +366,42 @@ describe("Career system regressions", () => {
     expect(activeCareer.logbook["4"][0].flownDistanceNm).toBe(42.4);
     expect(activeCareer.logbook["4"][0].status).toBe("crashed");
   });
+
+  it("spares the active mission through the spawn crash-grace window", async () => {
+    const { career: activeCareer, eventBus: bus } = await initializeCareer(makeMission());
+    const spike = {
+      deltaTime: 0.1,
+      kias: 120,
+      altitudeFt: 1000,
+      verticalSpeedFpm: 0,
+      gForce: 10,
+      groundContact: false,
+      lla: [0, 0, 100] as [number, number, number],
+    };
+    const balanceBefore = activeCareer.getState().balance;
+
+    // Inside the grace window (spawn/model load) the same spike must not
+    // count as a crash — that is what killed missions on heavy aircraft.
+    activeCareer.armCrashGrace(60000);
+    bus.emit("flight:tick", spike);
+    expect(activeCareer.currentMission).not.toBeNull();
+    expect(activeCareer.getState().balance).toBe(balanceBefore);
+
+    // Once the grace window expires, the same spike must fail the mission.
+    (activeCareer as any).crashGraceUntil = 0;
+    bus.emit("flight:tick", spike);
+    expect(activeCareer.currentMission).toBeNull();
+  });
 });
 
 describe("Transport dispatch integrity", () => {
+  beforeEach(() => {
+    clearRunwayCache();
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
+    clearRunwayCache();
     delete (globalThis as any).unsafeWindow;
   });
 
@@ -551,4 +600,5 @@ describe("Flight distance precision", () => {
 
     expect(stateMachine.getTrackingData()?.flownDistanceNm).toBeGreaterThan(0.1);
   });
+
 });

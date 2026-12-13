@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildInjectionPlan,
+  filterIds,
   findBrowserPath,
   parseArgs,
   pickTarget,
@@ -22,6 +23,7 @@ describe("GeoFS live dummy client — CLI plan", () => {
       "--out", "/tmp/x",
       "--timeout", "1234",
       "--dry-run",
+      "--user-agent", "GeoFS-Sim-Test/1.0",
     ]);
     expect(parseArgs(["--launch"]).launch).toBe("auto");
     expect(parseArgs(["--launch", "/usr/bin/chromium"]).launch).toBe("/usr/bin/chromium");
@@ -32,6 +34,9 @@ describe("GeoFS live dummy client — CLI plan", () => {
     expect(custom.out).toBe("/tmp/x");
     expect(custom.timeout).toBe(1234);
     expect(custom.dryRun).toBe(true);
+    expect(custom.userAgent).toBe("GeoFS-Sim-Test/1.0");
+    expect(parseArgs(["--ua", "x/1"]).userAgent).toBe("x/1");
+    expect(parseArgs([]).userAgent).toBeNull();
     expect(custom.headed).toBe(false);
     expect(parseArgs(["--headed"]).headed).toBe(true);
   });
@@ -67,6 +72,34 @@ describe("GeoFS live dummy client — CLI plan", () => {
       existsSync: (p: string) => p === "/usr/bin/chromium",
     });
     expect(linux).toBe("/usr/bin/chromium");
+  });
+
+  describe("filterIds (--only/--skip)", () => {
+    const ids = ["a", "b", "c"];
+
+    it("passes everything with no filters", () => {
+      expect(filterIds(ids, null, null, "tests")).toEqual(["a", "b", "c"]);
+    });
+
+    it("restricts to --only comma lists", () => {
+      expect(filterIds(ids, "a,c", null, "tests")).toEqual(["a", "c"]);
+      expect(filterIds(ids, " a , c ", null, "tests")).toEqual(["a", "c"]);
+    });
+
+    it("removes --skip entries and composes with --only", () => {
+      expect(filterIds(ids, null, "b", "tests")).toEqual(["a", "c"]);
+      expect(filterIds(ids, "a,b", "b", "tests")).toEqual(["a"]);
+    });
+
+    it("returns empty when --only matches nothing (main reports the miss)", () => {
+      expect(filterIds(ids, "zz", null, "tests")).toEqual([]);
+    });
+
+    it("accepts the live flags", () => {
+      const opts = parseArgs(["--only", "ui-shell,radar-toggle", "--skip", "markers-settings"]);
+      expect(opts.only).toBe("ui-shell,radar-toggle");
+      expect(opts.skip).toBe("markers-settings");
+    });
   });
 });
 

@@ -1,5 +1,6 @@
 import Logger from "../../shared/Logger";
 import FuelEngine from "./FuelEngine";
+import InstrumentManager from "../../shared/InstrumentManager";
 import renderFuelTab from "./views/FuelTab";
 import LocalGasStation from "../../assets/icons/LocalGasStation";
 import type { ICoreEngine, IModule, SettingsDefinition, TabDefinition } from "../../core/types";
@@ -59,10 +60,20 @@ export class FuelModule implements IModule {
       this.core.eventBus.on("flight:tick", (tick) => {
         if (!this._isEnabled) return;
         FuelEngine.tickUpdate(tick.deltaTime);
+        if (Number(tick.deltaTime) >= 1) console.info("[EFI:trace] fuel ok");
       }),
       this.core.eventBus.on("aircraft:changed", () => {
         if (!this._isEnabled) return;
         FuelEngine.checkAircraftChange();
+        // GeoFS rebuilds the cockpit instrument container on aircraft change —
+        // re-attach every active instrument (fuel gauge, radar, …) to it.
+        window.setTimeout(() => {
+          try {
+            InstrumentManager.reinitializeActiveInstruments();
+          } catch (e) {
+            log.warn("instrument re-attach after aircraft change failed:", e);
+          }
+        }, 300);
       })
     );
 

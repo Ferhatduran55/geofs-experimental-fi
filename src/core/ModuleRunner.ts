@@ -52,21 +52,31 @@ export class ModuleRunner implements IModuleRunner {
     log.info(`Initializing ${this.modules.size} modules...`);
 
     for (const [id, module] of this.modules) {
+      const startedAt = Date.now();
       try {
-        await module.init(this.core);
+        log.info(`init "${id}"…`);
+        await this.withTimeout(
+          (async () => {
+            await Promise.resolve(module.init(this.core));
 
-        // Read saved state from Storage, default to module.defaultEnabled ?? true
-        const storageKey = this.getStorageKey(id);
-        const saved = await Storage.get(storageKey);
-        const shouldEnable = typeof saved === "boolean" ? saved : (module.defaultEnabled ?? true);
+            // Read saved state from Storage, default to module.defaultEnabled ?? true
+            const storageKey = this.getStorageKey(id);
+            const saved = await Storage.get(storageKey);
+            const shouldEnable = typeof saved === "boolean" ? saved : (module.defaultEnabled ?? true);
 
-        if (shouldEnable) {
-          await this.enable(id);
-        } else {
-          this.enabledStates.set(id, false);
-          log.debug(`Module "${id}" initialized (disabled)`);
-        }
+            if (shouldEnable) {
+              await this.enable(id);
+            } else {
+              this.enabledStates.set(id, false);
+              log.debug(`Module "${id}" initialized (disabled)`);
+            }
+          })(),
+          20000,
+          `init of module "${id}"`
+        );
+        log.info(`init "${id}" ok (${Date.now() - startedAt}ms)`);
       } catch (error) {
+        this.enabledStates.set(id, false);
         log.error(`Failed to initialize module "${id}":`, error);
         this.eventBus.emit("module:error", { moduleId: id, error: error as Error });
       }
@@ -85,12 +95,27 @@ export class ModuleRunner implements IModuleRunner {
     return module.requires.every((reqId) => this.isEnabled(reqId));
   }
 
+  /**
+   * Bound a module lifecycle call. A module that never settles must never
+   * block the whole boot (or a toggle) — fail it loudly and keep going.
+   */
+  private withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
+      promise.then(
+        (value) => { clearTimeout(timer); resolve(value); },
+        (error) => { clearTimeout(timer); reject(error); }
+      );
+    });
+  }
+
   async enable(id: string): Promise<boolean> {
     const module = this.modules.get(id);
     if (!module) {
       log.error(`Cannot enable unknown module "${id}"`);
       return false;
     }
+    if (this.isEnabled(id)) return true;
 
     // 1. Check declarative dependencies: auto-enable missing requirements or warn
     if (module.requires && module.requires.length > 0) {
@@ -109,7 +134,7 @@ export class ModuleRunner implements IModuleRunner {
     }
 
     try {
-      await module.enable();
+      await this.withTimeout(Promise.resolve(module.enable()), 15000, `enable("${id}")`);
       this.enabledStates.set(id, true);
       Storage.write(this.getStorageKey(id), true);
 
@@ -163,7 +188,7 @@ export class ModuleRunner implements IModuleRunner {
     }
 
     try {
-      await module.disable();
+      await this.withTimeout(Promise.resolve(module.disable()), 15000, `disable("${id}")`);
       this.enabledStates.set(id, false);
       Storage.write(this.getStorageKey(id), false);
 

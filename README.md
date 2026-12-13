@@ -40,7 +40,7 @@ npm run verify:release
 Verification happens **on the real simulator**: the zero-dependency dummy (`scripts/geofs-live-dummy.mjs`) connects to a real GeoFS tab over CDP and runs the extension's own test kits (module tests + feature scenarios) inside the live page.
 
 1. Open [GeoFS](https://www.geo-fs.com/geofs.php?v=3.9) or [Beta v4](https://beta.geo-fs.com/geofs.php?v=4) and wait until the aircraft is loaded.
-2. Run `npm run build` and then `npm run live:dummy -- --launch auto --with-pilot` (finds Brave/Chrome/Edge and runs headless; use `--headed` to watch, or attach mode via `--remote-debugging-port=9222`).
+2. Run `npm run build` and then `npm run live:dummy -- --launch auto --with-pilot` (finds Brave/Chrome/Edge and runs headless and muted — every test and scenario result is printed to the terminal; use `--headed` to watch, `--sound` for audio, `--verbose` for all page console output, or attach mode via `--remote-debugging-port=9222`). Add `--aircraft all` to sweep **every official aircraft** with the aircraft matrix — per airframe it switches the plane and verifies this extension's career, fuel, instrument and definitions behavior (or pass specific models: `--aircraft 1,2,3` / `--aircraft cub,f16`).
 3. Read the on-page panels / console: module tests report to `window.__GEOFS_MODULE_TEST_REPORT__`, feature scenarios to `window.__GEOFS_TEST_PILOT_REPORT__`.
 
 A test frame showing the live game render together with the extension UI and a metadata banner (versions, aircraft, timestamp) is available via the **Developer & Diagnostics** panel's "Capture Test Frame" button or `flightAssistant.captureTestFrame()` in the console.
