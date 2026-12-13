@@ -51,6 +51,57 @@ describe("SafeFlightLauncher failure safety", () => {
     expect(place).not.toHaveBeenCalled();
   });
 
+  it("never calls GeoFS's native getNearestRunway during placement", async () => {
+    // The native lookup hangs the main thread while GeoFS rebuilds its runway
+    // collections mid-flight — it wedged live mission runs (CDP timeout).
+    // Placement must come from the requested airport object only.
+    vi.useFakeTimers();
+    const getNearestRunway = vi.fn(() => {
+      throw new Error("native getNearestRunway must not be used");
+    });
+    const place = vi.fn();
+    vi.spyOn(FuelEngine, "refuel");
+    (globalThis as any).unsafeWindow = {
+      geofs: {
+        pause: vi.fn(),
+        runways: { getNearestRunway },
+        aircraft: {
+          instance: {
+            id: 2,
+            llaLocation: [41.2, 28.8, 20],
+            rigidBody: { setLinearVelocity: vi.fn() },
+            object3d: {},
+            models: [],
+            place,
+          },
+        },
+      },
+    };
+
+    const launch = SafeFlightLauncher.launchFlight({
+      aircraftId: 2,
+      originAirport: {
+        icao: "LTFM",
+        name: "Istanbul Airport",
+        lat: 41.2753,
+        lon: 28.7519,
+        elevationFt: 325,
+        heading: 90,
+      },
+      fuelPercent: 75,
+    });
+
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(await launch).toBe(true);
+    expect(getNearestRunway).not.toHaveBeenCalled();
+    expect(place).toHaveBeenCalledTimes(1);
+    const [coord, orientation] = place.mock.calls[0];
+    expect(coord[0]).toBeCloseTo(41.2753, 5);
+    expect(coord[1]).toBeCloseTo(28.7519, 5);
+    expect(orientation).toEqual([90, 0, 0]);
+  });
+
   it("serializes dispatches without pausing an in-progress launch", async () => {
     vi.useFakeTimers();
     let finishPlacement: (() => void) | undefined;

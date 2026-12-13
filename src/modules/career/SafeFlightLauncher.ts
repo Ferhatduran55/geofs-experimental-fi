@@ -106,19 +106,12 @@ export class SafeFlightLauncher {
       let elevMeters = Number(dep.elevationFt || 0) / 3.28084;
       let placeCoord: [number, number, number] = [dep.lat, dep.lon, elevMeters + 1.2];
 
-      if (typeof geofs.runways?.getNearestRunway === "function") {
-        try {
-          const rw = geofs.runways.getNearestRunway([dep.lat, dep.lon, 0]);
-          if (rw) {
-            const loc = rw.threshold || rw.location;
-            if (loc && Array.isArray(loc) && loc.length >= 2) {
-              const rElev = Number(rw.elevation || (loc.length > 2 ? loc[2] : 0) || 0);
-              placeCoord = [Number(loc[0]), Number(loc[1]), rElev + 1.2];
-            }
-            if (typeof rw.heading === "number") heading = rw.heading;
-          }
-        } catch (e) {}
-      }
+      // Placement uses the requested airport only. GeoFS's native
+      // `runways.getNearestRunway` is deliberately NOT called here either: it
+      // was observed hanging the main thread (for minutes) while GeoFS rebuilds
+      // its runway collections mid-flight, wedging every later
+      // Runtime.evaluate. The airport object already carries threshold
+      // coordinates and heading.
 
       // Give a brief tick for physics engine before placing
       await new Promise((r) => setTimeout(r, 200));
