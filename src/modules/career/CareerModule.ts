@@ -340,6 +340,22 @@ export class CareerModule implements IModule {
         const previousElapsedMs = Number.isFinite(mission.elapsedFlightMs)
           ? Math.max(0, mission.elapsedFlightMs!)
           : 0;
+        // First flight tick of the contract: (re)capture the fuel baseline
+        // here, not only on takeoff events. When the flight-state machine
+        // treats the mission spawn as a touch-and-go continuation of the
+        // previous flight no takeoff fires, and a stale baseline — the
+        // previous aircraft's full tank — gets billed as "burned" fuel at
+        // settlement, silently zeroing the payout. A reload-restored mission
+        // already has elapsedFlightMs > 0 and keeps its persisted baseline.
+        if (previousElapsedMs === 0) {
+          const currentFuelGal = FuelEngine.currentFuelGal;
+          if (FuelEngine.isActive && Number.isFinite(currentFuelGal)) {
+            this.fuelStartGal = Math.max(0, currentFuelGal);
+            mission.fuelStartGal = this.fuelStartGal;
+          } else {
+            this.fuelStartGal = null;
+          }
+        }
         mission.elapsedFlightMs = previousElapsedMs + deltaTimeMs;
         progressed = true;
       }
@@ -667,6 +683,7 @@ export class CareerModule implements IModule {
       : estimatedBurnedGal;
     const fuelPricePerGal = Number.isFinite(rates.fuelRatePerGal) ? Math.max(0, rates.fuelRatePerGal) : 0;
     const fuelCost = Math.round(burnedFuelGal * fuelPricePerGal);
+    log.info(`[EFI:diag] settle fuel: start=${observedFuelStartGal} current=${observedFuelCurrentGal} observed=${hasObservedFuelBurn} burned=${burnedFuelGal} price=${fuelPricePerGal} dur=${safeFlightDurationMs}ms`);
     let flightStatus: FlightLogEntry["status"] = "completed";
 
     // A contract that has not started flying (spawn/placement right after

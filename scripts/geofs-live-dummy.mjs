@@ -470,7 +470,7 @@ async function runOneEntry(cdp, sessionId, kit, label, id, prefix, budgetMs = 90
       // to answer again, then retry this entry once.
       if (!isRetry) {
         log(`waiting for the page to recover before retrying ${label} ${id}…`);
-        for (let w = 0; w < 20; w++) {
+        for (let w = 0; w < 30; w++) {
           if (await probePageAlive(cdp, sessionId)) {
             log(`page recovered — retrying ${label} ${id}`);
             consoleTail.push(`dummy: page recovered — retrying ${label} ${id}`);
@@ -1160,20 +1160,10 @@ async function main() {
         log(`running aircraft matrix… (${targets.length} aircraft: ${label}${targets.length > 8 ? ", …" : ""})`);
         const matrixResults = [];
         artifactState.aircraftMatrix = { results: matrixResults };
-        for (const target of targets) {
-          if (pageDead || Date.now() > runDeadline) {
-            const reason = skipReason();
-            log(`aircraft ${target.id} (${target.name || "?"}): skip — ${reason}`);
-            matrixResults.push({ id: target.id, name: target.name, status: "skip", errors: [reason], notes: [], checks: [] });
-            continue;
-          }
-          if (!(await waitForPageTurn(cdp, sessionId, `aircraft ${target.id}`, true))) {
-            pageDead = true;
-            artifactState.pageUnresponsive = true;
-            log(`aircraft ${target.id} (${target.name || "?"}): skip — page unresponsive`);
-            matrixResults.push({ id: target.id, name: target.name, status: "skip", errors: ["page unresponsive before start (run finished with artifacts)"], notes: [], checks: [] });
-            continue;
-          }
+        // A wedged entry is usually a ONE-time cost (a model's shaders/tiles
+        // decode on first touch, then stay warm): wait for the page to answer
+        // again and retry the aircraft once before failing it.
+        const runMatrixEntry = async (target, isRetry) => {
           try {
             const rep = await evaluate(
               cdp,
@@ -1192,8 +1182,40 @@ async function main() {
             for (const r of (rep && rep.results) || []) matrixResults.push(r);
           } catch (e) {
             log(`aircraft ${target.id} (${target.name || "?"}): fail — ${e.message}`);
+            if (String(e.message).indexOf("CDP timeout") !== -1 && !pageDead && !isRetry) {
+              log(`waiting for the page to recover before retrying aircraft ${target.id}…`);
+              for (let w = 0; w < 30; w++) {
+                if (await probePageAlive(cdp, sessionId)) {
+                  log(`page recovered — retrying aircraft ${target.id}`);
+                  consoleTail.push(`dummy: page recovered — retrying aircraft ${target.id}`);
+                  return runMatrixEntry(target, true);
+                }
+                await new Promise((r) => setTimeout(r, 15000));
+              }
+            }
+            if (String(e.message).indexOf("CDP timeout") !== -1 && !(await probePageAlive(cdp, sessionId))) {
+              pageDead = true;
+              artifactState.pageUnresponsive = true;
+              log("page is unresponsive — skipping the remaining entries to finish with artifacts");
+            }
             matrixResults.push({ id: target.id, name: target.name, status: "fail", errors: [e.message], notes: [], checks: [] });
           }
+        };
+        for (const target of targets) {
+          if (pageDead || Date.now() > runDeadline) {
+            const reason = skipReason();
+            log(`aircraft ${target.id} (${target.name || "?"}): skip — ${reason}`);
+            matrixResults.push({ id: target.id, name: target.name, status: "skip", errors: [reason], notes: [], checks: [] });
+            continue;
+          }
+          if (!(await waitForPageTurn(cdp, sessionId, `aircraft ${target.id}`, true))) {
+            pageDead = true;
+            artifactState.pageUnresponsive = true;
+            log(`aircraft ${target.id} (${target.name || "?"}): skip — page unresponsive`);
+            matrixResults.push({ id: target.id, name: target.name, status: "skip", errors: ["page unresponsive before start (run finished with artifacts)"], notes: [], checks: [] });
+            continue;
+          }
+          await runMatrixEntry(target, false);
         }
         aircraftMatrix = artifactState.aircraftMatrix = { results: matrixResults };
         const am = summarizeReport(aircraftMatrix);

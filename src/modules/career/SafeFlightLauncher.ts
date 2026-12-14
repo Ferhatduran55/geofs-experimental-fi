@@ -46,8 +46,11 @@ export class SafeFlightLauncher {
       const error = new Error("Another flight is already being prepared. Please wait for it to finish.");
       // A second modal may have paused GeoFS while opening. Keep the first
       // serialized dispatch running, but do not call onError because its UI
-      // callback may pause the simulator again.
-      setGeoFSPaused(geofs, false);
+      // callback may pause the simulator again. Frozen test runs own the
+      // pause state themselves and must not be unpaused here.
+      if (!(globalThis as any).__efiNoRender) {
+        setGeoFSPaused(geofs, false);
+      }
       Notify.errorNow(error.message);
       return false;
     }
@@ -64,8 +67,12 @@ export class SafeFlightLauncher {
 
       log.info(`Launching flight: targetAcId=${targetAcId}, currentId=${currentId}, airport=${options.originAirport.icao}`);
 
-      // Ensure GeoFS / Cesium frame loop is unpaused so 3D glTF textures and meshes compile cleanly
-      setGeoFSPaused(geofs, false);
+      // Ensure GeoFS / Cesium frame loop is unpaused so 3D glTF textures and meshes compile cleanly.
+      // Frozen test runs keep the sim paused on purpose (terrain work is
+      // drained by the terrain-settle window after placement instead).
+      if (!(globalThis as any).__efiNoRender) {
+        setGeoFSPaused(geofs, false);
+      }
 
       // 1. Change Aircraft if necessary, then wait for the requested instance
       // and its 3D model / physics entity to be ready.
@@ -143,6 +150,19 @@ export class SafeFlightLauncher {
 
       // Pass orientation as Euler vector [heading, 0, 0] to avoid NaN pitch/roll matrix issues.
       const orientationVec: [number, number, number] = [heading, 0, 0];
+      // Snapshot the pre-place position: the frozen-run settle window below
+      // only unpauses for FAR placements (same-region hops queue no terrain).
+      const prevLla: [number, number] | null = (() => {
+        try {
+          const inst: any = (newInst as any) || geofs.aircraft?.instance;
+          const l = inst?.llaLocation || inst?.lla;
+          return Array.isArray(l) && Number.isFinite(l[0]) && Number.isFinite(l[1])
+            ? [l[0], l[1]]
+            : null;
+        } catch {
+          return null;
+        }
+      })();
       const placeCall =
         typeof newInst.place === "function"
           ? newInst.place(placeCoord, orientationVec)
@@ -200,22 +220,74 @@ export class SafeFlightLauncher {
       // are counted, not timed, so fake-timer tests can drain the loop.
       log.info("scene settle loop starting");
       const scene = geofs.api?.viewer?.scene;
-      const settleMs = Math.max(0, SafeFlightLauncher.sceneSettleMs);
+      const frozenRun = Boolean((globalThis as any).__efiNoRender);
+      let settleMs = Math.max(0, SafeFlightLauncher.sceneSettleMs);
+      // Frozen test runs only need the unpause window when the placement
+      // actually moves the aircraft into a different terrain region: a far
+      // teleport queues region work that can land as ONE giant synchronous
+      // decode and wedge the page for many minutes, and a brief unpause drains
+      // it in per-frame chunks (the live-telemetry window's proven pattern).
+      // A LOCAL placement queues nothing new — and the unpause itself has
+      // wedged on accumulated work, so skip it entirely for local hops.
+      let farPlacement = false;
+      if (frozenRun && settleMs > 0) {
+        try {
+          if (prevLla) {
+            const dLat = Math.abs(prevLla[0] - placeCoord[0]);
+            const dLon = Math.abs(prevLla[1] - placeCoord[1]);
+            farPlacement = dLat > 0.3 || dLon > 0.45;
+          } else {
+            farPlacement = true;
+          }
+        } catch {
+          farPlacement = true;
+        }
+      }
+      if (frozenRun && settleMs > 0 && farPlacement) {
+        settleMs = Math.max(settleMs, 5000);
+        try {
+          setGeoFSPaused(geofs, false);
+          if ("userPause" in geofs) (geofs as any).userPause = false;
+          if ("absolutePause" in geofs) (geofs as any).absolutePause = false;
+        } catch {}
+        log.info(`terrain settle window open — sim briefly unpaused (${settleMs}ms)`);
+      } else if (frozenRun && settleMs > 0) {
+        log.info("local placement — plain settle wait (no unpause window)");
+      }
       if (settleMs > 0) {
         const settleTicks = Math.ceil(settleMs / 150);
         await new Promise<void>((resolve) => {
           let ticks = 0;
+          let finished = false;
           const timer = setInterval(() => {
             try {
-              if (scene?.requestRender && !(globalThis as any).__efiNoRender) scene.requestRender();
-              if (geofs.camera?.update && !(globalThis as any).__efiNoRender) geofs.camera.update(0);
+              if (scene?.requestRender && !frozenRun) scene.requestRender();
+              if (geofs.camera?.update && !frozenRun) geofs.camera.update(0);
             } catch (_) {}
             if (++ticks >= settleTicks) {
               clearInterval(timer);
+              clearTimeout(deadline);
+              finished = true;
               resolve();
             }
           }, 150);
+          // A starved timer queue must never hang the launch: a second,
+          // independent timeout always resolves the wait.
+          const deadline = setTimeout(() => {
+            if (finished) return;
+            finished = true;
+            clearInterval(timer);
+            resolve();
+          }, settleMs + 4000);
         });
+      }
+      if (frozenRun && settleMs > 0 && farPlacement) {
+        try {
+          setGeoFSPaused(geofs, true);
+          if ("userPause" in geofs) (geofs as any).userPause = true;
+          if ("absolutePause" in geofs) (geofs as any).absolutePause = true;
+        } catch {}
+        log.info("terrain settle window closed — sim refrozen");
       }
 
       log.info("scene settle loop done");
@@ -239,8 +311,11 @@ export class SafeFlightLauncher {
         }
       }
 
-      // 4. Resume Game
-      setGeoFSPaused(geofs, false);
+      // 4. Resume Game (frozen test runs keep the sim paused — the harness
+      // freeze snippet owns the pause state and synthetic ticks drive tests).
+      if (!(globalThis as any).__efiNoRender) {
+        setGeoFSPaused(geofs, false);
+      }
 
       log.info("Flight successfully launched on runway threshold");
       await options.onSuccess?.();

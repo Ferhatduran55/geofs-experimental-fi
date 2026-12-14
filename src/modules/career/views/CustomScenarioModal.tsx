@@ -136,7 +136,7 @@ export default (props: CustomScenarioModalProps) => {
   });
 
   onCleanup(() => {
-    setGeoFSPaused((unsafeWindow as any).geofs, false);
+    if (!(globalThis as any).__efiNoRender) setGeoFSPaused((unsafeWindow as any).geofs, false);
   });
 
   const getOriginAirport = (): AirportInfo => {
