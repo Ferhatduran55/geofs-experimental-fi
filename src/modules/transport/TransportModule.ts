@@ -2,7 +2,7 @@ import Logger from "../../shared/Logger";
 import Storage from "../../shared/Storage";
 import Notify from "../../shared/Notify";
 import type { ICoreEngine, IModule } from "../../core/types";
-import type { TransportMission } from "./TransportEngine";
+import TransportEngine, { type TransportMission } from "./TransportEngine";
 
 const log = Logger.create("TransportModule");
 
@@ -58,11 +58,43 @@ export class TransportModule implements IModule {
     log.info("TransportModule disabled");
   }
 
+  getState(): { currentMission: TransportMission | null } {
+    return { currentMission: this.currentMission };
+  }
+
   async loadActiveMission(): Promise<void> {
     const saved = await Storage.get("career_current_mission");
     if (saved && typeof saved === "object") {
       this.currentMission = saved as TransportMission;
     }
+  }
+
+  /** Dispatch-board offers — the same procedural pool the operations modal shows. */
+  getMissionOffers(): TransportMission[] {
+    try {
+      const geofs = (unsafeWindow as any).geofs;
+      const inst = geofs?.aircraft?.instance;
+      const lla = inst?.llaLocation || [41.2753, 28.7519];
+      const mass = inst?.definition?.mass || 2500;
+      return TransportEngine.generate30MinDeterministicOperations(lla[0], lla[1], mass, inst?.id);
+    } catch (e) {
+      log.error("getMissionOffers failed:", e);
+      return [];
+    }
+  }
+
+  /**
+   * Accept a contract exactly like the operations modal: stamp it, bind both
+   * the transport and career state to it, and persist the active mission.
+   */
+  acceptMission(mission: TransportMission): TransportMission {
+    const accepted: TransportMission = { ...mission, isAccepted: true, acceptedAt: Date.now() };
+    this.setActiveMission(accepted);
+    const career = (unsafeWindow as any).__efiCareerModule;
+    if (career && typeof career === "object") {
+      career.currentMission = accepted;
+    }
+    return accepted;
   }
 
   setActiveMission(mission: TransportMission | null): void {

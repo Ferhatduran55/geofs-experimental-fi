@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Mock GeoFS — live dummy smoke target</title>
+  <style>
+    body { margin: 0; font-family: sans-serif; background: #1a2634; color: #dce6f0; }
+    #view { width: 100vw; height: 70vh; display: block; background: #28405c; }
+    .geofs-ui-left { position: fixed; left: 8px; top: 8px; background: rgba(0,0,0,.4); padding: 8px; border-radius: 6px; }
+    .geofs-ui-bottom { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.5); padding: 8px; }
+  </style>
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <div class="geofs-ui-left">mock GeoFS UI (left)</div>
+  <div class="geofs-ui-bottom">mock GeoFS UI (bottom)</div>
+  <script>
+    // ------------------------------------------------------------------
+    // Minimal but real-shaped GeoFS surface: enough for the geofs-efi
+    // userscript to boot and for the module tests / test pilot to observe
+    // live telemetry, ticks and frame callbacks.
+    // ------------------------------------------------------------------
+    (function () {
+      var canvas = document.getElementById("view");
+      var ctx2d = canvas.getContext("2d");
+      function resize() {
+        canvas.width = canvas.clientWidth;
+        canvas.height = canvas.clientHeight;
+      }
+      resize();
+      window.addEventListener("resize", resize);
+
+      var frameCbs = new Map();
+      var frameId = 0;
+      var t0 = Date.now();
+
+      window.executeOnEventDone = function (name, cb) {
+        if (name === "geofsStarted") setTimeout(cb, 60);
+      };
+
+      window.controls = {
+        throttle: 0,
+        pitch: 0,
+        roll: 0,
+        yaw: 0,
+        brakes: 0,
+        parkingBrake: 0,
+        elevatorTrim: 0,
+        setEngineThrottles: function (v) { this.throttle = v; },
+        trimUp: function () { this.elevatorTrim += 0.01; },
+        trimDown: function () { this.elevatorTrim -= 0.01; },
+      };
+
+      window.geofs = {
+        version: 4,
+        map: {
+          // Mirrors the live GeoFS map module: the map panel is closed by
+          // default and addToMap() throws until the map is activated —
+          // exactly like the real simulator (see geofs.api.map.marker).
+          mapActive: false,
+          icons: { blue: "blue", yellow: "yellow", red: "red", green: "green" },
+          addPlayerMarker: function () { return null; },
+          planeMarker: null,
+        },
+        isReady: false,
+        pause: false,
+        pauseLevel: 0,
+        userPause: false,
+        absolutePause: false,
+        animation: { values: { kias: 0, altitude: 304.8, verticalSpeed: 0, accZ: 9.8 } },
+        aircraft: {
+          list: (function () {
+            if (window.location.search.indexOf("broken-list") !== -1) return {};
+            return {
+              1: { name: "Piper Cub", mass: 500, engines: 1 },
+              8: { name: "Mock Aircraft", mass: 1500, engines: 2 },
+              22: { name: "F-16 Fighting Falcon", mass: 8500, engines: 1 },
+              43: { name: "Glider Mock", mass: 400, engines: 0 },
+            };
+          })(),
+          instance: {
+            id: 8,
+            name: "Mock Aircraft",
+            aircraftRecord: { name: "Mock Aircraft" },
+            definition: { mass: 1500, name: "Mock Aircraft" },
+            engines: [{ rpm: 0, on: false }, { rpm: 0, on: false }],
+            groundContact: true,
+            llaLocation: [41.25, 29.0, 304.8],
+            rigidBody: {},
+            object3d: {},
+            trueAirSpeed: 0,
+            relativeAltitude: 0,
+            verticalSpeed: 0,
+            htr: [270, 0, 0],
+            startOnGround: true,
+            crashed: false,
+            startEngines: function () {
+              this.engines.forEach(function (e) { e.on = true; e.rpm = 2200; });
+            },
+            stopEngines: function () {
+              this.engines.forEach(function (e) { e.on = false; e.rpm = 0; });
+            },
+            update: function () {},
+            place: function (coord, orientation) {
+              this.llaLocation = [Number(coord[0]), Number(coord[1]), Number(coord[2])];
+              if (orientation && orientation.length) {
+                this.htr = [Number(orientation[0]) || 0, Number(orientation[1]) || 0, Number(orientation[2]) || 0];
+              }
+              return Promise.resolve(true);
+            },
+          },
+        },
+        api: {
+          getFOV: function () { return 60; },
+          setFOV: function () {},
+          addFrameCallback: function (fn) {
+            var id = ++frameId;
+            frameCbs.set(id, fn);
+            return id;
+          },
+          removeFrameCallback: function (id) {
+            frameCbs.delete(id);
+          },
+          viewer: {
+            canvas: canvas,
+            render: function () {},
+          },
+          takeCanvasScreenShot: function (anchor) {
+            anchor.href = canvas.toDataURL("image/png");
+          },
+          map: {
+            _map: null,
+            icons: {},
+            getIcon: function (id, icon) { return { id: id, icon: icon }; },
+            marker: class {
+              constructor(opts) { this.opts = opts || {}; }
+              addToMap() {
+                if (!window.geofs.map.mapActive) throw new Error("map not active");
+              }
+              destroy() {}
+            },
+          },
+        },
+        camera: {
+          setTarget: function () {},
+          setCurrentView: function () {},
+          reset: function () {},
+          update: function () {},
+        },
+        flyTo: function (coord) {
+          var inst = window.geofs.aircraft.instance;
+          inst.llaLocation = [Number(coord[0]), Number(coord[1]), Number(coord[2])];
+          if (coord.length > 3) inst.htr = [Number(coord[3]) || 0, 0, 0];
+          return Promise.resolve(true);
+        },
+        setAircraft: function (id) {
+          var num = Number(id);
+          var entry = window.geofs.aircraft.list[num] || { name: "Aircraft " + num, mass: 1000, engines: 1 };
+          var inst = window.geofs.aircraft.instance;
+          inst.id = num;
+          inst.name = entry.name;
+          inst.aircraftRecord = { name: entry.name };
+          inst.definition = { mass: entry.mass, name: entry.name };
+          inst.engines = [];
+          for (var i = 0; i < (entry.engines || 0); i++) inst.engines.push({ rpm: 0, on: false });
+          // GeoFS rebuilds the cockpit instrument container on aircraft change
+          // but keeps window.instruments.list entries — dead indicator objects.
+          var cockpit = document.querySelector(".geofs-instruments-container");
+          if (cockpit) cockpit.innerHTML = "";
+          return Promise.resolve(num);
+        },
+        gui: {
+          Indicator: class {
+            constructor(def, name) {
+              this.definition = def;
+              this.name = name;
+              this.visibility = true;
+              var container = document.querySelector((def && def.container) || ".geofs-instruments-container");
+              if (!container) {
+                container = document.createElement("div");
+                container.className = "geofs-instruments-container";
+                document.body.appendChild(container);
+              }
+              var root = document.createElement("div");
+              root.className = (def && def.overlay && def.overlay.class) || "geofs-instrument-background";
+              root.setAttribute("data-instrument", String(name));
+              if (window.instruments && window.instruments.list) window.instruments.list[name] = this;
+              var overlays = (def && def.overlay && def.overlay.overlays) || [];
+              overlays.forEach(function (o) {
+                var el = document.createElement("div");
+                el.className = o.class || "";
+                root.appendChild(el);
+              });
+              container.appendChild(root);
+              this.domElement = root;
+              this.container = root;
+            }
+            init() {}
+            destroy() {
+              if (this.domElement && this.domElement.remove) this.domElement.remove();
+            }
+          },
+        },
+        utils: {
+          now: function () { return Date.now(); },
+          knotsToMach: function (x) { return x / 600; },
+          machToKnots: function (x) { return x * 600; },
+          msToMach: function (x) { return x / 300; },
+          machToMs: function (x) { return x * 300; },
+          machToIAS: function (x) { return x * 600; },
+          IAStoMach: function (x) { return x / 600; },
+          IASToTAS: function (x) { return x * 1.1; },
+          TASToIAS: function (x) { return x / 1.1; },
+          displayAltitude: function (x) { return String(x); },
+          parseAltitude: function (x) { return Number(x); },
+          llaDistanceInMeters: function () { return 1000; },
+          llaDistanceInMeters3D: function () { return 1500; },
+          bearingBetweenLocations: function () { return 45; },
+        },
+        camera: {
+          cycle: function () {},
+          setFOV: function () {},
+          getFOV: function () { return 60; },
+          reset: function () {},
+          setToNeutral: function () {},
+          setOffsets: function () {},
+        },
+        nav: {
+          units: { nav1: {}, nav2: {} },
+          getNavaid: function () { return null; },
+          setHDG: function () {},
+          setOBS: function () {},
+          generateGPSFIXNavaid: function () { return {}; },
+          addGPSFIX: function () { return {}; },
+          computeBearingToNavaid: function () { return 0; },
+        },
+        radio: {
+          units: { com1: {}, com2: {}, nav1: {}, nav2: {} },
+          tuneCOMFrequency: function () {},
+          tuneNAVFrequency: function (e, t, unit) {
+            if (!unit) throw new Error("Cannot set properties of undefined (setting 'rawFrequency')");
+          },
+          isCOMOn: function () { return true; },
+          toggleCOM: function () {},
+          displayCOMFrequency: function () {},
+          displayNAVFrequency: function () {},
+          displayOBS: function () {},
+          startIdent: function (unit) {
+            if (!unit) throw new Error("Cannot read properties of undefined (reading 'identEnabled')");
+          },
+          stopIdent: function (unit) {
+            if (!unit) throw new Error("Cannot read properties of undefined (reading 'identEnabled')");
+          },
+        },
+        autopilot: {
+          turnOn: function () { this.on = true; },
+          turnOff: function () { this.on = false; },
+          setMode: function () {},
+          setAltitude: function () {},
+          setVerticalSpeed: function () {},
+          setSpeed: function () {},
+          setSpeedMode: function () {},
+          setCourse: function () {},
+          resetPIDs: function () {},
+        },
+        ATC: {
+          _inventory: { reportAltitude: "report {alt}", taxiInstructions: "taxi {dir}" },
+          getSpeechInventory: function () { return this._inventory; },
+          compose: function (key) {
+            if (!(key in this._inventory)) throw new Error("Cannot read properties of undefined (reading 'length')");
+            return [key];
+          },
+          buildMessage: function (p) { return p; },
+          fAlt: function (v) { return String(v); },
+          fHeading: function (v) { return String(v); },
+          fSpeed: function (v) { return String(v); },
+          fRunway: function (v) { return String(v); },
+          fFrequency: function (v) { return String(v); },
+          fWind: function () { return "calm"; },
+          fCallsign: function () { return "MOCK1"; },
+          surfaceWind: function () { return { speed: 2 }; },
+        },
+        flightPlan: {
+          addFixAsWaypoint: function () {},
+          export: function () { return "MOCKPLAN"; },
+          refreshWaypoints: function () {},
+          clear: function () {},
+        },
+        map: {
+          setTooltipVisibility: function () {},
+          showWeather: function () {},
+          hideWeather: function () {},
+        },
+        fx: {
+          atmosphere: {},
+          cloudManager: { setCloudsBrightness: function () {} },
+        },
+        runways: {
+          // Real nav data around the Marmara region so the mission generator
+          // (which reads GeoFS's runway registry, exactly like live) has
+          // destinations to offer. Live-faithful host data, not extension logic.
+          runways: [
+            { icao: "LTFM", name: "Istanbul Airport", location: [41.2753, 28.7519, 99], heading: 34, lengthFeet: 13500, widthFeet: 197 },
+            { icao: "LTBA", name: "Ataturk", location: [40.9769, 28.8146, 50], heading: 5, lengthFeet: 11400, widthFeet: 197 },
+            { icao: "LTFJ", name: "Sabiha Gokcen", location: [40.8986, 29.3092, 95], heading: 6, lengthFeet: 9800, widthFeet: 157 },
+            { icao: "LTAC", name: "Esenboga", location: [40.1281, 32.9951, 953], heading: 3, lengthFeet: 12300, widthFeet: 197 },
+            { icao: "LTFE", name: "Bodrum-Milas", location: [37.2506, 27.6643, 6], heading: 10, lengthFeet: 9800, widthFeet: 148 },
+            { icao: "LTBS", name: "Dalaman", location: [36.7131, 28.7925, 20], heading: 1, lengthFeet: 9800, widthFeet: 148 },
+          ],
+          getNearestRunway: function (lla) {
+            if (!lla || !lla[0]) throw new Error("Cannot read properties of undefined (reading '0')");
+            let best = null;
+            let bestD = Infinity;
+            for (const rw of window.geofs.runways.runways) {
+              const dLat = rw.location[0] - lla[0];
+              const dLon = rw.location[1] - lla[1];
+              const d = dLat * dLat + dLon * dLon;
+              if (d < bestD) {
+                bestD = d;
+                best = rw;
+              }
+            }
+            return best
+              ? { icao: best.icao, name: best.name, threshold: best.location, location: best.location, heading: best.heading, lengthFeet: best.lengthFeet }
+              : { name: "MOCK-34R" };
+          },
+          getNearRunways: function (lla) {
+            if (!lla || !lla[0]) throw new Error("Cannot read properties of undefined (reading '0')");
+            return window.geofs.runways.runways.filter(function (rw) {
+              const dLat = rw.location[0] - lla[0];
+              const dLon = rw.location[1] - lla[1];
+              return dLat * dLat + dLon * dLon < 25;
+            });
+          },
+        },
+      };
+
+      // GeoFS creates its default plane marker as soon as the map module
+      // loads (before the map panel is ever opened).
+      window.geofs.map.planeMarker = new window.geofs.api.map.marker({});
+
+      // Emulate the live GeoFS page's mangled script globals: lazy geofs.js
+      // chunks re-assign short global names (L, Ve, Ke, …) after the userscript
+      // is injected. The bundle must be immune to this (wrapped in one IIFE);
+      // if a build ever leaks its top-level names again, the live failure
+      // ("L is not a function or its return value is not iterable") reproduces
+      // right here in the mock run.
+      setInterval(function () {
+        window.L = function () { return {}; };
+        window.Ve = 12345;
+        window.Ke = { clobbered: true };
+      }, 25);
+
+      window.weather = {
+        setWindIndicatorVisibility: function () {},
+        getThermalStrength: function () { return 1; },
+        getLocalThermal: function () { return [0, 0, 0]; },
+        getSunOcclusion: function () { return 1; },
+        setThermals: function () {},
+        refresh: function () {},
+      };
+      window.instruments = {
+        definitions: {},
+        list: {},
+        setOpacity: function () {},
+        init: function () {},
+        hide: function () {},
+        show: function () {},
+        update: function () {},
+        toggle: function () {},
+      };
+      window.geofs.instruments = window.instruments;
+      window.multiplayer = { getServerTime: function () { return Date.now(); } };
+      window.utils = window.geofs.utils;
+
+      window.flight = {
+        tick: function (dt) {
+          var s = (Date.now() - t0) / 1000;
+          var inst = window.geofs.aircraft.instance;
+          var anim = window.geofs.animation.values;
+          // accelerate and climb like a departing aircraft
+          anim.kias = Math.min(60 + s * 12, 160);
+          anim.verticalSpeed = s > 3 ? 2400 : 0;
+          anim.altitude = 304.8 + Math.max(0, (s - 3)) * 12;
+          anim.accZ = 9.8;
+          inst.trueAirSpeed = anim.kias / 1.94384;
+          inst.verticalSpeed = anim.verticalSpeed / 196.85;
+          inst.llaLocation[2] = anim.altitude;
+          inst.llaLocation[1] += 0.00001 * (anim.kias / 100);
+          inst.relativeAltitude = anim.altitude - 304.8;
+          inst.groundContact = anim.altitude <= 305.2;
+          inst.htr[0] = (inst.htr[0] + dt * 1.2) % 360;
+          // draw a moving scene so screenshots differ frame to frame
+          var w = canvas.width, h = canvas.height;
+          var g = ctx2d.createLinearGradient(0, 0, 0, h);
+          g.addColorStop(0, "#2c4a6e");
+          g.addColorStop(1, "#7ab0d8");
+          ctx2d.fillStyle = g;
+          ctx2d.fillRect(0, 0, w, h);
+          ctx2d.fillStyle = "#3d6b45";
+          ctx2d.fillRect(0, h * 0.72, w, h * 0.28);
+          ctx2d.fillStyle = "#fff";
+          ctx2d.font = "16px monospace";
+          ctx2d.fillText("MOCK GEFS  kias " + Math.round(anim.kias) + "  alt " + Math.round(anim.altitude * 3.28084) + " ft", 16, 28);
+          ctx2d.beginPath();
+          ctx2d.arc(w / 2, h * 0.45, 18, 0, Math.PI * 2);
+          ctx2d.fill();
+        },
+      };
+
+      // main loop: frame callbacks + flight tick (like the real sim loop)
+      setInterval(function () {
+        var time = Date.now();
+        try { window.flight.tick(0.05); } catch (e) { /* keep looping */ }
+        frameCbs.forEach(function (fn) {
+          try { fn(time); } catch (e) { /* keep looping */ }
+        });
+      }, 50);
+
+      window.addEventListener("load", function () {
+        setTimeout(function () {
+          window.geofs.isReady = true;
+          var evt = document.createEvent("Event");
+          evt.initEvent("geofsStarted", true, true);
+          window.dispatchEvent(evt);
+        }, 30);
+      });
+    })();
+  </script>
+</body>
+</html>

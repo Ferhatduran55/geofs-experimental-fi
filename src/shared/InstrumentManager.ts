@@ -389,6 +389,8 @@ export class InstrumentManager {
   }
 
   static registerDefinition(definition: InstrumentDef): boolean {
+    // Observability hook for live diagnostics and the test kits.
+    (unsafeWindow as any).__efiInstrumentManager = InstrumentManager;
     const instruments = (unsafeWindow as any).instruments;
     if (!instruments?.definitions) {
       log.error("instruments.definitions not available");
@@ -412,10 +414,13 @@ export class InstrumentManager {
       geofsDefinition.visibility = definition.visibility;
     }
 
+    // Preserve the live indicator/active flags on re-registration: a racing
+    // re-register must not blank a healthy indicator and make it look detached.
+    const prev = this.registeredInstruments.get(name);
     this.registeredInstruments.set(name, {
       definition,
-      indicator: null,
-      isActive: false,
+      indicator: prev?.indicator ?? null,
+      isActive: prev?.isActive ?? false,
     });
 
     log.debug(`Registered instrument definition in manager: ${name}`);
@@ -498,6 +503,18 @@ export class InstrumentManager {
 
           instruments.definitions[name] = geofsDef;
 
+          const existing = instruments.list[name];
+          if (existing && this.isDetachedIndicator(existing)) {
+            // The cockpit was rebuilt (e.g. aircraft change): the old indicator
+            // is dead DOM that still sits in instruments.list. Drop it so the
+            // instrument is recreated below — otherwise it stays invisible until
+            // the module is toggled off and on.
+            try {
+              if (typeof existing.destroy === "function") existing.destroy();
+            } catch {}
+            delete instruments.list[name];
+          }
+
           if (!instruments.list[name]) {
             try {
               const indicator = new IndicatorClass(instruments.definitions[name], name);
@@ -519,6 +536,11 @@ export class InstrumentManager {
             } catch (e) {
               log.error(`Failed to instantiate instrument: ${name}`, e);
             }
+          }
+          if (instruments.list[name] && registered.indicator !== instruments.list[name]) {
+            // Re-adopt the live indicator (a racing recreate or re-register may
+            // have left the registry pointing at nothing).
+            registered.indicator = instruments.list[name];
           }
         } else {
           // Deactivated instrument cleanup
@@ -551,6 +573,35 @@ export class InstrumentManager {
 
   static isActive(name: string): boolean {
     return this.registeredInstruments.get(name)?.isActive ?? false;
+  }
+
+  /** An indicator whose DOM was torn down (cockpit rebuild) is unusable. */
+  private static isDetachedIndicator(indicator: any): boolean {
+    try {
+      const el = indicator?.container || indicator?.domElement || indicator?.root || null;
+      if (!el || typeof document === "undefined") return false; // cannot tell — keep it
+      return typeof document.contains === "function" ? !document.contains(el) : false;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Live snapshot for diagnostics and the aircraft-matrix checks: which of our
+   * instruments are registered, active, and still attached to the cockpit DOM.
+   */
+  static getActiveInstruments(): Array<{ name: string; isActive: boolean; attached: boolean }> {
+    const out: Array<{ name: string; isActive: boolean; attached: boolean }> = [];
+    for (const [name, registered] of this.registeredInstruments) {
+      const ind: any = registered.indicator;
+      const el = ind?.container || ind?.domElement || ind?.root || null;
+      const attached =
+        el && typeof document !== "undefined" && typeof document.contains === "function"
+          ? document.contains(el)
+          : !!ind;
+      out.push({ name, isActive: !!registered.isActive, attached: !!attached });
+    }
+    return out;
   }
 
   static isVisible(name: string): boolean {

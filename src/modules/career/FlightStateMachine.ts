@@ -32,6 +32,8 @@ export class FlightStateMachine {
   // Timers & Hysteresis counters
   private airborneTimeMs: number = 0;
   private groundContactTimeMs: number = 0;
+  private pendingTouchdownMs: number = 0;
+  private pendingTouchGoMs: number = 0;
   private tracking: FlightTrackingData | null = null;
   private initialLiftoffCoords: [number, number, number] | null = null;
   private lastTrackedLla: [number, number] | null = null;
@@ -42,6 +44,8 @@ export class FlightStateMachine {
   static readonly MIN_TAKEOFF_ALT_FT = 100;         // 100 ft AGL/climb
   static readonly MIN_LANDING_GROUND_TIME_MS = 5000; // 5 seconds continuous ground contact
   static readonly MAX_LANDING_TAXI_SPEED = 25;       // < 25 kts to confirm full stop/landing
+  static readonly MIN_TOUCHDOWN_CONTACT_MS = 800;    // ground contact must persist before a touchdown counts
+  static readonly MIN_TOUCHANDGO_AIRBORNE_MS = 1500; // sustained airborne before touch-and-go (bounce filter)
   static readonly MIN_TOTAL_FLIGHT_TIME_MS = 45000;  // Minimum 45s flight to record
   static readonly MIN_TOTAL_FLIGHT_DIST_NM = 1.0;    // Minimum 1 NM flown to record
 
@@ -174,29 +178,43 @@ export class FlightStateMachine {
 
       case FlightState.IN_FLIGHT:
         if (groundContact) {
-          // Touchdown initiated!
-          this.groundContactTimeMs = 0;
-          if (this.tracking) {
-            this.tracking.touchdownVsfpm = verticalSpeedFpm;
+          // Bounce filter: ground contact must persist before a touchdown
+          // counts — runway/physics jitter must not spam touchdown events.
+          this.pendingTouchdownMs += deltaMs;
+          if (this.pendingTouchdownMs >= FlightStateMachine.MIN_TOUCHDOWN_CONTACT_MS) {
+            this.pendingTouchdownMs = 0;
+            this.groundContactTimeMs = 0;
+            if (this.tracking) {
+              this.tracking.touchdownVsfpm = verticalSpeedFpm;
+            }
+            log.info(`Touchdown detected! Vertical speed: ${verticalSpeedFpm.toFixed(0)} fpm`);
+            this.eventBus.emit("flight:touchdown", {
+              isHardLanding: verticalSpeedFpm < -500,
+              verticalSpeedFpm,
+              gForce,
+            });
+            this.transitionTo(FlightState.TOUCHDOWN_PENDING);
           }
-          log.info(`Touchdown detected! Vertical speed: ${verticalSpeedFpm.toFixed(0)} fpm`);
-          this.eventBus.emit("flight:touchdown", {
-            isHardLanding: verticalSpeedFpm < -500,
-            verticalSpeedFpm,
-            gForce,
-          });
-          this.transitionTo(FlightState.TOUCHDOWN_PENDING);
+        } else {
+          this.pendingTouchdownMs = 0;
         }
         break;
 
       case FlightState.TOUCHDOWN_PENDING:
         if (!groundContact && kias > 35) {
-          // Liftoff again after touchdown -> TOUCH-AND-GO / GO-AROUND!
-          log.info("Touch-and-Go detected! Aircraft airborne again. Continuing flight.");
-          this.groundContactTimeMs = 0;
-          this.transitionTo(FlightState.IN_FLIGHT);
+          // Touch-and-go needs SUSTAINED airborne evidence — a single airborne
+          // flicker at speed is a runway bounce, not a go-around. This keeps
+          // ground jitter from oscillating touchdown/touch-and-go forever.
+          this.pendingTouchGoMs += deltaMs;
+          if (this.pendingTouchGoMs >= FlightStateMachine.MIN_TOUCHANDGO_AIRBORNE_MS) {
+            log.info("Touch-and-Go detected! Aircraft airborne again. Continuing flight.");
+            this.pendingTouchGoMs = 0;
+            this.groundContactTimeMs = 0;
+            this.transitionTo(FlightState.IN_FLIGHT);
+          }
           return;
         }
+        this.pendingTouchGoMs = 0;
 
         if (groundContact) {
           this.groundContactTimeMs += deltaMs;
@@ -297,6 +315,8 @@ export class FlightStateMachine {
     this.state = FlightState.PARKED;
     this.airborneTimeMs = 0;
     this.groundContactTimeMs = 0;
+    this.pendingTouchdownMs = 0;
+    this.pendingTouchGoMs = 0;
     this.tracking = null;
     this.initialLiftoffCoords = null;
     this.lastTrackedLla = null;

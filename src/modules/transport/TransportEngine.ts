@@ -117,7 +117,8 @@ export class TransportEngine {
         ? [originLat, originLon]
         : geofs?.aircraft?.instance?.llaLocation || [41.2753, 28.7519];
 
-    // Find nearest departure runway from GeoFS
+    // Find nearest departure runway from GeoFS (bounded scan, see AirportDatabase)
+    log.debug("dispatch: scanning GeoFS runways for the nearest departure…");
     const departure = findNearestAirport(lla[0], lla[1]);
 
     const seedBase = forceSeed !== undefined ? forceSeed : timeSlot * 1000003;
@@ -131,6 +132,7 @@ export class TransportEngine {
     const prng = createPRNG(seed);
 
     const allRunways = getGeoFSRunways();
+    log.debug(`dispatch: ${allRunways.length} runways parsed, departure ${departure.icao}`);
     const rates = MarketEngine.getCurrentRates();
 
     const categories: ("Airliner" | "Regional" | "Bush / GA" | "Cargo" | "VIP")[] = [

@@ -179,7 +179,7 @@ export default async (module: CareerModule) => {
       clearInterval(navTimer);
       navTimer = null;
     }
-    setGeoFSPaused((unsafeWindow as any).geofs, false);
+    if (!(globalThis as any).__efiNoRender) setGeoFSPaused((unsafeWindow as any).geofs, false);
   });
 
   const openLogbook = () => {
@@ -189,7 +189,7 @@ export default async (module: CareerModule) => {
 
   const closeLogbook = () => {
     setShowLogbookModal(false);
-    setGeoFSPaused((unsafeWindow as any).geofs, false);
+    if (!(globalThis as any).__efiNoRender) setGeoFSPaused((unsafeWindow as any).geofs, false);
   };
 
   const openTrends = () => {
@@ -199,7 +199,7 @@ export default async (module: CareerModule) => {
 
   const closeTrends = () => {
     setShowTrendsModal(false);
-    setGeoFSPaused((unsafeWindow as any).geofs, false);
+    if (!(globalThis as any).__efiNoRender) setGeoFSPaused((unsafeWindow as any).geofs, false);
   };
 
   const handleAbortContract = () => {

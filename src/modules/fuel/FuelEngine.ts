@@ -29,6 +29,8 @@ export class FuelEngine {
   static lastAircraftMassKg: number | null = null;
   static currentAircraftId: number = -1;
   static lastUpdateTime: number = 0;
+  /** Test harness observability: flight:tick events accepted while active. */
+  static ticksHandled: number = 0;
 
   static capacityMultiplier: number = 1.0;
   static consumptionMultiplier: number = 1.0;
@@ -224,6 +226,8 @@ export class FuelEngine {
     try {
       const savedCapacity = await Storage.get(this.STORAGE_KEYS.capacityMultiplier);
       const savedConsumption = await Storage.get(this.STORAGE_KEYS.consumptionMultiplier);
+      // Number.isFinite: a poisoned NaN passes `typeof x === "number"` and would
+      // turn every downstream fuel figure into NaN.
 
       // If user had saved custom multiplier, preserve it (migrating old default 0.6349/0.05 to 1.0)
       if (typeof savedCapacity === "number" && Math.abs(savedCapacity - 0.6349575) > 0.001) {
@@ -253,8 +257,12 @@ export class FuelEngine {
 
   static saveFuelState(): void {
     try {
+      // Prefer the live instance id: right after an aircraft switch the static
+      // id can still be stale, and a refuel must never save under the old id
+      // (the deferred initialize would treat it as foreign and reset to 100%).
+      const liveId = (unsafeWindow as any).geofs?.aircraft?.instance?.id;
       Storage.write(this.STORAGE_KEYS.fuelPercentage, this.fuelPercentage);
-      Storage.write(this.STORAGE_KEYS.aircraftId, this.currentAircraftId);
+      Storage.write(this.STORAGE_KEYS.aircraftId, liveId !== undefined && liveId !== null ? liveId : this.currentAircraftId);
       Storage.write(this.STORAGE_KEYS.isActive, this.isActive);
     } catch (error) {
       log.error("Failed to save fuel state:", error);
@@ -272,7 +280,9 @@ export class FuelEngine {
       }
 
       return {
-        percentage: typeof savedPercentage === "number" ? savedPercentage : 100,
+        // Number.isFinite: `typeof NaN === "number"` — a poisoned save would
+        // otherwise be restored as the tank state forever.
+        percentage: Number.isFinite(savedPercentage) ? savedPercentage : 100,
         isActive: savedIsActive === true,
       };
     } catch (error) {
@@ -310,7 +320,11 @@ export class FuelEngine {
 
     this.fuelCapacityGal = Math.max(1, Math.round(baseCapacity * massRatio * this.capacityMultiplier * 10) / 10);
 
-    const oldPercentage = this.fuelPercentage;
+    const oldPercentage = Number.isFinite(this.fuelPercentage) ? this.fuelPercentage : 100;
+    if (!Number.isFinite(this.fuelCapacityGal) || this.fuelCapacityGal < 1) {
+      this.fuelCapacityGal = 1;
+    }
+    this.fuelPercentage = oldPercentage;
     this.currentFuelGal = (this.fuelCapacityGal * oldPercentage) / 100;
   }
 
@@ -381,13 +395,24 @@ export class FuelEngine {
     log.info("FuelEngine deactivated");
   }
 
+  static pendingInitToken: number = 0;
+
   static checkAircraftChange(): void {
     const aircraft = (unsafeWindow as any).geofs?.aircraft?.instance;
     if (!aircraft) return;
 
     const currentId = aircraft.id || 0;
     if (currentId !== this.currentAircraftId && this.currentAircraftId !== -1) {
-      setTimeout(() => this.initialize(), 500);
+      // Re-bind identity immediately so state never reports a stale aircraft,
+      // then run the full re-initialize (preset, capacity, saved fuel) once
+      // GeoFS has settled the new instance. The token cancels a pending
+      // initialize from a previous switch so it cannot stomp the new one.
+      this.currentAircraftId = currentId;
+      const token = ++this.pendingInitToken;
+      setTimeout(() => {
+        if (token !== this.pendingInitToken) return;
+        void this.initialize();
+      }, 500);
       return;
     }
 
@@ -400,6 +425,7 @@ export class FuelEngine {
 
   static tickUpdate(deltaTime: number): void {
     if (!this.isActive) return;
+    this.ticksHandled += 1;
 
     const geofs = (unsafeWindow as any).geofs;
     if (!geofs || isGeoFSPaused(geofs)) return;
@@ -465,11 +491,25 @@ export class FuelEngine {
       totalConsumptionGalPerSec += perEngineGalPerSec;
     }
 
-    this.consumptionRateGalPerSec = totalConsumptionGalPerSec;
+    this.consumptionRateGalPerSec = Number.isFinite(totalConsumptionGalPerSec) ? totalConsumptionGalPerSec : 0;
     this.updateAnimationValues();
 
+    // NaN self-heal: one poisoned tick (e.g. NaN deltaTime while a model loads)
+    // must not turn the tank into NaN — Math.max(0, NaN) stays NaN and would
+    // persist through save/restore.
+    if (!Number.isFinite(this.currentFuelGal)) {
+      this.currentFuelGal =
+        ((Number.isFinite(this.fuelCapacityGal) && this.fuelCapacityGal > 0 ? this.fuelCapacityGal : 1) *
+          (Number.isFinite(this.fuelPercentage) ? this.fuelPercentage : 100)) /
+        100;
+    }
+    if (!Number.isFinite(this.fuelPercentage)) {
+      this.fuelPercentage = (this.currentFuelGal / Math.max(1, this.fuelCapacityGal)) * 100;
+    }
+
     if (this.fuelPercentage > 0) {
-      const consumedFuel = this.consumptionRateGalPerSec * deltaTime;
+      const safeDt = Number.isFinite(deltaTime) && deltaTime > 0 ? deltaTime : 0;
+      const consumedFuel = this.consumptionRateGalPerSec * safeDt;
       this.currentFuelGal = Math.max(0, this.currentFuelGal - consumedFuel);
       this.fuelPercentage = (this.currentFuelGal / Math.max(1, this.fuelCapacityGal)) * 100;
     }
@@ -488,7 +528,7 @@ export class FuelEngine {
   }
 
   static refuel(percentage: number = 100): void {
-    percentage = Math.max(0, Math.min(100, percentage));
+    percentage = Number.isFinite(percentage) ? Math.max(0, Math.min(100, percentage)) : 100;
     this.fuelPercentage = percentage;
     this.currentFuelGal = (this.fuelCapacityGal * percentage) / 100;
 

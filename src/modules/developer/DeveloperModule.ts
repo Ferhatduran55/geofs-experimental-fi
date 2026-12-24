@@ -28,6 +28,44 @@ export class DeveloperModule implements IModule {
     log.info("DeveloperModule initialized.");
   }
 
+  getState(): {
+    moduleErrors: Record<string, number>;
+    moduleLogCounts: Record<string, number>;
+  } {
+    const ids = [
+      "aircraft-config",
+      "definitions",
+      "engines",
+      "fuel",
+      "markers",
+      "radar",
+      "career",
+      "transport",
+      "market",
+      "developer",
+      "settings",
+    ];
+    const moduleErrors: Record<string, number> = {};
+    const moduleLogCounts: Record<string, number> = {};
+    for (const id of ids) {
+      moduleErrors[id] = DeveloperEngine.getModuleErrorCount(id);
+      moduleLogCounts[id] = DeveloperEngine.getModuleLogs(id).length;
+    }
+    return { moduleErrors, moduleLogCounts };
+  }
+
+  getModuleErrorCount(moduleId: string): number {
+    return DeveloperEngine.getModuleErrorCount(moduleId);
+  }
+
+  clearModuleErrors(moduleId: string): void {
+    DeveloperEngine.clearModuleErrors(moduleId);
+  }
+
+  getModuleLogs(moduleId: string): unknown[] {
+    return DeveloperEngine.getModuleLogs(moduleId);
+  }
+
   async enable(): Promise<void> {
     if (this._isEnabled) return;
     this._isEnabled = true;

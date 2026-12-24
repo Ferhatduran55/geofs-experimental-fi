@@ -3,6 +3,7 @@ import Props from "../../shared/Props";
 import Aircraft from "../../shared/Aircraft";
 import propsData from "../../assets/json/Props";
 import AircraftSetupStore from "./AircraftSetupStore";
+import SaveManager from "./SaveManager";
 import type { ICoreEngine, IModule } from "../../core/types";
 
 const log = Logger.create("AircraftConfigModule");
@@ -28,6 +29,38 @@ export class AircraftConfigModule implements IModule {
     Aircraft.refresh();
     AircraftSetupStore.captureDefaults();
     log.info("AircraftConfigModule initialized.");
+  }
+
+  getState(): {
+    capturedAircraftId: string | number | null;
+    definitionCount: number;
+    engineCount: number;
+  } {
+    return {
+      capturedAircraftId: AircraftSetupStore.capturedAircraftId,
+      definitionCount: Object.keys(AircraftSetupStore.originalDefinitions).length,
+      engineCount: AircraftSetupStore.originalEngines.length,
+    };
+  }
+
+  /** Restore live-tuned definition/engine values to the captured defaults. */
+  restoreDefaults(): { definitions: number; engines: number } {
+    return {
+      definitions: AircraftSetupStore.restoreDefinitions(),
+      engines: AircraftSetupStore.restoreEngines(),
+    };
+  }
+
+  async saveSetup(): Promise<boolean> {
+    return SaveManager.save();
+  }
+
+  async deleteSetup(): Promise<boolean> {
+    return SaveManager.delete();
+  }
+
+  async hasSavedSetup(): Promise<boolean> {
+    return SaveManager.hasSaved();
   }
 
   async enable(): Promise<void> {

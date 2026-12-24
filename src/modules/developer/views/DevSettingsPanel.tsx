@@ -53,8 +53,17 @@ export default function DevSettingsPanel() {
   };
 
   const handleDownload = () => {
-    DeveloperEngine.downloadDiagnosticDump();
+    void DeveloperEngine.downloadDiagnosticDump();
     Notify.successNow("Diagnostic JSON dump downloaded.");
+  };
+
+  const handleCaptureFrame = async () => {
+    const ok = await DeveloperEngine.downloadFrame();
+    if (ok) {
+      Notify.successNow("Test frame captured (game + extension).");
+    } else {
+      Notify.errorNow("Could not capture a test frame. Is the simulator rendering?");
+    }
   };
 
   const handleClearLogs = () => {
@@ -322,6 +331,14 @@ export default function DevSettingsPanel() {
             class="px-3 py-2 text-xs bg-emerald-600 hover:bg-emerald-700 text-white rounded-md transition-colors font-medium flex items-center justify-center gap-1.5 shadow-sm active:scale-95"
           >
             <span>💾</span> Download Dump (.json)
+          </button>
+
+          <button
+            type="button"
+            onClick={handleCaptureFrame}
+            class="px-3 py-2 text-xs bg-sky-600 hover:bg-sky-700 text-white rounded-md transition-colors font-medium flex items-center justify-center gap-1.5 shadow-sm active:scale-95"
+          >
+            <span>📷</span> Capture Test Frame
           </button>
 
           <button

@@ -38,6 +38,16 @@ jobs:
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Audit runtime dependencies
+        run: |
+          # Only shipped dependencies matter to users. Build/test tooling is
+          # audited separately below and never reaches the published bundle.
+          npm audit --omit=dev --audit-level=moderate
+
+      - name: Audit build tooling (report only)
+        continue-on-error: true
+        run: npm audit --audit-level=high
+
       - name: Type-check
         run: npm run typecheck
 

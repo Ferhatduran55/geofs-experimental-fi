@@ -7,6 +7,7 @@ import Logger from "./shared/Logger";
 import Notify from "./shared/Notify";
 import { Container, Button } from "./layouts/Assistant";
 import getAssistantMountPoints from "./assets/json/UserInterface";
+import FrameCapture from "./shared/FrameCapture";
 import Toaster from "./components/Toaster";
 import { ModalUI } from "./components/Modal";
 import { core } from "./core/CoreEngine";
@@ -31,12 +32,22 @@ const waitForGeoFSReady = (timeoutMs = 60_000): Promise<void> =>
 
     const checkState = () => {
       const geofs = (unsafeWindow as any).geofs;
-      if (geofs?.isReady || geofs?.aircraft?.instance) finish();
+      if (!geofs) return;
+      // Prefer the full-readiness signal: the aircraft instance exists while
+      // the GeoFS loading screen is still up, and booting over it looks broken.
+      // Builds without isReady keep the old instance-based behavior.
+      if (geofs.isReady === true || (!("isReady" in geofs) && geofs.aircraft?.instance)) {
+        finish();
+      }
     };
 
     pollTimer = window.setInterval(checkState, 200);
     timeoutTimer = window.setTimeout(() => {
-      finish(new Error("GeoFS did not signal readiness within 60 seconds."));
+      // Degrade instead of failing: if an aircraft instance exists, boot over
+      // a possibly-still-loading sim rather than never booting at all.
+      const geofs = (unsafeWindow as any).geofs;
+      if (geofs?.aircraft?.instance) finish();
+      else finish(new Error("GeoFS did not signal readiness within 60 seconds."));
     }, timeoutMs);
 
     const registerReadyCallback = (unsafeWindow as any).executeOnEventDone;
@@ -88,6 +99,9 @@ const App: Component = () => {
         instance: { icons: {} },
         status,
         Storage,
+        frameCapture: FrameCapture,
+        captureTestFrame: (options?: Parameters<typeof FrameCapture.capture>[0]) =>
+          FrameCapture.capture(options),
       };
 
       // 2. Register all built-in modules into CoreEngine
@@ -106,8 +120,14 @@ const App: Component = () => {
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       log.error("Bootstrap error:", error);
-      setStatus({ loading: false, ready: false, error: msg });
-      Notify.errorNow(`Error starting Assistant: ${msg}`);
+      // The failing render may have broken the UI system as well — never let
+      // that swallow the boot error itself (the live runner reads status.error).
+      try {
+        setStatus({ loading: false, ready: false, error: msg });
+      } catch {}
+      try {
+        Notify.errorNow(`Error starting Assistant: ${msg}`);
+      } catch {}
     }
   };
 

@@ -89,15 +89,41 @@ export function formatAirportDisplay(ap: AirportInfo): { mainTitle: string; subD
 /**
  * Fetch all available runways directly and comprehensively from GeoFS engine
  */
+// Parsed-runway cache: one walk serves the nearest-airport scan and the
+// dispatch generator within the same burst instead of re-walking live GeoFS
+// collections (which can be huge and mutate under our feet on beta builds).
+let runwayCache: { at: number; list: AirportInfo[] } | null = null;
+
+export function clearRunwayCache(): void {
+  runwayCache = null;
+}
+
 export function getGeoFSRunways(): AirportInfo[] {
   const geofs = (typeof unsafeWindow !== "undefined" ? (unsafeWindow as any) : (globalThis as any))?.geofs;
   if (!geofs) return [];
+  if (runwayCache && Date.now() - runwayCache.at < 10000) return runwayCache.list;
 
   const results: AirportInfo[] = [];
-  const seenIcaos = new Set<string>();
+  const seenIndex = new Map<string, number>();
+  // Hard cap: a pathological live collection must cost bounded time, never a
+  // frozen main thread (a stuck Runtime.evaluate takes the whole run down).
+  const MAX_RUNWAY_ENTRIES = 100000;
+  let processed = 0;
 
   const processRunwayObj = (rw: any) => {
-    if (!rw) return;
+    if (!rw || processed >= MAX_RUNWAY_ENTRIES) return;
+    processed++;
+    // GeoFS also stores runway rows positionally:
+    // [name, heading, lat, lon, major, freq, ident, slope] with name "ICAO|IDENT".
+    if (Array.isArray(rw) && typeof rw[0] === "string") {
+      const parts = String(rw[0]).split("|");
+      rw = {
+        icao: parts[0],
+        name: rw[0],
+        heading: typeof rw[1] === "number" && rw[1] >= 0 ? rw[1] : undefined,
+        location: [rw[2], rw[3], 0],
+      };
+    }
     const loc = rw.threshold || rw.location || rw.lla || (Array.isArray(rw) ? rw : null);
     if (!loc || !Array.isArray(loc) || loc.length < 2) return;
 
@@ -107,14 +133,23 @@ export function getGeoFSRunways(): AirportInfo[] {
 
     const icao = String(rw.icao || rw.id || rw.name || "").toUpperCase().trim();
     const key = icao || `${lat.toFixed(3)},${lon.toFixed(3)}`;
-    if (seenIcaos.has(key)) return;
-    seenIcaos.add(key);
-
     const elevationFt = Number(rw.elevation || (loc.length > 2 ? loc[2] : 0) || 0) * 3.28084;
+
+    // The same airport appears in several collections (object rows carry
+    // elevation, positional rows and grid rows often do not). Keep the first
+    // sighting but upgrade its elevation when a later source has real data.
+    const existingIdx = seenIndex.get(key);
+    if (existingIdx !== undefined) {
+      const prev = results[existingIdx];
+      const newElev = Math.round(elevationFt);
+      if (!prev.elevationFt && newElev > 0) prev.elevationFt = newElev;
+      return;
+    }
+    seenIndex.set(key, results.length);
     const name = rw.name && rw.name !== icao ? String(rw.name).trim() : rw.title;
     const city = rw.city || rw.locality || undefined;
     const country = rw.country || rw.c || undefined;
-    const heading = typeof rw.heading === "number" ? Math.round(rw.heading) : undefined;
+    const heading = typeof rw.heading === "number" && rw.heading >= 0 ? Math.round(rw.heading) : undefined;
     const runwayHeading = heading !== undefined ? `RWY ${heading.toString().padStart(3, "0")}°` : undefined;
     const lengthFeet = rw.lengthFeet !== undefined ? Math.round(Number(rw.lengthFeet)) : (rw.length ? Math.round(Number(rw.length) * 3.28084) : undefined);
     const widthFeet = rw.widthFeet !== undefined ? Math.round(Number(rw.widthFeet)) : (rw.width ? Math.round(Number(rw.width) * 3.28084) : undefined);
@@ -179,9 +214,11 @@ export function getGeoFSRunways(): AirportInfo[] {
     try {
       const grid = geofs.majorRunwayGrid;
       for (const lonKey of Object.keys(grid)) {
+        if (processed >= MAX_RUNWAY_ENTRIES) break;
         const latCol = grid[lonKey];
         if (latCol && typeof latCol === "object") {
           for (const latKey of Object.keys(latCol)) {
+            if (processed >= MAX_RUNWAY_ENTRIES) break;
             const arr = latCol[latKey];
             if (Array.isArray(arr)) {
               for (let i = 0; i < arr.length; i++) {
@@ -206,6 +243,9 @@ export function getGeoFSRunways(): AirportInfo[] {
     }
   }
 
+  // Only cache a non-empty walk: an empty result usually means the host data
+  // is still loading and must not poison lookups for the next 10 seconds.
+  if (results.length > 0) runwayCache = { at: Date.now(), list: results };
   return results;
 }
 
@@ -239,7 +279,7 @@ export function getNearGeoFSRunways(centerLat: number, centerLon: number, radius
     const name = rw.name && rw.name !== icao ? String(rw.name).trim() : rw.title;
     const city = rw.city || rw.locality || undefined;
     const country = rw.country || rw.c || undefined;
-    const heading = typeof rw.heading === "number" ? Math.round(rw.heading) : undefined;
+    const heading = typeof rw.heading === "number" && rw.heading >= 0 ? Math.round(rw.heading) : undefined;
     const runwayHeading = heading !== undefined ? `RWY ${heading.toString().padStart(3, "0")}°` : undefined;
     const lengthFeet = rw.lengthFeet !== undefined ? Math.round(Number(rw.lengthFeet)) : (rw.length ? Math.round(Number(rw.length) * 3.28084) : undefined);
     const widthFeet = rw.widthFeet !== undefined ? Math.round(Number(rw.widthFeet)) : (rw.width ? Math.round(Number(rw.width) * 3.28084) : undefined);
@@ -318,61 +358,16 @@ export function isValidIcaoCode(code?: string): boolean {
 }
 
 /**
- * Find the nearest airport/runway using GeoFS's native engine
+ * Find the nearest airport/runway from GeoFS's runway data.
+ *
+ * NOTE: GeoFS's native `runways.getNearestRunway` is deliberately NOT used.
+ * On GeoFS v4 it returned wrong airports (RJTT for Istanbul coordinates) and
+ * was observed hanging the main thread while GeoFS rebuilds its runway
+ * collections mid-flight — a synchronous hang there froze every later
+ * Runtime.evaluate and took whole test runs down. The bounded scan below is
+ * deterministic and always terminates.
  */
 export function findNearestAirport(lat: number, lon: number): AirportInfo {
-  const geofs = (typeof unsafeWindow !== "undefined" ? (unsafeWindow as any) : (globalThis as any))?.geofs;
-
-  // 1. Try native geofs.runways.getNearestRunway
-  if (typeof geofs?.runways?.getNearestRunway === "function") {
-    try {
-      const nativeRw = geofs.runways.getNearestRunway([lat, lon, 0]);
-      if (nativeRw) {
-        const loc = nativeRw.threshold || nativeRw.location || nativeRw.lla || [lat, lon, 0];
-        let icao = [nativeRw.icao, nativeRw.airport, nativeRw.airportIcao, nativeRw.id, nativeRw.name]
-          .map((c) => (c ? String(c).trim().toUpperCase() : ""))
-          .find((c) => isValidIcaoCode(c));
-
-        const heading = typeof nativeRw.heading === "number" ? Math.round(nativeRw.heading) : undefined;
-        const runwayHeading = heading !== undefined ? `RWY ${heading.toString().padStart(3, "0")}°` : (nativeRw.name || undefined);
-
-        // If nativeRw didn't give a valid ICAO code, search allRunways within 5 NM for true airport ICAO
-        if (!icao) {
-          const allRunways = getGeoFSRunways();
-          let bestDist = Infinity;
-          let bestIcao = "";
-          for (const rw of allRunways) {
-            if (isValidIcaoCode(rw.icao)) {
-              const d = calculateDistanceNm(loc[0], loc[1], rw.lat, rw.lon);
-              if (d < bestDist && d <= 5.0) {
-                bestDist = d;
-                bestIcao = rw.icao;
-              }
-            }
-          }
-          icao = bestIcao || "ORIG";
-        }
-
-        return {
-          icao: icao || "ORIG",
-          name: nativeRw.name && nativeRw.name !== icao ? nativeRw.name : undefined,
-          lat: loc[0],
-          lon: loc[1],
-          elevationFt: Math.round((nativeRw.elevation || loc[2] || 0) * 3.28084),
-          heading,
-          runwayHeading,
-          lengthFeet: nativeRw.lengthFeet !== undefined ? Math.round(Number(nativeRw.lengthFeet)) : (nativeRw.length ? Math.round(Number(nativeRw.length) * 3.28084) : undefined),
-          widthFeet: nativeRw.widthFeet !== undefined ? Math.round(Number(nativeRw.widthFeet)) : (nativeRw.width ? Math.round(Number(nativeRw.width) * 3.28084) : undefined),
-          city: nativeRw.city || nativeRw.locality || undefined,
-          country: nativeRw.country || nativeRw.c || undefined,
-        };
-      }
-    } catch (e) {
-      log.debug("Native getNearestRunway lookup failed:", e);
-    }
-  }
-
-  // 2. Search runways from GeoFS
   const allRunways = getGeoFSRunways();
   if (allRunways.length > 0) {
     let nearest = allRunways[0];

@@ -162,19 +162,30 @@ export class MarkerEngine {
 
     const group = this.getGroup(aircraft.id);
     const geofs = (unsafeWindow as any).geofs;
-    this.clearIconCache();
 
-    if (geofs?.map?.planeMarker) {
-      geofs.map.planeMarker.destroy();
-    }
+    try {
+      this.clearIconCache();
 
-    const selfMarker = this.getMarker(group, true);
-    if (geofs?.api?.map?.marker) {
-      geofs.map.planeMarker = new geofs.api.map.marker({
-        zIndex: 1000,
-        icon: geofs.api.map.getIcon(group + "-self", selfMarker),
-      });
-      geofs.map.planeMarker.addToMap();
+      if (geofs?.map?.planeMarker) {
+        try {
+          geofs.map.planeMarker.destroy();
+        } catch {}
+      }
+
+      const selfMarker = this.getMarker(group, true);
+      if (geofs?.api?.map?.marker) {
+        geofs.map.planeMarker = new geofs.api.map.marker({
+          zIndex: 1000,
+          icon: geofs.api.map.getIcon(group + "-self", selfMarker),
+        });
+        try {
+          geofs.map.planeMarker.addToMap();
+        } catch (error) {
+          log.warn("Could not add the self marker to the map:", error);
+        }
+      }
+    } catch (error) {
+      log.warn("Could not refresh the self marker:", error);
     }
   }
 
@@ -274,45 +285,61 @@ export class MarkerEngine {
 
     this.markersEnabled = true;
     log.info("MarkerEngine enabled");
-    this.refreshAllPlayerMarkers();
-    setTimeout(() => this.refreshMarker(), 500);
+    // Best-effort map refreshes: map API quirks must never fail the toggle.
+    try {
+      this.refreshAllPlayerMarkers();
+      setTimeout(() => this.refreshMarker(), 500);
+    } catch (error) {
+      log.warn("Marker refresh after enable failed:", error);
+    }
   }
 
   static disable(): void {
     if (!this.markersEnabled) return;
+    this.markersEnabled = false;
 
     const geofs = (unsafeWindow as any).geofs;
     const ui = (unsafeWindow as any).ui;
 
-    if (this.originalAddPlayerMarker && geofs?.map) {
-      geofs.map.addPlayerMarker = this.originalAddPlayerMarker;
-    }
+    // Best-effort cleanup: GeoFS throws from addToMap() while the map panel is
+    // closed and a broken map API must never fail a module toggle.
+    try {
+      if (this.originalAddPlayerMarker && geofs?.map) {
+        geofs.map.addPlayerMarker = this.originalAddPlayerMarker;
+      }
 
-    if (ui?.playerMarkers) {
-      for (const markerId in ui.playerMarkers) {
-        if (ui.playerMarkers[markerId]) {
-          try {
-            ui.playerMarkers[markerId].destroy?.();
-          } catch {}
+      if (ui?.playerMarkers) {
+        for (const markerId in ui.playerMarkers) {
+          if (ui.playerMarkers[markerId]) {
+            try {
+              ui.playerMarkers[markerId].destroy?.();
+            } catch {}
+          }
+        }
+        for (const key in ui.playerMarkers) {
+          delete ui.playerMarkers[key];
         }
       }
-      for (const key in ui.playerMarkers) {
-        delete ui.playerMarkers[key];
+
+      if (geofs?.map?.planeMarker) {
+        try {
+          geofs.map.planeMarker.destroy();
+        } catch {}
+        try {
+          const stockIcon = geofs.map?.icons?.yellow ?? geofs.api?.map?.icons?.yellow;
+          geofs.map.planeMarker = new geofs.api.map.marker({
+            zIndex: 1000,
+            icon: geofs.api.map.getIcon("yellow", stockIcon),
+          });
+          geofs.map.planeMarker.addToMap();
+        } catch (error) {
+          log.warn("Could not restore the stock plane marker:", error);
+        }
       }
+    } catch (error) {
+      log.warn("Marker cleanup failed:", error);
     }
 
-    if (geofs?.map?.planeMarker) {
-      try {
-        geofs.map.planeMarker.destroy();
-      } catch {}
-      geofs.map.planeMarker = new geofs.api.map.marker({
-        zIndex: 1000,
-        icon: geofs.api.map.getIcon("yellow", geofs.map.icons.yellow),
-      });
-      geofs.map.planeMarker.addToMap();
-    }
-
-    this.markersEnabled = false;
     log.info("MarkerEngine disabled");
   }
 }

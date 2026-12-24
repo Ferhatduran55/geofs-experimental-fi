@@ -1,0 +1,120 @@
+name: Simulation
+
+# Automated simulation testing for the GeoFS experimental flight interface.
+#
+# The gate is the LIVE suite: the live-dummy harness drives a real headless
+# browser against the deployed official GeoFS v4 (https://www.geo-fs.com). The mock
+# page is NOT a gate — it is only an offline fallback for sandboxes without
+# network access to geo-fs.com.
+#
+# - live-suite: full live run (module tests + pilot scenarios + aircraft
+#   matrix) on every push, every pull request, daily, and on manual dispatch.
+# - publish: pushes the newest report + screenshots to the orphan
+#   `test-reports` branch, which the Vercel dashboard renders.
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+    branches:
+      - dev
+      - master
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  LIVE_DUMMY_UA: "GeoFS-Experimental-Fi/1.0 (simulation-ci; +https://github.com/Ferhatduran55/geofs-experimental-fi)"
+  LIVE_DUMMY_URL: "https://www.geo-fs.com/geofs.php?v=4"
+
+jobs:
+  live-suite:
+    name: Live simulation suite (real GeoFS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build the userscript
+        run: npm run build
+
+      - name: Run live-dummy suite against the deployed official GeoFS v4 (headless)
+        run: >-
+          node scripts/geofs-live-dummy.mjs
+          --url "$LIVE_DUMMY_URL"
+          --launch auto --with-pilot --aircraft all
+          --user-agent "$LIVE_DUMMY_UA"
+
+      - name: Stage artifact bundle
+        if: always()
+        run: |
+          mkdir -p staged
+          if [ -d artifacts/live-dummy ]; then cp -r artifacts/live-dummy staged/; fi
+
+      - name: Upload report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-suite-report
+          path: staged
+          if-no-files-found: warn
+          retention-days: 30
+
+  publish:
+    name: Publish report to test-reports
+    needs: [live-suite]
+    if: always() && !cancelled() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7.0.1
+
+      - name: Download run artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: downloaded
+
+      - name: Publish newest report to the test-reports branch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          REPORT=$(find downloaded -name report.json | head -1 || true)
+          if [ -z "$REPORT" ]; then
+            echo "No report.json found in artifacts — nothing to publish."
+            exit 0
+          fi
+          RUN_DIR=$(dirname "$REPORT")
+          mkdir -p _site
+          cp dashboard/index.html _site/
+          cp "$REPORT" _site/report.json
+          cp "$RUN_DIR"/frame*.png _site/ 2>/dev/null || true
+          git init _tr
+          git -C _tr checkout -b test-reports
+          git -C _tr config user.name "github-actions[bot]"
+          git -C _tr config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp _site/* _tr/
+          git -C _tr remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git -C _tr add -A
+          git -C _tr commit -m "simulation report $(date -u +%FT%TZ) (${GITHUB_SHA})"
+          git -C _tr push -f origin test-reports
+          echo "Published $(basename "$RUN_DIR") to test-reports."

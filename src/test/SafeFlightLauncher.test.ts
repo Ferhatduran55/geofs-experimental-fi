@@ -51,6 +51,104 @@ describe("SafeFlightLauncher failure safety", () => {
     expect(place).not.toHaveBeenCalled();
   });
 
+  it("never calls GeoFS's native getNearestRunway during placement", async () => {
+    // The native lookup hangs the main thread while GeoFS rebuilds its runway
+    // collections mid-flight — it wedged live mission runs (CDP timeout).
+    // Placement must come from the requested airport object only.
+    vi.useFakeTimers();
+    const getNearestRunway = vi.fn(() => {
+      throw new Error("native getNearestRunway must not be used");
+    });
+    const place = vi.fn();
+    vi.spyOn(FuelEngine, "refuel");
+    (globalThis as any).unsafeWindow = {
+      geofs: {
+        pause: vi.fn(),
+        runways: { getNearestRunway },
+        aircraft: {
+          instance: {
+            id: 2,
+            llaLocation: [41.2, 28.8, 20],
+            rigidBody: { setLinearVelocity: vi.fn() },
+            object3d: {},
+            models: [],
+            place,
+          },
+        },
+      },
+    };
+
+    const launch = SafeFlightLauncher.launchFlight({
+      aircraftId: 2,
+      originAirport: {
+        icao: "LTFM",
+        name: "Istanbul Airport",
+        lat: 41.2753,
+        lon: 28.7519,
+        elevationFt: 325,
+        heading: 90,
+      },
+      fuelPercent: 75,
+    });
+
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(await launch).toBe(true);
+    expect(getNearestRunway).not.toHaveBeenCalled();
+    expect(place).toHaveBeenCalledTimes(1);
+    const [coord, orientation] = place.mock.calls[0];
+    expect(coord[0]).toBeCloseTo(41.2753, 5);
+    expect(coord[1]).toBeCloseTo(28.7519, 5);
+    expect(orientation).toEqual([90, 0, 0]);
+  });
+
+  it("samples ground elevation when the airport has none (never place underground)", async () => {
+    // Registry rows can lack elevation; placing at ~0 m MSL on a hill buries
+    // the aircraft and wedges the live page in GeoFS's terrain resolution.
+    vi.useFakeTimers();
+    const place = vi.fn();
+    const getGroundAltitude = vi.fn(() => 99);
+    vi.spyOn(FuelEngine, "refuel");
+    (globalThis as any).unsafeWindow = {
+      geofs: {
+        pause: vi.fn(),
+        api: { getGroundAltitude },
+        aircraft: {
+          instance: {
+            id: 2,
+            llaLocation: [41.2, 28.8, 20],
+            rigidBody: { setLinearVelocity: vi.fn() },
+            object3d: {},
+            models: [],
+            place,
+          },
+        },
+      },
+    };
+
+    const launch = SafeFlightLauncher.launchFlight({
+      aircraftId: 2,
+      originAirport: {
+        icao: "LTFX",
+        name: "No Elevation Field",
+        lat: 41.22,
+        lon: 29.01,
+        elevationFt: 0,
+        heading: -1,
+      },
+      fuelPercent: 75,
+    });
+
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(await launch).toBe(true);
+    expect(getGroundAltitude).toHaveBeenCalled();
+    const [coord, orientation] = place.mock.calls[0];
+    expect(coord[2]).toBeCloseTo(99 + 1.2, 3);
+    // -1 is GeoFS's "unknown heading" — placement must fall back to 270.
+    expect(orientation).toEqual([270, 0, 0]);
+  });
+
   it("serializes dispatches without pausing an in-progress launch", async () => {
     vi.useFakeTimers();
     let finishPlacement: (() => void) | undefined;
@@ -108,8 +206,13 @@ describe("SafeFlightLauncher failure safety", () => {
     expect(pause).toHaveBeenCalledTimes(2);
 
     finishPlacement?.();
+    // Drain the post-teleport scene-settle ticks (terrain streaming window).
+    await vi.advanceTimersByTimeAsync(3000);
     await expect(firstLaunch).resolves.toBe(true);
-    expect(pause).toHaveBeenCalledTimes(3);
+    // start unpause + duplicate-release unpause + post-place force-unpause +
+    // final resume — the post-place one clears any modal pause so terrain at
+    // the new location can stream in (the mission-start freeze).
+    expect(pause).toHaveBeenCalledTimes(4);
   });
 
   it("aborts instead of spawning with the previous aircraft after a load timeout", async () => {

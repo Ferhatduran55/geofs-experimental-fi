@@ -82,7 +82,7 @@ export default (props: ScenariosModalProps) => {
   });
 
   onCleanup(() => {
-    setGeoFSPaused((unsafeWindow as any).geofs, false);
+    if (!(globalThis as any).__efiNoRender) setGeoFSPaused((unsafeWindow as any).geofs, false);
   });
 
   const filteredMissions = () => {
