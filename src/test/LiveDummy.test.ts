@@ -105,16 +105,16 @@ describe("GeoFS live dummy client — CLI plan", () => {
 
 describe("GeoFS live dummy client — target selection", () => {
   const targets = [
-    { type: "page", url: "https://beta.geo-fs.com/geofs.php?v=4", webSocketDebuggerUrl: "ws://a", id: "1" },
-    { type: "page", url: "https://www.geo-fs.com/geofs.php?v=3.9", webSocketDebuggerUrl: "ws://b", id: "2" },
+    { type: "page", url: "https://www.geo-fs.com/geofs.php?v=4", webSocketDebuggerUrl: "ws://a", id: "1" },
+    { type: "page", url: "https://beta.geo-fs.com/geofs.php?v=4", webSocketDebuggerUrl: "ws://b", id: "2" },
     { type: "service_worker", url: "https://beta.geo-fs.com/sw.js", webSocketDebuggerUrl: "ws://c", id: "3" },
     { type: "page", url: "https://example.com/", webSocketDebuggerUrl: "ws://d", id: "4" },
-    { type: "page", url: "https://beta.geo-fs.com/geofs.php?v=4", id: "5" },
+    { type: "page", url: "https://www.geo-fs.com/geofs.php?v=4", id: "5" },
   ];
 
   it("picks the first live GeoFS tab and ignores workers and socket-less targets", () => {
     expect(pickTarget(targets, "geo-fs.com")!.id).toBe("1");
-    expect(pickTarget(targets, "v=3.9")!.id).toBe("2");
+    expect(pickTarget(targets, "beta.geo-fs.com")!.id).toBe("2");
     expect(pickTarget(targets, "example.com")!.id).toBe("4");
   });
 

@@ -29,7 +29,7 @@ where a failure occurred.
    (`typeof NaN === "number"` leaks); module caches shared across tests must be
    cleared between stub swaps (see `clearRunwayCache()`); empty lookups must not
    be cached.
-4. **Live-only behavior**: GeoFS beta throws its own page exceptions (ignore
+4. **Live-only behavior**: GeoFS throws its own page exceptions (ignore
    unless correlated); namespace shapes differ across GeoFS versions (resolve
    tolerantly); live F-16 id is `7` with a leading space in the name — prefer
    id-based lookup over name matching.

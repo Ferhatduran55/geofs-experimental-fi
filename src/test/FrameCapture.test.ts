@@ -17,7 +17,7 @@ function makeFakeWin() {
   return {
     innerWidth: 100,
     innerHeight: 50,
-    location: { href: "https://beta.geo-fs.com/geofs.php?v=4" },
+    location: { href: "https://www.geo-fs.com/geofs.php?v=4" },
     flightAssistant: { version: "1.2.3" },
     geofs: {
       version: 4,
@@ -34,7 +34,7 @@ describe("FrameCapture (game + extension test frame)", () => {
       geofsVersion: 4,
       efiVersion: "1.2.3",
       aircraft: "Test Aircraft",
-      url: "https://beta.geo-fs.com/geofs.php?v=4",
+      url: "https://www.geo-fs.com/geofs.php?v=4",
       mode: "dom",
     });
     expect(banner).toHaveLength(2);

@@ -3,7 +3,7 @@ name: Simulation
 # Automated simulation testing for the GeoFS experimental flight interface.
 #
 # The gate is the LIVE suite: the live-dummy harness drives a real headless
-# browser against the deployed GeoFS beta (https://beta.geo-fs.com). The mock
+# browser against the deployed official GeoFS v4 (https://www.geo-fs.com). The mock
 # page is NOT a gate — it is only an offline fallback for sandboxes without
 # network access to geo-fs.com.
 #
@@ -33,7 +33,7 @@ concurrency:
 
 env:
   LIVE_DUMMY_UA: "GeoFS-Experimental-Fi/1.0 (simulation-ci; +https://github.com/Ferhatduran55/geofs-experimental-fi)"
-  LIVE_DUMMY_URL: "https://beta.geo-fs.com/geofs.php?v=4"
+  LIVE_DUMMY_URL: "https://www.geo-fs.com/geofs.php?v=4"
 
 jobs:
   live-suite:
@@ -56,7 +56,7 @@ jobs:
       - name: Build the userscript
         run: npm run build
 
-      - name: Run live-dummy suite against the deployed GeoFS beta (headless)
+      - name: Run live-dummy suite against the deployed official GeoFS v4 (headless)
         run: >-
           node scripts/geofs-live-dummy.mjs
           --url "$LIVE_DUMMY_URL"

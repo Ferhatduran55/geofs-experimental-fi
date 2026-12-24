@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * GeoFS Beta v4 Version Fetcher
- * Fetches simulator script metadata from beta.geo-fs.com.
+ * GeoFS v4 Version Fetcher
+ * Fetches simulator script metadata from the official www.geo-fs.com v4.
  *
  * Usage:
  *   node scripts/fetch-geofs-version.js
@@ -17,10 +17,11 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Target the beta v4 simulator explicitly; the live v3.9 URL remains in the
-// userscript metadata for users who still choose to run the legacy version.
-const GEOFS_BASE_URL = 'https://beta.geo-fs.com/geofs.php';
-const GEOFS_HOME_URL = 'https://beta.geo-fs.com/';
+// Target the official v4 simulator explicitly (GeoFS 4.0 is the live
+// official release on www.geo-fs.com; the beta host is only a secondary
+// userscript match).
+const GEOFS_BASE_URL = 'https://www.geo-fs.com/geofs.php';
+const GEOFS_HOME_URL = 'https://www.geo-fs.com/';
 const TARGET_GEOFS_VERSION = '4';
 
 // Patterns to find version information
@@ -113,12 +114,12 @@ async function getGeoFSVersion() {
   // Try to find version from home page links
   const versionFromUrl = homeHtml.match(VERSION_PATTERNS.urlParam);
   if (versionFromUrl) {
-    log(`Beta page advertises version ${versionFromUrl[1]}; configured target remains ${TARGET_GEOFS_VERSION}.`, 'yellow');
+    log(`Official page advertises version ${versionFromUrl[1]}; configured target remains ${TARGET_GEOFS_VERSION}.`, 'yellow');
   } else {
-    log(`Using configured beta version: ${TARGET_GEOFS_VERSION}`, 'yellow');
+    log(`Using configured version: ${TARGET_GEOFS_VERSION}`, 'yellow');
   }
 
-  // Fetch beta v4 explicitly rather than relying on the simulator's default.
+  // Fetch official v4 explicitly rather than relying on the simulator's default.
   const geofsVersion = TARGET_GEOFS_VERSION;
   const geofsUrl = `${GEOFS_BASE_URL}?v=${geofsVersion}`;
 

@@ -19,7 +19,7 @@ An experimental userscript that adds an enhanced flight interface and optional s
 
 Versioned builds are attached to the [GitHub Releases](https://github.com/Ferhatduran55/geofs-experimental-fi/releases) page as an alternative download. The userscript's configured update channel remains Greasy Fork.
 
-The userscript metadata currently matches GeoFS 3.9 and GeoFS Beta v4. A match in the metadata is not proof of live compatibility: **Beta v4 has not yet completed manual in-browser verification**. Do not treat that target as release-ready until live checks pass. Use the live verification harness described below to run those checks against the real simulator.
+The userscript metadata targets the official GeoFS 4.0 release (`https://www.geo-fs.com/geofs.php?v=4`) and also matches the beta host running v4. A match in the metadata is not proof of live compatibility: use the live verification harness described below — CI's live suite runs it against the deployed official GeoFS — to run those checks against the real simulator.
 
 ## Development
 
@@ -39,7 +39,7 @@ npm run verify:release
 
 Verification happens **on the real simulator**: the zero-dependency dummy (`scripts/geofs-live-dummy.mjs`) connects to a real GeoFS tab over CDP and runs the extension's own test kits (module tests + feature scenarios) inside the live page.
 
-1. Open [GeoFS](https://www.geo-fs.com/geofs.php?v=3.9) or [Beta v4](https://beta.geo-fs.com/geofs.php?v=4) and wait until the aircraft is loaded.
+1. Open [GeoFS 4.0](https://www.geo-fs.com/geofs.php?v=4) or the [v4 beta host](https://beta.geo-fs.com/geofs.php?v=4) and wait until the aircraft is loaded.
 2. Run `npm run build` and then `npm run live:dummy -- --launch auto --with-pilot` (finds Brave/Chrome/Edge and runs headless and muted — every test and scenario result is printed to the terminal; use `--headed` to watch, `--sound` for audio, `--verbose` for all page console output, or attach mode via `--remote-debugging-port=9222`). Add `--aircraft all` to sweep **every official aircraft** with the aircraft matrix — per airframe it switches the plane and verifies this extension's career, fuel, instrument and definitions behavior (or pass specific models: `--aircraft 1,2,3` / `--aircraft cub,f16`).
 3. Read the on-page panels / console: module tests report to `window.__GEOFS_MODULE_TEST_REPORT__`, feature scenarios to `window.__GEOFS_TEST_PILOT_REPORT__`.
 
@@ -127,7 +127,7 @@ Attaching to an already-installed browser (e.g. Brave on Windows): close **all**
 
 ```sh
 # headless launch with a specific build + URL
-npm run live:dummy -- --launch /usr/bin/chromium --open "https://beta.geo-fs.com/geofs.php?v=4"
+npm run live:dummy -- --launch /usr/bin/chromium --open "https://www.geo-fs.com/geofs.php?v=4"
 
 # offline smoke target (mock GeoFS page) for the harness mechanics itself
 npm run live:dummy -- --mock --launch /usr/bin/chromium --with-pilot

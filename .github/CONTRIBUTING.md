@@ -27,7 +27,7 @@ Thanks for helping improve the project. The userscript interacts with a live sim
 - Feature and fix pull requests should normally target `dev`.
 - Promotion from `dev` to `master` is a release-candidate review. It must include passing CI and any required live GeoFS checks.
 - Keep pull requests focused. Include a summary, test results, and manual verification notes when simulator behavior or UI is affected.
-- Never claim beta-v4 compatibility based only on unit tests or a successful build; live in-browser verification is required for GeoFS-facing changes.
+- Never claim GeoFS v4 compatibility based only on unit tests or a successful build; live in-browser verification is required for GeoFS-facing changes.
 
 ## Code guidelines
 

@@ -361,7 +361,7 @@ export function isValidIcaoCode(code?: string): boolean {
  * Find the nearest airport/runway from GeoFS's runway data.
  *
  * NOTE: GeoFS's native `runways.getNearestRunway` is deliberately NOT used.
- * On beta v4 it returned wrong airports (RJTT for Istanbul coordinates) and
+ * On GeoFS v4 it returned wrong airports (RJTT for Istanbul coordinates) and
  * was observed hanging the main thread while GeoFS rebuilds its runway
  * collections mid-flight — a synchronous hang there froze every later
  * Runtime.evaluate and took whole test runs down. The bounded scan below is
