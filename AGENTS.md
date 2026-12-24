@@ -11,11 +11,11 @@ npm run check     # 2. full gate: types, tests, registry sync, build, release bu
 
 If `npm run check` is green, the repository is healthy and you can start working immediately. There is no other setup: no external services, no API keys, no docker, no database. Use `npm run check:quick` (types + tests, ~15 s) while iterating; run the full `npm run check` before you finish.
 
-**Definition of done for any change: `npm run check` is green AND the live simulation suite is green on CI** (see "Cloud simulation" below). The live suite runs the harness against the **deployed GeoFS beta** — the mock page is an offline fallback only, never the gate. When you improve the extension or the model of it, you must test it yourself through this harness before finishing — CI re-runs the live suite on your push.
+**Definition of done for any change: `npm run check` is green AND the live simulation suite is green on CI** (see "Cloud simulation" below). The live suite runs the harness against the **deployed official GeoFS v4** — the mock page is an offline fallback only, never the gate. When you improve the extension or the model of it, you must test it yourself through this harness before finishing — CI re-runs the live suite on your push.
 
 ## What this project is
 
-**geofs-efi (GeoFS Experimental Flight Interface)** — a Tampermonkey userscript extending the GeoFS flight simulator (geo-fs.com, v3.9 + beta v4) with fuel, radar, career, markers, aircraft configuration, and developer tooling. Stack: TypeScript (strict), SolidJS, Vite, `userscript-builder`, Tailwind, vitest.
+**geofs-efi (GeoFS Experimental Flight Interface)** — a Tampermonkey userscript extending the GeoFS flight simulator (official v4 on geo-fs.com, plus the v4 beta host) with fuel, radar, career, markers, aircraft configuration, and developer tooling. Stack: TypeScript (strict), SolidJS, Vite, `userscript-builder`, Tailwind, vitest.
 
 ## Task playbooks — "I want to…"
 
@@ -25,7 +25,7 @@ If `npm run check` is green, the repository is healthy and you can start working
 | Add or fix a test | Add/extend `src/test/*.test.ts`, run `npm run test:ci`. Standalone `scripts/*.js` are loaded in tests via `new Function("module","exports", src + "\nreturn module.exports;")` |
 | Add a module | Create `src/modules/<name>/` implementing `IModule` (`id`, `name`, `version`, `init/enable/disable`), register it in `src/modules/index.ts`, add its id to `EXPECTED_MODULE_IDS` in `scripts/geofs-module-tests.js`, add a unit test |
 | Update GeoFS API declarations | Edit `src/types/geofs.d.ts`; `npm run check` (typecheck + strict tsc) keeps it consistent |
-| Self-test any change | Push and confirm the **live-suite** CI job is green (`.github/workflows/simulation.yml` runs the full live-dummy suite against the deployed GeoFS beta on every push/PR). Offline sandboxes without geo-fs.com access fall back to the mock page: `npm run build` then `node scripts/geofs-live-dummy.mjs --mock --launch auto --with-pilot --aircraft all` — same code paths, but NOT the gate |
+| Self-test any change | Push and confirm the **live-suite** CI job is green (`.github/workflows/simulation.yml` runs the full live-dummy suite against the deployed official GeoFS v4 on every push/PR). Offline sandboxes without geo-fs.com access fall back to the mock page: `npm run build` then `node scripts/geofs-live-dummy.mjs --mock --launch auto --with-pilot --aircraft all` — same code paths, but NOT the gate |
 | Verify against the real simulator | The **live-suite** CI job does exactly this on every push/PR with an honest `--user-agent` — check its run before claiming live compatibility. On a machine with a browser you can also run: `npm run live:dummy -- --launch auto --with-pilot` (finds Brave/Chrome/Edge, runs headless — no window, no manual path), or attach mode (`--remote-debugging-port=9222`). The dummy tests the already-installed extension when present and only injects `dist/index.user.js` when missing/outdated |
 | Smoke-test the live tooling offline | `node scripts/geofs-live-dummy.mjs --mock --launch <chromium> --with-pilot` (uses `scripts/mock/mock-geofs.html`) |
 | Release | `npm run release:patch\|minor\|major` (bumps version, builds, verifies bundle) |
@@ -36,7 +36,7 @@ If `npm run check` is green, the repository is healthy and you can start working
 - `src/core/` — `CoreEngine` (singleton + `start()`), `ModuleRunner` (register/enable/disable/toggle, persisted state), `EventBus` (`geofs:ready`, `aircraft:changed`, `flight:tick`, `flight:frame`, `module:*`, `ui:reload`), `GeoFSAdapter` (hooks `flight.tick`; tick payload `{deltaTime, kias, altitudeFt, verticalSpeedFpm, gForce, groundContact, lla}`), `UIRegistry` (tabs).
 - `src/modules/` — 11 built-in modules: `aircraft-config`, `definitions`, `engines`, `fuel`, `markers`, `radar`, `career`, `transport`, `market`, `developer`, `settings`. Every module exposes `getState()` (plus narrow test delegates such as `markers.getMarker/getGroup`, `career.launchScenario/getSavedScenarios`, `aircraft-config.restoreDefaults/saveSetup`) — this is the live-test surface used by the feature scenarios.
 - `src/shared/` — `Logger`, `Storage` (GM-backed, prefixed, cached), `Notify`, `FrameCapture`.
-- `src/types/geofs.d.ts` — complete GeoFS v4 beta declarations (~1770 names). `src/types/index.d.ts` — extension types.
+- `src/types/geofs.d.ts` — complete GeoFS v4 declarations (~1770 names). `src/types/index.d.ts` — extension types.
 - `scripts/` — standalone browser-loadable test kits (UMD, unit-tested) and Node tooling:
   - `geofs-test-pilot.js` — live feature scenarios for the extension itself, module by module → `window.__GEOFS_TEST_PILOT_REPORT__`. 14 live feature tests: `ui-shell`, `fuel-live`, `settings-definitions`, `markers-icons`, `radar-instrument`, `config-tabs`, `career-flight-state`, `scenario-launch`, `transport-ops`, `mission-transport-e2e`, `developer-diagnostics`, `session-watchdog`, `persistence-keys`, `improvements`
   - `geofs-module-tests.js` — dynamic tests of the extension's own modules against a live session → `window.__GEOFS_MODULE_TEST_REPORT__`
@@ -54,7 +54,7 @@ If `npm run check` is green, the repository is healthy and you can start working
 ## Cloud simulation — GitHub Actions + Vercel dashboard
 
 - `.github/workflows/simulation.yml` runs the **live simulation suite** in the cloud:
-  - **live-suite** — the full live-dummy suite (`--url https://beta.geo-fs.com/geofs.php?v=4 --launch auto --with-pilot --aircraft all`) against the **deployed GeoFS beta**, on every push/PR, daily, and on manual dispatch. This is THE gate. The mock page is not trusted as a gate.
+  - **live-suite** — the full live-dummy suite (`--url https://www.geo-fs.com/geofs.php?v=4 --launch auto --with-pilot --aircraft all`) against the **deployed official GeoFS v4**, on every push/PR, daily, and on manual dispatch. This is THE gate. The mock page is not trusted as a gate.
   - **publish** — pushes the newest `report.json` + screenshots to the orphan `test-reports` branch (single-commit force push, never merged).
 - Every run leaves artifacts (failures and interruptions included) — `actions/upload-artifact` keeps `report.json` + `frame*.png` on the workflow run.
 - Automated runners identify themselves with a dedicated User-Agent: `--user-agent` / `--ua` flag or `LIVE_DUMMY_UA` env (browser launch flag + CDP `Emulation.setUserAgentOverride`). Keep the UA honest and its link current.

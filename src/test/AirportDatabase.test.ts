@@ -5,7 +5,7 @@ import TransportEngine from "../modules/transport/TransportEngine";
 /**
  * Live regression suite for the runway registry and the dispatch generator.
  *
- * Context: GeoFS beta v4's native `runways.getNearestRunway` returned wrong
+ * Context: GeoFS v4's native `runways.getNearestRunway` returned wrong
  * airports (RJTT for Istanbul coordinates) and was observed hanging the page
  * mid-run. The extension must never call it: nearest-airport resolution and
  * mission generation run from our own bounded scan only.

@@ -1,6 +1,6 @@
 ---
 name: simulation-run
-description: Run the GeoFS EFI simulation test harness (live-dummy) against the deployed GeoFS beta (the standard check) or the offline mock fallback, including CI equivalents, flags, and artifact locations. Use whenever verifying the extension end-to-end before finishing a change.
+description: Run the GeoFS EFI simulation test harness (live-dummy) against the deployed official GeoFS v4 (the standard check) or the offline mock fallback, including CI equivalents, flags, and artifact locations. Use whenever verifying the extension end-to-end before finishing a change.
 ---
 
 # Simulation run
@@ -10,7 +10,7 @@ really drives a Chromium browser, injects `dist/index.user.js` plus the test kit
 and saves a report + screenshots to `artifacts/live-dummy/<ts>/` on every run,
 including failures and Ctrl+C interruptions.
 
-## Standard check — live-dummy against the deployed GeoFS beta
+## Standard check — live-dummy against the deployed official GeoFS v4
 
 Do this before finishing ANY change. CI (`.github/workflows/simulation.yml`,
 job **live-suite**) runs the same command on every push/PR:
@@ -18,7 +18,7 @@ job **live-suite**) runs the same command on every push/PR:
 ```sh
 npm ci
 npm run build                                   # dist/index.user.js must exist
-node scripts/geofs-live-dummy.mjs --url "https://beta.geo-fs.com/geofs.php?v=4" \
+node scripts/geofs-live-dummy.mjs --url "https://www.geo-fs.com/geofs.php?v=4" \
   --launch auto --with-pilot --aircraft all \
   --user-agent "GeoFS-Experimental-Fi/1.0 (+https://github.com/Ferhatduran55/geofs-experimental-fi)"
 ```

@@ -16,7 +16,7 @@
  *   --open <full-url>         open the URL in a new tab of the attached browser
  *   --launch <chromium>|auto  spawn a Chromium-family binary yourself (headless
  *                             unless --headed); "auto" finds Brave/Chrome/Edge;
- *                             opens the GeoFS v4 beta unless --open is set
+ *                             opens the official GeoFS v4 unless --open is set
  *   --headed                  with --launch: show the browser window (default is
  *                             headless — no window needs to be opened)
  *   --sound                   let the launched browser play audio (default muted)
@@ -821,7 +821,7 @@ async function waitForTarget(hostPort, urlPattern, timeoutMs) {
       }
       throw new Error(
         `browser is reachable at ${hostPort} but no tab matches "${urlPattern}".\n` +
-          `Fix: open the GeoFS page (https://www.geo-fs.com/geofs.php?v=3.9 or https://beta.geo-fs.com/geofs.php?v=4)\n` +
+          `Fix: open the GeoFS page (https://www.geo-fs.com/geofs.php?v=4)\n` +
           `in that browser window and wait until the aircraft loads, then re-run.`
       );
     }
@@ -920,7 +920,7 @@ async function main() {
     const port = 9400 + Math.floor(Math.random() * 200);
     const profile = mkdtempSync(join(tmpdir(), "geofs-dummy-"));
     const launchUrl =
-      opts.open || (opts.mock ? mockHandle.url : "https://beta.geo-fs.com/geofs.php?v=4");
+      opts.open || (opts.mock ? mockHandle.url : "https://www.geo-fs.com/geofs.php?v=4");
     const args = [
       `--remote-debugging-port=${port}`,
       `--user-data-dir=${profile}`,

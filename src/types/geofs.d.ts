@@ -1,5 +1,5 @@
-// type designations from Build-398, refreshed against the GeoFS v4 beta simulator
-// (https://beta.geo-fs.com/geofs.php?v=4 / js/geofs.js): AI ATC + ATC audio, radio/nav/
+// type designations from Build-398, refreshed against the official GeoFS v4 simulator
+// (https://www.geo-fs.com/geofs.php?v=4 / js/geofs.js): AI ATC + ATC audio, radio/nav/
 // flight-plan extensions, weather thermals & sun occlusion, trees SSE quality, GT globe.
 declare const GRAVITY: number;
 declare const DEGREES_TO_RAD: number;

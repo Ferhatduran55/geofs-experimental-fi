@@ -1124,7 +1124,7 @@ export function getAircraftTransportPreset(
     }
   }
 
-  // Dynamic physics inspection from active GeoFS Beta v4 aircraft definition
+  // Dynamic physics inspection from the active GeoFS v4 aircraft definition
   if (curDef && (aircraftId === undefined || String(aircraftId) === String(curId))) {
     const liveMass = Number(curDef.mass) || massKg;
     const vno = Number(curDef.Vspeeds?.VNO) || Math.round(Number(curDef.Vspeeds?.VNE || 0) * 0.8) || 0;

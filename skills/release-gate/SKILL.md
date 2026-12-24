@@ -14,7 +14,7 @@ npm run check   # typecheck + strict tsc + unit tests + build + verify:release +
 Green `npm run check` = repository healthy. While iterating use
 `npm run check:quick` (types + tests, ~15 s), but finish with the full gate.
 Browser-level truth comes from the **live** simulation suite against the
-deployed GeoFS beta (see the `simulation-run` skill) — CI runs it on every
+deployed official GeoFS v4 (see the `simulation-run` skill) — CI runs it on every
 push; confirm the live-suite run is green before declaring done.
 
 ## What the gate covers

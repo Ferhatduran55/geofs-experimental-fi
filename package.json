@@ -1,6 +1,6 @@
 {
   "name": "@ferhatduran55/geofs-experimental-fi",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "description": "Experimental userscript adding fuel, radar, aircraft configuration, markers, and career tools to GeoFS.",
   "author": "Ferhatduran55",
   "homepage": "https://github.com/Ferhatduran55/geofs-experimental-fi#readme",
@@ -49,7 +49,7 @@
     "verify:release": "node scripts/verify-release.js",
     "fetch:geofs": "node scripts/fetch-geofs-version.js",
     "fetch:geofs:check": "node scripts/fetch-geofs-version.js --check-only",
-            "live:dummy": "node scripts/geofs-live-dummy.mjs",
+    "live:dummy": "node scripts/geofs-live-dummy.mjs",
     "live:dummy:check": "node scripts/geofs-live-dummy.mjs --dry-run",
     "mock:serve": "node scripts/geofs-live-dummy.mjs --serve-only",
     "check": "npm run typecheck && npx tsc --noEmit --skipLibCheck false && npm run test:ci && npm run build && npm run verify:release && git diff --check",
@@ -67,7 +67,7 @@
       "homepage": "https://greasyfork.org/scripts/488227",
       "author": "Ferhatduran55",
       "match": [
-        "https://www.geo-fs.com/geofs.php?v=3.9",
+        "https://www.geo-fs.com/geofs.php?v=4",
         "https://beta.geo-fs.com/geofs.php?v=4"
       ],
       "supportURL": "https://greasyfork.org/scripts/488227/feedback",
