@@ -410,10 +410,11 @@ describe("Transport dispatch integrity", () => {
     for (const category of categories) {
       for (let sample = 0; sample < 100; sample++) {
         const aircraft = TransportEngine.getDynamicAircraftForCategory(category, () => sample / 100);
-        const preset = getAircraftTransportPreset(aircraft.aircraftId);
+        expect(aircraft).not.toBeNull();
+        const preset = getAircraftTransportPreset(aircraft!.aircraftId);
         expect(preset.category).toBe(category);
-        expect(aircraft.model).toBe(preset.name);
-        expect(aircraft.silhouette).toBe(preset.silhouette);
+        expect(aircraft!.model).toBe(preset.name);
+        expect(aircraft!.silhouette).toBe(preset.silhouette);
       }
     }
   });

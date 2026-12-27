@@ -14,6 +14,12 @@ export interface AirportInfo {
   widthFeet?: number;
   country?: string;
   city?: string;
+  /**
+   * True for registry rows that carry a position but no airport identity
+   * (GeoFS numeric runway rows). Such entries are usable as a position but
+   * must never be offered as a contract destination.
+   */
+  synthetic?: boolean;
 }
 
 /**
@@ -133,6 +139,10 @@ export function getGeoFSRunways(): AirportInfo[] {
 
     const icao = String(rw.icao || rw.id || rw.name || "").toUpperCase().trim();
     const key = icao || `${lat.toFixed(3)},${lon.toFixed(3)}`;
+    // Rows without a real identity (GeoFS numeric rows) are positional only:
+    // they must never be offered as a contract destination.
+    const synthetic =
+      rw.synthetic === true || icao === "" || icao === "RWY" || icao.startsWith("RWY-");
     const elevationFt = Number(rw.elevation || (loc.length > 2 ? loc[2] : 0) || 0) * 3.28084;
 
     // The same airport appears in several collections (object rows carry
@@ -166,6 +176,7 @@ export function getGeoFSRunways(): AirportInfo[] {
       widthFeet,
       country,
       city,
+      synthetic,
     });
   };
 
@@ -204,6 +215,9 @@ export function getGeoFSRunways(): AirportInfo[] {
           location: r,
           heading: r.length > 3 ? r[3] : undefined,
           elevation: r.length > 2 ? r[2] : 0,
+          // GeoFS numeric rows have no airport identity: they are a valid
+          // position but never a contract destination.
+          synthetic: true,
         });
       }
     }
@@ -272,6 +286,8 @@ export function getNearGeoFSRunways(centerLat: number, centerLon: number, radius
 
     const icao = String(rw.icao || rw.id || rw.name || "").toUpperCase().trim();
     const key = icao || `${lat.toFixed(3)},${lon.toFixed(3)}`;
+    const synthetic =
+      rw.synthetic === true || icao === "" || icao === "RWY" || icao.startsWith("RWY-");
     if (seenIcaos.has(key)) return;
     seenIcaos.add(key);
 
@@ -296,6 +312,7 @@ export function getNearGeoFSRunways(centerLat: number, centerLon: number, radius
       widthFeet,
       country,
       city,
+      synthetic,
     });
   };
 
@@ -390,4 +407,78 @@ export function findNearestAirport(lat: number, lon: number): AirportInfo {
     elevationFt: 0,
     heading: 270,
   };
+}
+
+/**
+ * Maximum distance (NM) at which an identity-less runway row is still
+ * considered to belong to the nearest named airport.
+ */
+export const MAX_DISPATCH_IDENTIFIER_NM = 10;
+
+/**
+ * Elevation (ft MSL) of the ground around a position, or null when the
+ * runway registry carries no usable information.
+ *
+ * GeoFS reports MSL altitude, so the local ground level is what turns an
+ * altitude reading into a height above ground. When the registry is empty
+ * (or its nearest row has no elevation) the honest answer is "unknown" —
+ * callers must then rely on relative evidence instead of pretending the
+ * terrain sits at sea level.
+ */
+export function findNearestGroundElevationFt(lat: number, lon: number): number | null {
+  const allRunways = getGeoFSRunways();
+  if (allRunways.length === 0) return null;
+
+  let nearest = allRunways[0];
+  let minDist = calculateDistanceNm(lat, lon, nearest.lat, nearest.lon);
+  for (let i = 1; i < allRunways.length; i++) {
+    const dist = calculateDistanceNm(lat, lon, allRunways[i].lat, allRunways[i].lon);
+    if (dist < minDist) {
+      minDist = dist;
+      nearest = allRunways[i];
+    }
+  }
+  const elevation = Number(nearest.elevationFt);
+  if (!Number.isFinite(elevation) || elevation <= 0) return null;
+  return elevation;
+}
+
+/**
+ * Nearest airfield that can carry a contract identity.
+ *
+ * GeoFS keeps a few runway rows without an ICAO (numeric spawn rows). When
+ * such a row happens to be the closest thing to the aircraft, a contract
+ * would be dispatched from — and settled at — a pseudo code such as
+ * "RWY-419". This resolver keeps the position but prefers the closest named
+ * airport in the same area.
+ */
+export function findNearestDispatchAirport(lat: number, lon: number): AirportInfo {
+  const allRunways = getGeoFSRunways();
+  if (allRunways.length === 0) {
+    return { icao: "ORIG", lat, lon, elevationFt: 0, heading: 270 };
+  }
+
+  let nearest = allRunways[0];
+  let minDist = calculateDistanceNm(lat, lon, nearest.lat, nearest.lon);
+  for (let i = 1; i < allRunways.length; i++) {
+    const dist = calculateDistanceNm(lat, lon, allRunways[i].lat, allRunways[i].lon);
+    if (dist < minDist) {
+      minDist = dist;
+      nearest = allRunways[i];
+    }
+  }
+  if (!nearest.synthetic) return nearest;
+
+  let best: AirportInfo | null = null;
+  let bestDist = Number.POSITIVE_INFINITY;
+  for (const rw of allRunways) {
+    if (rw.synthetic) continue;
+    const dist = calculateDistanceNm(lat, lon, rw.lat, rw.lon);
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = rw;
+    }
+  }
+  if (best && bestDist <= MAX_DISPATCH_IDENTIFIER_NM) return best;
+  return nearest;
 }

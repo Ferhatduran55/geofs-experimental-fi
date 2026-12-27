@@ -74,6 +74,22 @@ describe("GeoFS live dummy client — CLI plan", () => {
     expect(linux).toBe("/usr/bin/chromium");
   });
 
+  it("prefers an explicit browser override over the platform guesses", () => {
+    const override = findBrowserPath({
+      platform: "linux",
+      env: { EFI_BROWSER_PATH: "/opt/headless/chromium" },
+      existsSync: (p: string) => p === "/opt/headless/chromium",
+    });
+    expect(override).toBe("/opt/headless/chromium");
+    // A missing override must not break the platform lookup.
+    const fallback = findBrowserPath({
+      platform: "linux",
+      env: { EFI_BROWSER_PATH: "/nope/chromium" },
+      existsSync: (p: string) => p === "/usr/bin/chromium",
+    });
+    expect(fallback).toBe("/usr/bin/chromium");
+  });
+
   describe("filterIds (--only/--skip)", () => {
     const ids = ["a", "b", "c"];
 

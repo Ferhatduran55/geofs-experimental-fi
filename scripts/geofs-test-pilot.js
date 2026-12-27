@@ -669,6 +669,55 @@
   });
 
   feature({
+    id: "landing-takeoff-control",
+    title: "Takeoff/landing control: dispatch selection and phantom-takeoff guard",
+    group: "career",
+    covers: ["transport", "career"],
+    timeoutMs: 60000,
+    steps: {
+      "dispatch only offers named airports": (t) => {
+        const transport = t.module("transport");
+        const offers = transport.getMissionOffers();
+        t.expect(Array.isArray(offers) && offers.length >= 1, "dispatch board produced no offers");
+        for (const offer of offers) {
+          // GeoFS keeps identity-less numeric runway rows in its registry:
+          // a contract may never be dispatched to such a pseudo code.
+          t.expect(
+            !/^RWY-/i.test(String(offer.destinationIcao || "")),
+            "offer targets a runway row without an airport identity: " + offer.destinationIcao
+          );
+          t.expect(
+            offer.destinationIcao !== offer.originIcao,
+            "offer targets its own departure: " + offer.originIcao
+          );
+          t.expect(offer.fixedDistanceNm > 0, "offer carries no distance");
+        }
+        t.note(offers.length + " offer(s), all on named airports");
+      },
+      "a parked aircraft reports no phantom takeoff": async (t) => {
+        // A touchdown needs 800 ms of wheel contact plus 5 s before the
+        // landing is confirmed, so let the state machine settle first.
+        await t.wait(7000);
+        const inst = t.geofs.aircraft.instance;
+        const groundContact = inst.groundContact === true;
+        const values = (t.geofs.animation && t.geofs.animation.values) || {};
+        const kias = Number(values.kias) || 0;
+        const st = t.state("career");
+        t.note(
+          "state " + st.flightState + ", ground contact " + groundContact + ", " + Math.round(kias) + " kts"
+        );
+        if (groundContact && kias < 20) {
+          t.expect(
+            st.flightState !== "IN_FLIGHT",
+            "state machine reports IN_FLIGHT while the aircraft sits on the ground"
+          );
+          t.expect(!st.isAirborne, "state machine reports airborne while the aircraft sits on the ground");
+        }
+      },
+    },
+  });
+
+  feature({
     id: "mission-transport-e2e",
     title: "Transport contract end-to-end: accept, fly it, deliver",
     group: "transport",
@@ -778,12 +827,20 @@
       "mission tracking reacts to the flight": async (t) => {
         const mission = t.__state.mission;
         const dest = mission.destinationAirport;
-        for (let i = 0; i < 3; i++) {
-          const f = 0.3 + i * 0.2;
-          console.info("[EFI:mission] tracking tick " + (i + 1));
+        // Fly the route for real: the contract is only paid out when the
+        // flight shows evidence (distance flown / airborne time). A couple of
+        // teleported ticks are not a flight, so the scenario now steps along
+        // the route in realistic increments — the same thing the real
+        // simulator produces when the aircraft cruises to the destination.
+        const routeNm = Number(mission.fixedDistanceNm) || 50;
+        const steps = Math.max(24, Math.ceil(routeNm / 1.5));
+        const stepSec = 2;
+        for (let i = 1; i <= steps; i++) {
+          const f = Math.min(0.95, i / steps);
+          console.info("[EFI:mission] tracking tick " + i + "/" + steps);
           t.tick({
-            deltaTime: 1,
-            kias: 120,
+            deltaTime: stepSec,
+            kias: 220,
             altitudeFt: 5000,
             verticalSpeedFpm: 0,
             gForce: 1,
@@ -794,7 +851,6 @@
               1500,
             ],
           });
-          console.info("[EFI:mission] tracking tick " + (i + 1) + " ok");
         }
         console.info("[EFI:mission] tracking ticks done");
         const st = t.state("career").currentMission;
@@ -803,7 +859,18 @@
           (st.elapsedFlightMs || 0) > 0 || (st.cumulativeFlownNm || 0) > 0,
           "mission tracking did not advance (elapsed " + st.elapsedFlightMs + ", flown " + st.cumulativeFlownNm + ")"
         );
-        t.note("tracking live: " + (st.elapsedFlightMs || 0) + " ms elapsed, " + (st.cumulativeFlownNm || 0) + " NM flown");
+        t.expect(
+          (st.cumulativeFlownNm || 0) >= 1,
+          "mission tracking did not accumulate distance (flown " + st.cumulativeFlownNm + " NM)"
+        );
+        t.expect(
+          (st.elapsedFlightMs || 0) >= 15000,
+          "mission tracking did not accumulate flight time (elapsed " + st.elapsedFlightMs + " ms)"
+        );
+        t.note(
+          "tracking live: " + (st.elapsedFlightMs || 0) + " ms elapsed, " +
+            (st.cumulativeFlownNm || 0).toFixed(2) + " NM flown over " + steps + " ticks"
+        );
       },
       "deliver at the destination and close the contract": async (t) => {
         const mission = t.__state.mission;
@@ -842,6 +909,11 @@
           /* host without developer module */
         }
         t.expect(!cst.currentMission, "contract still active after sustained arrival at " + dest.icao + devNote);
+        const boardState = t.state("transport");
+        t.expect(
+          !boardState.currentMission,
+          "dispatch board still holds the closed contract after the delivery"
+        );
         t.expect(
           cst.balance > t.__state.balanceBefore,
           "payout not credited (balance " + t.__state.balanceBefore + " → " + cst.balance + ")"

@@ -63,6 +63,7 @@ const EXPECTED_SCENARIO_IDS = [
   "career-flight-state",
   "scenario-launch",
   "transport-ops",
+  "landing-takeoff-control",
   "mission-transport-e2e",
   "developer-diagnostics",
   "session-watchdog",
@@ -121,6 +122,7 @@ function makeStubDeps() {
     isAirborne: false,
   };
   let destArrivalTimerMs = 0;
+  let lastTrackedLla: [number, number] | null = null;
   bus.on("flight:tick", (t: any) => {
     if (t && t.groundContact === false) {
       careerState.flightState = "IN_FLIGHT";
@@ -133,6 +135,25 @@ function makeStubDeps() {
     }
     // mission progress tracking (mirrors updateActiveMissionProgress)
     m.elapsedFlightMs = (m.elapsedFlightMs || 0) + (t && t.deltaTime ? t.deltaTime : 1) * 1000;
+    // distance tracking (mirrors the incremental path accumulation)
+    if (t && t.groundContact !== true && (t.kias || 0) > 35 && t.lla) {
+      const prev = lastTrackedLla;
+      if (prev) {
+        const R = 3440.065;
+        const toRad = (d: number) => (d * Math.PI) / 180;
+        const dLat = toRad(t.lla[0] - prev[0]);
+        const dLon = toRad(t.lla[1] - prev[1]);
+        const a =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(toRad(prev[0])) * Math.cos(toRad(t.lla[0])) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        const deltaNm = R * c;
+        if (deltaNm > 0 && deltaNm < 5) m.cumulativeFlownNm = (m.cumulativeFlownNm || 0) + deltaNm;
+      }
+      lastTrackedLla = [t.lla[0], t.lla[1]];
+    } else if (t && t.groundContact === true) {
+      lastTrackedLla = null;
+    }
     // 1 NM destination rule (mirrors checkDirectDestinationArrival)
     if (m.destinationAirport && t && t.lla) {
       const near =

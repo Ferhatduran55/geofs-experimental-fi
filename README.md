@@ -62,6 +62,7 @@ Every module of the extension is owned by at least one feature test. The catalog
 | `career-flight-state` | `career`, `market` | Career system: balance, market rates and flight state machine |
 | `scenario-launch` | `career` | Custom scenario: save, launch and see the mission |
 | `transport-ops` | `transport` | Transport operations: dispatch state and mission loading |
+| `landing-takeoff-control` | `career`, `transport` | Takeoff/landing control: dispatch selection, phantom-takeoff guard, contract settlement |
 | `developer-diagnostics` | `developer` | Developer diagnostics: module error tracking and logs |
 | `session-watchdog` | — | Live session: telemetry flows and no module errors |
 | `persistence-keys` | — | Module enable-state persists through Storage |

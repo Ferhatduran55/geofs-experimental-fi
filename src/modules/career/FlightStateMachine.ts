@@ -1,6 +1,11 @@
 import Logger from "../../shared/Logger";
 import type { IEventBus } from "../../core/types";
-import { calculateDistanceNmPrecise, calculateGreatCircleNm, findNearestAirport } from "./AirportDatabase";
+import {
+  calculateDistanceNmPrecise,
+  calculateGreatCircleNm,
+  findNearestAirport,
+  findNearestGroundElevationFt,
+} from "./AirportDatabase";
 
 const log = Logger.create("FlightStateMachine");
 
@@ -34,20 +39,51 @@ export class FlightStateMachine {
   private groundContactTimeMs: number = 0;
   private pendingTouchdownMs: number = 0;
   private pendingTouchGoMs: number = 0;
+  private pendingBounceMs: number = 0;
+  private pendingAirborneMs: number = 0;
   private tracking: FlightTrackingData | null = null;
   private initialLiftoffCoords: [number, number, number] | null = null;
   private lastTrackedLla: [number, number] | null = null;
+  /** MSL altitude (ft) observed while the wheels were on the ground. */
+  private groundReferenceFt: number | null = null;
+  /** MSL altitude (ft) of the local ground taken from the runway registry. */
+  private registryGroundReferenceFt: number | null = null;
+  /** When the registry lookup was last performed (the registry loads late). */
+  private registryGroundLookupAtMs: number = 0;
+  /** MSL altitude (ft) at the moment the aircraft left the runway. */
+  private liftoffAltitudeFt: number | null = null;
 
   // Requirements thresholds
   static readonly MIN_TAKEOFF_TIME_MS = 15000;      // 15 seconds continuous airborne
   static readonly MIN_TAKEOFF_DISTANCE_NM = 0.5;    // 0.5 NM from liftoff point
-  static readonly MIN_TAKEOFF_ALT_FT = 100;         // 100 ft AGL/climb
+  static readonly MIN_TAKEOFF_ALT_FT = 100;         // 100 ft climbed since liftoff
   static readonly MIN_LANDING_GROUND_TIME_MS = 5000; // 5 seconds continuous ground contact
   static readonly MAX_LANDING_TAXI_SPEED = 25;       // < 25 kts to confirm full stop/landing
   static readonly MIN_TOUCHDOWN_CONTACT_MS = 800;    // ground contact must persist before a touchdown counts
   static readonly MIN_TOUCHANDGO_AIRBORNE_MS = 1500; // sustained airborne before touch-and-go (bounce filter)
   static readonly MIN_TOTAL_FLIGHT_TIME_MS = 45000;  // Minimum 45s flight to record
   static readonly MIN_TOTAL_FLIGHT_DIST_NM = 1.0;    // Minimum 1 NM flown to record
+  /**
+   * Height above the local ground level that counts as "airborne".
+   * GeoFS reports MSL altitude, so a plain MSL threshold is meaningless at
+   * high-elevation fields (Denver sits at 5 400 ft): a single physics frame
+   * without wheel contact during the takeoff roll looked like a flight.
+   */
+  static readonly MIN_AIRBORNE_AGL_FT = 80;
+  /** Height above ground that is unambiguous — accepted on the first frame. */
+  static readonly STRONG_AIRBORNE_AGL_FT = 500;
+  /** Sustained airborne time required inside the marginal height band. */
+  static readonly MIN_MARGINAL_AIRBORNE_MS = 1000;
+  /** Below this speed the aircraft is no longer flying — a real bounce/abort. */
+  static readonly MAX_TAKEOFF_BOUNCE_SPEED_KTS = 35;
+  /** How often the runway registry is re-read for the local ground level. */
+  static readonly REGISTRY_LOOKUP_INTERVAL_MS = 60000;
+  /**
+   * Speed above which "wheels off the ground" is a flight, not a runway
+   * roll. Used when the local ground level is unknown, so the height above
+   * ground cannot be computed.
+   */
+  static readonly UNAMBIGUOUS_FLIGHT_KIAS = 100;
 
   constructor(eventBus: IEventBus) {
     this.eventBus = eventBus;
@@ -84,6 +120,17 @@ export class FlightStateMachine {
     const { deltaTime, kias, altitudeFt, verticalSpeedFpm, gForce, groundContact, lla } = tick;
     const deltaMs = deltaTime * 1000;
 
+    // Ground reference: the MSL altitude observed with the wheels down is
+    // the local terrain height. Every airborne decision is taken relative to
+    // it, so high-elevation fields behave exactly like sea-level ones.
+    if (groundContact && Number.isFinite(altitudeFt)) {
+      this.groundReferenceFt = altitudeFt;
+    }
+    const groundRefFt = this.resolveGroundReferenceFt(lla);
+    // Null means "the local ground level is unknown" — the height above
+    // ground cannot be computed, so no altitude-based decision may be taken.
+    const altitudeAglFt = groundRefFt === null ? null : altitudeFt - groundRefFt;
+
     // Track path length at full precision; rounding each frame to 0.1 NM would
     // discard normal sub-0.1-NM movements and leave the distance stuck at zero.
     if (this.tracking) {
@@ -115,20 +162,53 @@ export class FlightStateMachine {
 
     switch (this.state) {
       case FlightState.PARKED:
-        if (!groundContact && altitudeFt > 80 && kias > 35) {
-          log.info("Airborne spawn/reconnect detected in PARKED state. Initializing in-flight tracking.");
-          this.handleConfirmedTakeoff(lla);
-          this.transitionTo(FlightState.IN_FLIGHT);
-        } else if (kias > 5) {
-          this.transitionTo(FlightState.TAXI);
+        if (!groundContact && kias > 35) {
+          // The aircraft was already flying when the state machine saw it
+          // (session reconnect / airborne spawn). The gates keep a takeoff
+          // roll out of this path:
+          //   * a known ground level — 500 ft above it is unambiguous, and
+          //     the marginal band still needs sustained airborne evidence;
+          //   * an unknown ground level (empty runway registry) — only an
+          //     unambiguous flight profile counts, because a high-elevation
+          //     runway then looks exactly like an airborne spawn.
+          if (altitudeAglFt !== null && altitudeAglFt >= FlightStateMachine.STRONG_AIRBORNE_AGL_FT) {
+            this.pendingAirborneMs = 0;
+            this.confirmAirborneSpawn(lla);
+          } else if (
+            altitudeAglFt === null &&
+            kias >= FlightStateMachine.UNAMBIGUOUS_FLIGHT_KIAS
+          ) {
+            // No ground reference available, but the wheels are off the
+            // ground at a speed no runway roll ever reaches.
+            this.pendingAirborneMs = 0;
+            this.confirmAirborneSpawn(lla);
+          } else {
+            this.pendingAirborneMs += deltaMs;
+            const climbing = verticalSpeedFpm > 0;
+            const sustained =
+              this.pendingAirborneMs >= FlightStateMachine.MIN_MARGINAL_AIRBORNE_MS;
+            if (sustained && (altitudeAglFt !== null || climbing)) {
+              this.pendingAirborneMs = 0;
+              this.confirmAirborneSpawn(lla);
+            }
+          }
+        } else {
+          this.pendingAirborneMs = 0;
+          if (kias > 5) {
+            this.transitionTo(FlightState.TAXI);
+          }
         }
         break;
 
       case FlightState.TAXI:
-        if (!groundContact && altitudeFt > 80 && kias > 35) {
-          log.info("Airborne state detected in TAXI state. Initializing in-flight tracking.");
-          this.handleConfirmedTakeoff(lla);
-          this.transitionTo(FlightState.IN_FLIGHT);
+        if (!groundContact && kias > 35) {
+          // The aircraft left the ground without passing the takeoff-roll
+          // gate (the state machine joined the roll late, or the extension
+          // was enabled mid-departure). Validate the departure instead of
+          // declaring an instant takeoff.
+          log.info("Airborne state detected in TAXI state. Validating the departure.");
+          this.beginLiftoff(lla, altitudeFt);
+          this.transitionTo(FlightState.LIFTOFF_PENDING);
         } else if (kias > 35 && groundContact) {
           this.transitionTo(FlightState.TAKEOFF_ROLL);
         } else if (kias <= 1) {
@@ -139,8 +219,7 @@ export class FlightStateMachine {
       case FlightState.TAKEOFF_ROLL:
         if (!groundContact && kias > 35) {
           // Liftoff started!
-          this.airborneTimeMs = 0;
-          this.initialLiftoffCoords = [lla[0], lla[1], lla[2]];
+          this.beginLiftoff(lla, altitudeFt);
           this.transitionTo(FlightState.LIFTOFF_PENDING);
         } else if (kias < 20) {
           this.transitionTo(FlightState.TAXI);
@@ -149,22 +228,41 @@ export class FlightStateMachine {
 
       case FlightState.LIFTOFF_PENDING:
         if (groundContact) {
-          // Bounced back to ground within 15 seconds -> ABORTED TAKEOFF / BOUNCE!
-          log.info("Bounce/Aborted takeoff detected. Reverting to TAKEOFF_ROLL (Mission preserved).");
-          this.airborneTimeMs = 0;
-          this.transitionTo(FlightState.TAKEOFF_ROLL);
+          // A single frame of wheel contact is physics jitter, not a rejected
+          // takeoff: only a sustained contact (or a real speed drop) aborts
+          // the climb. Without this filter a one-frame glitch threw the
+          // aircraft back to the takeoff roll and the departure was never
+          // confirmed.
+          this.pendingBounceMs += deltaMs;
+          const speedLost = kias < FlightStateMachine.MAX_TAKEOFF_BOUNCE_SPEED_KTS;
+          if (this.pendingBounceMs >= FlightStateMachine.MIN_TOUCHDOWN_CONTACT_MS || speedLost) {
+            log.info("Bounce/Aborted takeoff detected. Reverting to TAKEOFF_ROLL (Mission preserved).");
+            this.airborneTimeMs = 0;
+            this.pendingBounceMs = 0;
+            this.transitionTo(FlightState.TAKEOFF_ROLL);
+          }
           return;
         }
+        this.pendingBounceMs = 0;
 
         this.airborneTimeMs += deltaMs;
         const distFromLiftoff = this.initialLiftoffCoords
           ? calculateGreatCircleNm(this.initialLiftoffCoords[0], this.initialLiftoffCoords[1], lla[0], lla[1])
           : 0;
+        // The climb is measured against the altitude at liftoff, not against
+        // MSL: at a 5 000 ft field every rolling aircraft satisfies a plain
+        // MSL threshold and the takeoff would be "confirmed" while still on
+        // the runway.
+        const climbedFt =
+          this.liftoffAltitudeFt !== null && Number.isFinite(altitudeFt)
+            ? altitudeFt - this.liftoffAltitudeFt
+            : 0;
 
         // Check if official takeoff conditions are satisfied
         if (
           this.airborneTimeMs >= FlightStateMachine.MIN_TAKEOFF_TIME_MS &&
-          (distFromLiftoff >= FlightStateMachine.MIN_TAKEOFF_DISTANCE_NM || altitudeFt >= FlightStateMachine.MIN_TAKEOFF_ALT_FT)
+          (distFromLiftoff >= FlightStateMachine.MIN_TAKEOFF_DISTANCE_NM ||
+            climbedFt >= FlightStateMachine.MIN_TAKEOFF_ALT_FT)
         ) {
           this.handleConfirmedTakeoff(lla);
           this.transitionTo(FlightState.AIRBORNE_CONFIRMED);
@@ -236,6 +334,61 @@ export class FlightStateMachine {
     }
   }
 
+  /**
+   * The aircraft was already flying when the state machine saw it (session
+   * reconnect or airborne spawn): start in-flight tracking right away.
+   */
+  private confirmAirborneSpawn(lla: [number, number, number]): void {
+    log.info("Airborne spawn/reconnect detected in PARKED state. Initializing in-flight tracking.");
+    this.handleConfirmedTakeoff(lla);
+    this.transitionTo(FlightState.IN_FLIGHT);
+  }
+
+  /**
+   * Starts the liftoff bookkeeping shared by the takeoff-roll and the
+   * late-join taxi path.
+   */
+  private beginLiftoff(lla: [number, number, number], altitudeFt: number): void {
+    this.airborneTimeMs = 0;
+    this.pendingBounceMs = 0;
+    this.initialLiftoffCoords = [lla[0], lla[1], lla[2]];
+    this.liftoffAltitudeFt = Number.isFinite(altitudeFt) ? altitudeFt : null;
+  }
+
+  /**
+   * Height (ft MSL) of the ground the aircraft is flying over, or null when
+   * the local ground level is unknown.
+   *
+   * The wheels-on altitude is authoritative; before the first ground contact
+   * the nearest known airfield elevation is used as a stand-in. When neither
+   * is available the honest answer is "unknown" — pretending the terrain
+   * sits at sea level turns a high-elevation field into a false takeoff.
+   */
+  private resolveGroundReferenceFt(lla: [number, number, number]): number | null {
+    if (this.groundReferenceFt !== null && Number.isFinite(this.groundReferenceFt)) {
+      return this.groundReferenceFt;
+    }
+    // The runway registry is populated asynchronously by GeoFS, so the
+    // lookup is retried from time to time — but never on every tick: the
+    // scan walks the whole runway collection.
+    const now = Date.now();
+    if (now - this.registryGroundLookupAtMs > FlightStateMachine.REGISTRY_LOOKUP_INTERVAL_MS) {
+      this.registryGroundLookupAtMs = now;
+      try {
+        this.registryGroundReferenceFt = findNearestGroundElevationFt(lla[0], lla[1]);
+      } catch {
+        this.registryGroundReferenceFt = null;
+      }
+    }
+    if (
+      this.registryGroundReferenceFt !== null &&
+      Number.isFinite(this.registryGroundReferenceFt)
+    ) {
+      return this.registryGroundReferenceFt;
+    }
+    return null;
+  }
+
   private handleConfirmedTakeoff(lla: [number, number, number]): void {
     const originAp = findNearestAirport(lla[0], lla[1]);
     const now = Date.now();
@@ -255,6 +408,8 @@ export class FlightStateMachine {
       flownDistanceNm: 0,
     };
     this.lastTrackedLla = Number.isFinite(lla[0]) && Number.isFinite(lla[1]) ? [lla[0], lla[1]] : null;
+    this.liftoffAltitudeFt = null;
+    this.pendingBounceMs = 0;
 
     log.info(`Official Takeoff Confirmed from ${depIcao} (${originAp.name || depIcao})`);
     this.eventBus.emit("flight:takeoff", {
@@ -317,8 +472,14 @@ export class FlightStateMachine {
     this.groundContactTimeMs = 0;
     this.pendingTouchdownMs = 0;
     this.pendingTouchGoMs = 0;
+    this.pendingBounceMs = 0;
+    this.pendingAirborneMs = 0;
     this.tracking = null;
     this.initialLiftoffCoords = null;
     this.lastTrackedLla = null;
+    this.groundReferenceFt = null;
+    this.registryGroundReferenceFt = null;
+    this.registryGroundLookupAtMs = 0;
+    this.liftoffAltitudeFt = null;
   }
 }

@@ -145,6 +145,11 @@ export function buildInjectionPlan(options) {
  * current OS so `--launch auto` needs no manual path. Pure and injectable.
  */
 export function findBrowserPath({ platform, env, existsSync }) {
+  // An explicit override wins over every platform guess: CI runners and
+  // containers often ship a browser in a non-standard place (or none at all
+  // and a self-extracted one under /tmp).
+  const override = env.EFI_BROWSER_PATH || env.CHROME_PATH || env.CHROMIUM_PATH;
+  if (override && existsSync(override)) return override;
   const pf = env.PROGRAMFILES || "C:\\Program Files";
   const pf86 = env["PROGRAMFILES(X86)"] || "C:\\Program Files (x86)";
   const local = env.LOCALAPPDATA || "";

@@ -8,7 +8,7 @@ import type { ICoreEngine, IModule, SettingsDefinition, TabDefinition } from "..
 import { findNearestAirport, calculateDistanceNm, calculateDistanceNmPrecise } from "./AirportDatabase";
 import { FinancialEngine, type FlightFinancials } from "./FinancialEngine";
 import FuelEngine from "../fuel/FuelEngine";
-import { FlightStateMachine } from "./FlightStateMachine";
+import { FlightStateMachine, type FlightTrackingData } from "./FlightStateMachine";
 import CustomScenarioEngine, { type CustomScenario } from "./CustomScenarioEngine";
 import { MarketEngine } from "./MarketEngine";
 import { TransportEngine, type TransportMission } from "./TransportEngine";
@@ -106,7 +106,23 @@ export class CareerModule implements IModule {
   private _isEnabled: boolean = false;
   private lastLla: [number, number] | null = null;
   private lastSaveCumulativeTime: number = 0;
-  private landingHandledForCurrentFlight: boolean = false;
+  /** Timestamp + position of the last landing that was actually recorded. */
+  private lastLandingAtMs: number = 0;
+  private lastLandingCoords: [number, number, number] | null = null;
+  /** A confirmed takeoff starts a new flight episode. */
+  private takeoffSinceLastLanding: boolean = false;
+  /** Rate limit for the "no flight evidence" warning at the destination. */
+  private destArrivalEvidenceWarned: boolean = false;
+
+  /** Two landing signals closer than this belong to the same landing. */
+  static readonly LANDING_DUPLICATE_WINDOW_MS = 20000;
+  /** Maximum separation (NM) between two signals of the same landing. */
+  static readonly LANDING_DUPLICATE_DISTANCE_NM = 0.25;
+  /**
+   * Minimum airborne time before the 1 NM destination rule may settle a
+   * contract. Short hops are covered by the distance criterion below.
+   */
+  static readonly MIN_DIRECT_ARRIVAL_FLIGHT_MS = 15000;
 
   isEnabled(): boolean {
     return this._isEnabled;
@@ -188,7 +204,7 @@ export class CareerModule implements IModule {
           String(this.currentMission.aircraftId) !== String(data.id)
         ) {
           log.warn(`Aircraft changed to ${data.id} during active mission (${this.currentMission.aircraftId}). Auto-aborting contract.`);
-          this.currentMission = null;
+          this.clearActiveMission();
           this.saveData();
           Storage.delete("career_current_mission");
           Notify.warning("Active transport contract cancelled: Aircraft was changed.", "Career System");
@@ -453,9 +469,28 @@ export class CareerModule implements IModule {
 
       // After 3 seconds sustained on ground at destination
       if (this.destArrivalTimerMs >= 3000) {
-        this.destArrivalTimerMs = 0;
         const mission = this.currentMission;
         const tracking = this.stateMachine?.getTrackingData();
+
+        // Flight-evidence gate. The state machine refuses to record a flight
+        // that is shorter than 45 s AND shorter than 1 NM; this rule settles
+        // contracts on its own and must apply the very same evidence test.
+        // Without it a contract could be cashed in by stopping next to the
+        // destination without ever flying the route.
+        if (!this.hasFlightEvidence(mission, tracking)) {
+          if (!this.destArrivalEvidenceWarned) {
+            this.destArrivalEvidenceWarned = true;
+            log.warn(
+              `Arrival at ${dest.icao} without flight evidence (${(
+                mission.cumulativeFlownNm || 0
+              ).toFixed(2)} NM, ${Math.round((mission.elapsedFlightMs || 0) / 1000)}s). Contract stays open.`
+            );
+          }
+          this.destArrivalTimerMs = 0;
+          return;
+        }
+
+        this.destArrivalTimerMs = 0;
         const durationMs = tracking ? Date.now() - tracking.takeoffTimestamp : 60000;
         const flownDist = Math.max(
           tracking?.flownDistanceNm || 0,
@@ -466,7 +501,7 @@ export class CareerModule implements IModule {
         this.handleLanding({
           airportIcao: dest.icao,
           coordinates: tick.lla,
-          departureIcao: tracking?.departureIcao || this.currentMission.originIcao,
+          departureIcao: tracking?.departureIcao || mission.originIcao,
           departureCoords: tracking?.departureCoords,
           timestamp: Date.now(),
           flightDurationMs: Math.max(30000, durationMs),
@@ -477,7 +512,32 @@ export class CareerModule implements IModule {
       }
     } else {
       this.destArrivalTimerMs = 0;
+      this.destArrivalEvidenceWarned = false;
     }
+  }
+
+  /**
+   * True when the contract shows real flight progress: enough distance
+   * covered or enough airborne time. Mirrors the state machine's anti-glitch
+   * rule so both landing paths apply the same control.
+   */
+  private hasFlightEvidence(
+    mission: TransportMission,
+    tracking: FlightTrackingData | null | undefined
+  ): boolean {
+    const flownNm = Math.max(
+      Number.isFinite(tracking?.flownDistanceNm) ? tracking!.flownDistanceNm : 0,
+      Number.isFinite(mission.cumulativeFlownNm) ? mission.cumulativeFlownNm! : 0
+    );
+    const elapsedMs = Math.max(
+      Number.isFinite(mission.elapsedFlightMs) ? mission.elapsedFlightMs! : 0,
+      tracking ? Math.max(0, Date.now() - tracking.takeoffTimestamp) : 0
+    );
+    // Long contracts need a proportional share of the route, short hops are
+    // covered by the absolute 1 NM threshold.
+    const routeNm = Number.isFinite(mission.fixedDistanceNm) ? mission.fixedDistanceNm! : 0;
+    const requiredNm = Math.max(FlightStateMachine.MIN_TOTAL_FLIGHT_DIST_NM, routeNm * 0.05);
+    return flownNm >= requiredNm || elapsedMs >= CareerModule.MIN_DIRECT_ARRIVAL_FLIGHT_MS;
   }
 
   /**
@@ -555,11 +615,7 @@ export class CareerModule implements IModule {
       status: "crashed",
     });
 
-    this.currentMission = null;
-    this.fuelStartGal = null;
-    this.lastLla = null;
-    this.destArrivalTimerMs = 0;
-    this.landingHandledForCurrentFlight = true;
+    this.clearActiveMission();
     this.saveData();
     Storage.delete("career_current_mission");
 
@@ -585,7 +641,9 @@ export class CareerModule implements IModule {
   }
 
   private handleTakeoff(data: { airportIcao: string; coordinates: [number, number, number]; timestamp: number }): void {
-    this.landingHandledForCurrentFlight = false;
+    // A confirmed takeoff opens a new flight episode: a later landing can no
+    // longer be a duplicate of the landing that closed the previous one.
+    this.takeoffSinceLastLanding = true;
     const currentFuelGal = FuelEngine.currentFuelGal;
     if (FuelEngine.isActive && Number.isFinite(currentFuelGal)) {
       if (this.currentMission && Number.isFinite(this.currentMission.fuelStartGal)) {
@@ -632,11 +690,10 @@ export class CareerModule implements IModule {
     maxGForce: number;
     touchdownVsfpm: number;
   }): void {
-    if (this.landingHandledForCurrentFlight) {
+    if (this.isDuplicateLandingSignal(data)) {
       log.debug(`Ignoring duplicate landing signal at ${data.airportIcao}`);
       return;
     }
-    this.landingHandledForCurrentFlight = true;
 
     const { airportIcao, flightDurationMs, flownDistanceNm, maxGForce, touchdownVsfpm } = data;
     const rates = MarketEngine.getCurrentRates();
@@ -703,6 +760,26 @@ export class CareerModule implements IModule {
       );
 
       const isArrivalValid = airportIcao === activeMission.destinationIcao || distToDest <= 1.2;
+
+      // Flight-evidence gate. Both landing paths (the state machine and the
+      // 1 NM destination rule) end up here, so both must apply the same
+      // control: a contract is only paid out when the flight really
+      // happened. Without it a contract could be cashed in by jumping to
+      // the destination and stopping there. Expired and diverted contracts
+      // never pay out and are always recorded.
+      if (isArrivalValid && !isContractExpired) {
+        const tracking = this.stateMachine?.getTrackingData();
+        if (!this.hasFlightEvidence(activeMission, tracking)) {
+          log.warn(
+            `Landing at ${airportIcao} without flight evidence ` +
+              `(${(activeMission.cumulativeFlownNm || 0).toFixed(2)} NM, ` +
+              `${Math.round((activeMission.elapsedFlightMs || 0) / 1000)}s). Contract stays open.`
+          );
+          // The landing is not recorded: the contract stays open and the next
+          // landing at this spot must be able to close it.
+          return;
+        }
+      }
 
       if (isContractExpired) {
         flightStatus = "expired";
@@ -797,7 +874,7 @@ export class CareerModule implements IModule {
         log.warn(`Mission diverted. Landed at ${airportIcao} instead of ${activeMission.destinationIcao}`);
       }
 
-      this.currentMission = null;
+      this.clearActiveMission();
       Storage.write("career_current_mission", null);
     } else {
       // Free flights have no client revenue, but still incur the fuel consumed.
@@ -814,6 +891,12 @@ export class CareerModule implements IModule {
         </div>
       `;
     }
+
+    // The landing is accepted — remember it so a second signal for the very
+    // same touchdown is not counted twice.
+    this.lastLandingAtMs = Date.now();
+    this.lastLandingCoords = data.coordinates;
+    this.takeoffSinceLastLanding = false;
 
     // Record in Logbook
     const acKey = String(this.currentAircraftId);
@@ -856,6 +939,42 @@ export class CareerModule implements IModule {
       width: "max-w-md",
       buttons: [{ text: "Close", onClick: () => {}, style: "primary" }],
     });
+  }
+
+  /**
+   * A landing signal is a duplicate when it belongs to the landing that was
+   * already recorded: no confirmed takeoff happened in between and the two
+   * signals are close in time and position. The state machine and the 1 NM
+   * destination rule report the very same landing through different paths.
+   */
+  private isDuplicateLandingSignal(data: { coordinates: [number, number, number] }): boolean {
+    if (this.takeoffSinceLastLanding) return false;
+    if (!this.lastLandingCoords || this.lastLandingAtMs <= 0) return false;
+    if (Date.now() - this.lastLandingAtMs > CareerModule.LANDING_DUPLICATE_WINDOW_MS) return false;
+    const gapNm = calculateDistanceNm(
+      this.lastLandingCoords[0],
+      this.lastLandingCoords[1],
+      data.coordinates[0],
+      data.coordinates[1]
+    );
+    return gapNm <= CareerModule.LANDING_DUPLICATE_DISTANCE_NM;
+  }
+
+  /**
+   * Detaches the active contract from every holder (career state, transport
+   * board and persisted storage) so a closed contract can never be settled
+   * or paid out again.
+   */
+  private clearActiveMission(): void {
+    this.currentMission = null;
+    this.fuelStartGal = null;
+    this.lastLla = null;
+    this.destArrivalTimerMs = 0;
+    this.destArrivalEvidenceWarned = false;
+    const transport = (unsafeWindow as any).__efiTransportModule;
+    if (transport && typeof transport === "object" && "currentMission" in transport) {
+      transport.currentMission = null;
+    }
   }
 
   getTabDefinition(): TabDefinition {
