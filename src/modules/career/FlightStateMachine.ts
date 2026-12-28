@@ -41,6 +41,13 @@ export class FlightStateMachine {
   private pendingTouchGoMs: number = 0;
   private pendingBounceMs: number = 0;
   private pendingAirborneMs: number = 0;
+  /**
+   * Sustained ground-contact time accumulated while airborne. Flicker-tolerant:
+   * only reset by a genuinely sustained airborne period (see airborneStreakMs).
+   */
+  private groundHoldMs: number = 0;
+  /** Continuous airborne time since the last ground contact. */
+  private airborneStreakMs: number = 0;
   private tracking: FlightTrackingData | null = null;
   private initialLiftoffCoords: [number, number, number] | null = null;
   private lastTrackedLla: [number, number] | null = null;
@@ -76,6 +83,14 @@ export class FlightStateMachine {
   static readonly MIN_MARGINAL_AIRBORNE_MS = 1000;
   /** Below this speed the aircraft is no longer flying — a real bounce/abort. */
   static readonly MAX_TAKEOFF_BOUNCE_SPEED_KTS = 35;
+  /**
+   * Sustained ground contact (with flicker tolerance) required before a
+   * flight that never met the minimum evidence is aborted back to PARKED.
+   * Real GeoFS can briefly report an airborne spawn that settles straight
+   * back onto the runway; without this guard the state machine stays latched
+   * in an airborne state and reports a false IN_FLIGHT while parked.
+   */
+  static readonly PHANTOM_ABORT_GROUND_MS = 2500;
   /** How often the runway registry is re-read for the local ground level. */
   static readonly REGISTRY_LOOKUP_INTERVAL_MS = 60000;
   /**
@@ -276,6 +291,16 @@ export class FlightStateMachine {
 
       case FlightState.IN_FLIGHT:
         if (groundContact) {
+          this.airborneStreakMs = 0;
+          this.groundHoldMs += deltaMs;
+          // Phantom-flight recovery: a flight that never met the minimum
+          // evidence and is now stopped on the ground is a false/aborted
+          // flight, not a real landing — return to PARKED instead of staying
+          // latched airborne. Must run before the touchdown transition so a
+          // flickering ground signal cannot keep the machine stuck in IN_FLIGHT.
+          if (this.maybeAbortPhantomFlight(kias, lla)) {
+            break;
+          }
           // Bounce filter: ground contact must persist before a touchdown
           // counts — runway/physics jitter must not spam touchdown events.
           this.pendingTouchdownMs += deltaMs;
@@ -295,6 +320,10 @@ export class FlightStateMachine {
           }
         } else {
           this.pendingTouchdownMs = 0;
+          this.airborneStreakMs += deltaMs;
+          if (this.airborneStreakMs >= FlightStateMachine.MIN_MARGINAL_AIRBORNE_MS) {
+            this.groundHoldMs = 0;
+          }
         }
         break;
 
@@ -303,6 +332,10 @@ export class FlightStateMachine {
           // Touch-and-go needs SUSTAINED airborne evidence — a single airborne
           // flicker at speed is a runway bounce, not a go-around. This keeps
           // ground jitter from oscillating touchdown/touch-and-go forever.
+          this.airborneStreakMs += deltaMs;
+          if (this.airborneStreakMs >= FlightStateMachine.MIN_MARGINAL_AIRBORNE_MS) {
+            this.groundHoldMs = 0;
+          }
           this.pendingTouchGoMs += deltaMs;
           if (this.pendingTouchGoMs >= FlightStateMachine.MIN_TOUCHANDGO_AIRBORNE_MS) {
             log.info("Touch-and-Go detected! Aircraft airborne again. Continuing flight.");
@@ -315,12 +348,24 @@ export class FlightStateMachine {
         this.pendingTouchGoMs = 0;
 
         if (groundContact) {
+          this.airborneStreakMs = 0;
+          this.groundHoldMs += deltaMs;
+          // Abort a phantom/aborted flight before attempting to confirm a
+          // landing that the evidence test would reject anyway.
+          if (this.maybeAbortPhantomFlight(kias, lla)) {
+            break;
+          }
           this.groundContactTimeMs += deltaMs;
 
           // Confirm landing when on ground for 5s and speed < 25 kts
           if (this.groundContactTimeMs >= FlightStateMachine.MIN_LANDING_GROUND_TIME_MS && kias <= FlightStateMachine.MAX_LANDING_TAXI_SPEED) {
             this.handleConfirmedLanding(lla);
             this.transitionTo(FlightState.LANDING_CONFIRMED);
+          }
+        } else {
+          this.airborneStreakMs += deltaMs;
+          if (this.airborneStreakMs >= FlightStateMachine.MIN_MARGINAL_AIRBORNE_MS) {
+            this.groundHoldMs = 0;
           }
         }
         break;
@@ -342,6 +387,64 @@ export class FlightStateMachine {
     log.info("Airborne spawn/reconnect detected in PARKED state. Initializing in-flight tracking.");
     this.handleConfirmedTakeoff(lla);
     this.transitionTo(FlightState.IN_FLIGHT);
+  }
+
+  /**
+   * Aborts a phantom or aborted flight and returns to PARKED.
+   *
+   * A real GeoFS session can briefly report an airborne spawn (or a reconnect
+   * signal) that settles straight back onto the runway without ever meeting the
+   * minimum flight evidence (45 s or 1 NM). The machine then latches IN_FLIGHT
+   * and — because the ground-contact signal flickers, or the too-short "flight"
+   * fails the landing evidence test — never recovers, reporting a false
+   * IN_FLIGHT while the aircraft sits on the ground.
+   *
+   * This guard fires only when the aircraft is demonstrably stopped on the
+   * ground (sustained, flicker-tolerant contact with kias at or below the taxi
+   * speed) AND the flight never met the minimum evidence. The evidence test is
+   * identical to {@link handleConfirmedLanding}, so a real flight (which has
+   * the time or distance) is never aborted. No landing event is emitted: a
+   * phantom flight never counted.
+   *
+   * @returns true when the flight was aborted (caller should stop processing).
+   */
+  private maybeAbortPhantomFlight(kias: number, lla: [number, number, number]): boolean {
+    if (!this.tracking) return false;
+    if (kias > FlightStateMachine.MAX_LANDING_TAXI_SPEED) return false;
+    if (this.groundHoldMs < FlightStateMachine.PHANTOM_ABORT_GROUND_MS) return false;
+
+    const elapsedMs = Date.now() - this.tracking.takeoffTimestamp;
+    const directDistanceNm = calculateGreatCircleNm(
+      this.tracking.departureCoords[0],
+      this.tracking.departureCoords[1],
+      lla[0],
+      lla[1]
+    );
+    const flownDistanceNm = Math.max(directDistanceNm, this.tracking.flownDistanceNm);
+    if (
+      elapsedMs >= FlightStateMachine.MIN_TOTAL_FLIGHT_TIME_MS ||
+      flownDistanceNm >= FlightStateMachine.MIN_TOTAL_FLIGHT_DIST_NM
+    ) {
+      // Genuine flight evidence exists — let the normal landing confirmation run.
+      return false;
+    }
+
+    log.warn(
+      `Phantom/aborted flight: aircraft stopped on the ground with insufficient evidence (${(elapsedMs / 1000).toFixed(0)}s, ${flownDistanceNm.toFixed(2)} NM). Returning to PARKED.`
+    );
+    this.tracking = null;
+    this.lastTrackedLla = null;
+    this.initialLiftoffCoords = null;
+    this.liftoffAltitudeFt = null;
+    this.pendingTouchdownMs = 0;
+    this.pendingTouchGoMs = 0;
+    this.pendingBounceMs = 0;
+    this.pendingAirborneMs = 0;
+    this.groundContactTimeMs = 0;
+    this.groundHoldMs = 0;
+    this.airborneStreakMs = 0;
+    this.transitionTo(kias > 5 ? FlightState.TAXI : FlightState.PARKED);
+    return true;
   }
 
   /**
@@ -474,6 +577,8 @@ export class FlightStateMachine {
     this.pendingTouchGoMs = 0;
     this.pendingBounceMs = 0;
     this.pendingAirborneMs = 0;
+    this.groundHoldMs = 0;
+    this.airborneStreakMs = 0;
     this.tracking = null;
     this.initialLiftoffCoords = null;
     this.lastTrackedLla = null;

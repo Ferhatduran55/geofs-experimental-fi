@@ -293,6 +293,69 @@ describe("Landing control (flight state machine)", () => {
     }
     expect(landings).toBe(0);
   });
+
+  it("aborts a phantom airborne-spawn flight that settles back on the ground", async () => {
+    // Real GeoFS can report a brief airborne spawn that settles straight back
+    // onto the runway without ever meeting the flight evidence. The machine
+    // must recover to PARKED instead of staying latched IN_FLIGHT — the false
+    // IN_FLIGHT the live suite caught against the official GeoFS v4.
+    startAirborne();
+    expect(fsm.getState()).toBe(FlightState.IN_FLIGHT);
+
+    // Wheels on the ground, essentially stopped, no distance and no real
+    // flight time: a phantom flight, not a landing.
+    for (let i = 0; i < 40; i++) {
+      fsm.update(tick({ kias: 5, altitudeFt: 100, groundContact: true, lla: [41.2, 28.7, 30] }));
+    }
+
+    expect(landings).toBe(0);
+    expect(fsm.getState()).toBe(FlightState.PARKED);
+    expect(fsm.isAirborne()).toBe(false);
+    expect(fsm.getTrackingData()).toBeNull();
+  });
+
+  it("aborts a phantom flight even when the ground-contact signal flickers", async () => {
+    startAirborne();
+    // Ground contact flickers with short (< 1 s) airborne gaps. The
+    // flicker-tolerant accumulator must still reach the abort threshold and
+    // recover the machine instead of staying latched airborne.
+    for (let i = 0; i < 60; i++) {
+      const airborne = i % 5 === 4;
+      fsm.update(
+        tick({
+          kias: airborne ? 40 : 5,
+          altitudeFt: 100,
+          groundContact: !airborne,
+          lla: [41.2, 28.7, 30],
+        })
+      );
+    }
+
+    expect(landings).toBe(0);
+    expect(fsm.getState()).toBe(FlightState.PARKED);
+    expect(fsm.isAirborne()).toBe(false);
+  });
+
+  it("does not abort a real flight that has enough distance evidence", async () => {
+    // A genuine (if short) flight with real distance must not be aborted: the
+    // evidence test in the recovery guard is identical to the landing test.
+    startAirborne();
+    // Fly ~3 NM worth of ground position away from the departure point.
+    for (let i = 0; i < 60; i++) {
+      fsm.update(
+        tick({
+          kias: i < 20 ? 60 : 10,
+          altitudeFt: 100,
+          groundContact: true,
+          lla: [41.2 + (i * 0.01), 28.7, 30],
+        })
+      );
+    }
+    // The landing is confirmed (distance >= 1 NM), never aborted.
+    expect(landings).toBe(1);
+    expect(fsm.isAirborne()).toBe(false);
+    expect(fsm.getTrackingData()).toBeNull();
+  });
 });
 
 describe("Career settlement control", () => {

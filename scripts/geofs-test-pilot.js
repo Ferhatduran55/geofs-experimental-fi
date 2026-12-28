@@ -965,6 +965,11 @@
     title: "Live session: telemetry flows and no module errors",
     group: "telemetry",
     covers: [], // infrastructure
+    // Above the 30 000 ms threshold so the CI quick mode keeps the full
+    // budget: on a loaded real page t.wait() wall-clock overshoots and the
+    // default 20 s (capped to 12 s in quick mode) timed out even though the
+    // page was responsive.
+    timeoutMs: 35000,
     steps: {
       "observe a live telemetry window": async (t) => {
         const bus = t.fa.core.eventBus;

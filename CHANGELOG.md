@@ -50,6 +50,17 @@ page; the userscript's configured update channel remains Greasy Fork.
 - **An empty aircraft pool skips the offer** instead of throwing.
 - **Clearing the dispatch board clears the career contract** as well, so an
   aborted contract can never be paid out later.
+- **A false airborne spawn no longer latches a phantom flight.** The live suite
+  against the deployed official GeoFS v4 exposed that a brief airborne signal
+  at spawn (which the offline mock never reproduces) latched the state machine
+  into `IN_FLIGHT` while the aircraft sat on the ground, and it never recovered
+  — the ground-contact signal flickers, so the touchdown threshold never fired,
+  and the too-short "flight" failed the landing evidence test and left the
+  machine stuck airborne. A new phantom-flight recovery now returns the machine
+  to `PARKED` when the aircraft is demonstrably stopped on the ground
+  (sustained, flicker-tolerant contact at taxi speed) **and** the flight never
+  met the minimum evidence (45 s / 1 NM) — the same anti-glitch test the
+  landing path already uses, so a real flight is never aborted.
 
 ### Changed
 
@@ -59,6 +70,9 @@ page; the userscript's configured update channel remains Greasy Fork.
 - `scripts/geofs-live-dummy.mjs` honours `EFI_BROWSER_PATH` (or `CHROME_PATH`)
   as an explicit browser override, so the live suite can run on machines where
   no browser is installed.
+- The `session-watchdog` pilot scenario now carries an explicit timeout above
+  the CI quick-mode cap; on a loaded real page the pacing overshot the default
+  budget and the scenario timed out even though telemetry was flowing.
 
 ### Documentation & types
 
