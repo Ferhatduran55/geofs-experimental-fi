@@ -1,6 +1,6 @@
 {
   "name": "@ferhatduran55/geofs-experimental-fi",
-  "version": "0.8.4",
+  "version": "0.8.3",
   "description": "Experimental userscript adding fuel, radar, aircraft configuration, markers, and career tools to GeoFS.",
   "author": "Ferhatduran55",
   "homepage": "https://github.com/Ferhatduran55/geofs-experimental-fi#readme",
@@ -89,7 +89,7 @@
     "@types/greasemonkey": "^4.0.7",
     "@types/node": "^22.20.8",
     "autoprefixer": "^10.7.1",
-    "jsdom": "^26.1.0",
+    "jsdom": "^31.3.0",
     "postcss": "^8.5.34",
     "tailwindcss": "^3.4.19",
     "typescript": "^5.9.3",
@@ -104,5 +104,8 @@
     "@solid-primitives/timer": "^1.4.2",
     "solid-js": "^1.9.7",
     "solid-sonner": "^0.2.8"
+  },
+  "overrides": {
+    "parse5": "^8.1.1"
   }
 }

@@ -388,14 +388,6 @@ export class SafeFlightLauncher {
         const geofs = (unsafeWindow as any).geofs;
         const instance = geofs?.aircraft?.instance;
 
-        // Keep Cesium rendering while the aircraft model loads (frozen test
-        // runs never paint — the check below keeps them unpainted).
-        if (typeof geofs?.api?.viewer?.scene?.requestRender === "function" && !(globalThis as any).__efiNoRender) {
-          try {
-            geofs.api.viewer.scene.requestRender();
-          } catch (_) {}
-        }
-
         const hasPosition =
           Array.isArray(instance?.llaLocation) && instance.llaLocation.length >= 3;
         const hasPhysicsAndModel = Boolean(
@@ -419,6 +411,25 @@ export class SafeFlightLauncher {
           finish(false);
         }
       };
+
+      // Kick the render loop once so a Cesium page in requestRenderMode still
+      // paints while the model loads. Do NOT force requestRender() on every
+      // poll tick: on the real page the main thread is already saturated
+      // compiling the new model (glTF decode + oriented-bounding-box build,
+      // observed wedging as `fromOrientedBoundingBox`). Forcing a render every
+      // 100 ms re-enters that synchronous work on the same thread, so the
+      // decode never finishes and the page appears frozen in a loop. The
+      // launcher already unpauses GeoFS before loading, so its own render
+      // loop is running; the single kick here is only for requestRenderMode.
+      if (
+        typeof (unsafeWindow as any).geofs?.api?.viewer?.scene?.requestRender ===
+          "function" &&
+        !(globalThis as any).__efiNoRender
+      ) {
+        try {
+          (unsafeWindow as any).geofs.api.viewer.scene.requestRender();
+        } catch (_) {}
+      }
 
       if (
         loadRequest &&

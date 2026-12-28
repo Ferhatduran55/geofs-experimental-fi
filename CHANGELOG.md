@@ -14,7 +14,7 @@ Release binaries are attached to the
 [GitHub Releases](https://github.com/Ferhatduran55/geofs-experimental-fi/releases)
 page; the userscript's configured update channel remains Greasy Fork.
 
-## [0.8.4] - 2026-12-28
+## [Unreleased]
 
 ### Fixed
 
@@ -31,6 +31,17 @@ page; the userscript's configured update channel remains Greasy Fork.
   live suite can verify the parking brake is recognised against the real page.
   Also corrected `SafeFlightLauncher` setting the non-existent `parkingBrakes`
   property — it now sets the canonical `parkingBrake`.
+- **Accepting a contract no longer freezes the page while the aircraft model
+  loads.** When a job was accepted, the launcher's aircraft-readiness poll
+  forced a Cesium `scene.requestRender()` on every 100 ms tick. On the real
+  page the main thread is already saturated compiling the new model (glTF
+  decode + the oriented-bounding-box build shown as
+  `fromOrientedBoundingBox` in the stack), so forcing a render every tick
+  re-entered that synchronous work and the decode never got a quiet frame to
+  finish — the page appeared frozen in a loop. The launcher already unpauses
+  GeoFS before loading, so its own render loop is running; the readiness poll
+  now kicks the render loop once and then checks readiness without forcing
+  renders, letting the model compile and the aircraft change complete smoothly.
 
 ## [0.8.3] - 2026-12-28
 
