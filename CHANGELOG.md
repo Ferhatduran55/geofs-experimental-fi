@@ -14,7 +14,10 @@ Release binaries are attached to the
 [GitHub Releases](https://github.com/Ferhatduran55/geofs-experimental-fi/releases)
 page; the userscript's configured update channel remains Greasy Fork.
 
-## [Unreleased]
+## [0.8.3] - 2026-12-28
+
+Career/transport flight-evidence hardening and GeoFS v4 type synchronization,
+verified against the deployed official GeoFS v4 build (`geofs.js?kc=78`).
 
 ### Fixed
 
