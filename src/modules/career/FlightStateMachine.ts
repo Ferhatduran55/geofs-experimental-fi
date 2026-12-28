@@ -37,7 +37,6 @@ export class FlightStateMachine {
   // Timers & Hysteresis counters
   private airborneTimeMs: number = 0;
   private groundContactTimeMs: number = 0;
-  private pendingTouchdownMs: number = 0;
   private pendingTouchGoMs: number = 0;
   private pendingBounceMs: number = 0;
   private pendingAirborneMs: number = 0;
@@ -306,9 +305,13 @@ export class FlightStateMachine {
           }
           // Bounce filter: ground contact must persist before a touchdown
           // counts — runway/physics jitter must not spam touchdown events.
-          this.pendingTouchdownMs += deltaMs;
-          if (this.pendingTouchdownMs >= FlightStateMachine.MIN_TOUCHDOWN_CONTACT_MS) {
-            this.pendingTouchdownMs = 0;
+          // The gate uses the flicker-tolerant groundHoldMs accumulator
+          // (reset only by a sustained airborne period), not a raw contact
+          // counter that a one-frame airborne flicker would reset: on the
+          // real page the contact signal flickers at tick level, and a raw
+          // counter would never reach the threshold, leaving the machine
+          // stuck in IN_FLIGHT instead of reaching the touchdown/landing path.
+          if (this.groundHoldMs >= FlightStateMachine.MIN_TOUCHDOWN_CONTACT_MS) {
             this.groundContactTimeMs = 0;
             if (this.tracking) {
               this.tracking.touchdownVsfpm = verticalSpeedFpm;
@@ -322,7 +325,6 @@ export class FlightStateMachine {
             this.transitionTo(FlightState.TOUCHDOWN_PENDING);
           }
         } else {
-          this.pendingTouchdownMs = 0;
           this.airborneStreakMs += deltaMs;
           if (this.airborneStreakMs >= FlightStateMachine.MIN_MARGINAL_AIRBORNE_MS) {
             this.groundHoldMs = 0;
@@ -439,7 +441,6 @@ export class FlightStateMachine {
     this.lastTrackedLla = null;
     this.initialLiftoffCoords = null;
     this.liftoffAltitudeFt = null;
-    this.pendingTouchdownMs = 0;
     this.pendingTouchGoMs = 0;
     this.pendingBounceMs = 0;
     this.pendingAirborneMs = 0;
@@ -576,7 +577,6 @@ export class FlightStateMachine {
     this.state = FlightState.PARKED;
     this.airborneTimeMs = 0;
     this.groundContactTimeMs = 0;
-    this.pendingTouchdownMs = 0;
     this.pendingTouchGoMs = 0;
     this.pendingBounceMs = 0;
     this.pendingAirborneMs = 0;

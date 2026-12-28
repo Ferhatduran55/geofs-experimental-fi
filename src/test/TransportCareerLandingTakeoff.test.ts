@@ -356,6 +356,31 @@ describe("Landing control (flight state machine)", () => {
     expect(fsm.isAirborne()).toBe(false);
     expect(fsm.getTrackingData()).toBeNull();
   });
+
+  it("reaches the landing path despite a flickering ground-contact signal", async () => {
+    // On the real page the wheel-contact signal flickers at tick level. The
+    // touchdown gate must be flicker-tolerant: a raw contact counter would be
+    // reset by each airborne flicker and never reach the threshold, leaving
+    // the machine stuck in IN_FLIGHT instead of confirming the landing.
+    startAirborne();
+    // Give the flight enough distance evidence that the abort guard cannot
+    // fire, then descend with flickering ground contact for long enough that
+    // the 5 s landing-confirmation contact time still accumulates.
+    for (let i = 0; i < 100; i++) {
+      const airborne = i % 4 === 3; // every 4th frame loses contact
+      fsm.update(
+        tick({
+          kias: airborne ? 60 : 10,
+          altitudeFt: 100,
+          groundContact: !airborne,
+          lla: [41.2 + (i * 0.01), 28.7, 30],
+        })
+      );
+    }
+    // The landing still confirms despite the flicker.
+    expect(landings).toBe(1);
+    expect(fsm.isAirborne()).toBe(false);
+  });
 });
 
 describe("Career settlement control", () => {

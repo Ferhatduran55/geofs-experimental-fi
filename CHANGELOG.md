@@ -68,6 +68,14 @@ page; the userscript's configured update channel remains Greasy Fork.
   (sustained, flicker-tolerant contact at taxi speed) **and** the flight never
   met the minimum evidence (45 s / 1 NM) — the same anti-glitch test the
   landing path already uses, so a real flight is never aborted.
+- **The touchdown gate is flicker-tolerant.** The bounce filter that guards the
+  touchdown transition used a raw ground-contact counter that a single
+  airborne frame reset to zero. On the real GeoFS page the wheel-contact signal
+  flickers at tick level, so the counter never reached the threshold and the
+  machine stayed stuck in `IN_FLIGHT` instead of reaching the touchdown and
+  landing/abort path. The gate now uses the flicker-tolerant ground-hold
+  accumulator (reset only by a sustained airborne period), so a real landing
+  still confirms and a phantom flight reaches the recovery path.
 
 ### Changed
 
