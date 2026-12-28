@@ -416,6 +416,18 @@ export function findNearestAirport(lat: number, lon: number): AirportInfo {
 export const MAX_DISPATCH_IDENTIFIER_NM = 10;
 
 /**
+ * Maximum distance (NM) at which the nearest runway row's elevation is still
+ * considered a usable stand-in for the local ground level.
+ *
+ * Beyond this radius the aircraft is no longer "near a field": the nearest
+ * registry row's elevation is unrelated to the terrain actually beneath the
+ * aircraft, so using it as a ground reference would turn a MSL altitude into a
+ * meaningless height above ground. Returning null (unknown) keeps the state
+ * machine on its relative-evidence path instead of a wrong AGL.
+ */
+export const MAX_GROUND_ELEVATION_DISTANCE_NM = 50;
+
+/**
  * Elevation (ft MSL) of the ground around a position, or null when the
  * runway registry carries no usable information.
  *
@@ -438,6 +450,9 @@ export function findNearestGroundElevationFt(lat: number, lon: number): number |
       nearest = allRunways[i];
     }
   }
+  // A runway far from the aircraft is not the local terrain: its elevation
+  // would corrupt the height-above-ground computation. Honour "unknown".
+  if (minDist > MAX_GROUND_ELEVATION_DISTANCE_NM) return null;
   const elevation = Number(nearest.elevationFt);
   if (!Number.isFinite(elevation) || elevation <= 0) return null;
   return elevation;

@@ -28,6 +28,13 @@ page; the userscript's configured update channel remains Greasy Fork.
   elevation, the ground level is now honestly "unknown" and the state machine
   demands an unambiguous flight profile instead of pretending the terrain sits
   at sea level.
+- **A distant runway is no longer used as the local ground level.**
+  `findNearestGroundElevationFt` previously returned the nearest registry row's
+  elevation no matter how far away it was, so an aircraft over the open ocean
+  could inherit a far-off field's elevation and turn a MSL altitude into a
+  meaningless height above ground. The nearest row is now honoured only within
+  `MAX_GROUND_ELEVATION_DISTANCE_NM` (50 NM); beyond that the ground level is
+  reported as unknown.
 - **The climb gate is field-independent.** The 100 ft climb is measured from the
   altitude at liftoff, so it means the same thing at every airport.
 - **Runway jitter no longer loses the departure.** A single frame of wheel
