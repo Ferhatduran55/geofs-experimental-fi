@@ -695,9 +695,11 @@
         t.note(offers.length + " offer(s), all on named airports");
       },
       "a parked aircraft reports no phantom takeoff": async (t) => {
-        // A touchdown needs 800 ms of wheel contact plus 5 s before the
-        // landing is confirmed, so let the state machine settle first.
-        await t.wait(7000);
+        // Real GeoFS spawns the aircraft airborne, so the machine latches
+        // IN_FLIGHT at spawn and the aircraft then descends and lands — a
+        // phantom flight. Give the descent, touchdown and the phantom-abort
+        // recovery enough wall-clock to settle before asserting.
+        await t.wait(15000);
         const inst = t.geofs.aircraft.instance;
         const groundContact = inst.groundContact === true;
         const values = (t.geofs.animation && t.geofs.animation.values) || {};

@@ -86,11 +86,14 @@ export class FlightStateMachine {
   /**
    * Sustained ground contact (with flicker tolerance) required before a
    * flight that never met the minimum evidence is aborted back to PARKED.
-   * Real GeoFS can briefly report an airborne spawn that settles straight
-   * back onto the runway; without this guard the state machine stays latched
-   * in an airborne state and reports a false IN_FLIGHT while parked.
+   * Real GeoFS spawns the aircraft airborne, so the machine latches IN_FLIGHT
+   * at spawn and the aircraft then descends and lands — a phantom flight that
+   * never met the evidence. The threshold is kept short so the recovery fires
+   * promptly once the aircraft is stopped on the ground; it is safe because it
+   * only fires when the aircraft is at taxi speed (stopped) AND the flight
+   * never met the minimum evidence, so a real landing is never aborted.
    */
-  static readonly PHANTOM_ABORT_GROUND_MS = 2500;
+  static readonly PHANTOM_ABORT_GROUND_MS = 1500;
   /** How often the runway registry is re-read for the local ground level. */
   static readonly REGISTRY_LOOKUP_INTERVAL_MS = 60000;
   /**
