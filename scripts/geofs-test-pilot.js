@@ -238,6 +238,7 @@
     ctx.dom = ctx.deps.document;
     ctx.storage = fa.Storage;
     ctx.instruments = ctx.deps.instruments;
+    ctx.controls = ctx.deps.controls;
     ctx.expect = function (cond, msg) {
       ctx.assert(cond, msg);
     };
@@ -375,6 +376,40 @@
           "ticks handled " + s0.ticksHandled + " → " + s1.ticksHandled +
             ", fuel " + Number(s0.fuelPercentage).toFixed(2) + "% → " + Number(s1.fuelPercentage).toFixed(2) + "%"
         );
+      },
+      "parking brake is recognised as set for refuel (issue #35)": async (t) => {
+        // The parking brake is a separate toggle from the held brake pad: it
+        // lives on the global controls object (controls.parkingBrake) and does
+        // NOT set aircraft.brakesOn. The fuel gate must still recognise it,
+        // otherwise a parked aircraft with only the parking brake set can never
+        // refuel. Verify the read path against the live page.
+        const controls = t.controls;
+        const inst = t.geofs && t.geofs.aircraft && t.geofs.aircraft.instance;
+        t.expect(!!controls, "global controls object not available");
+        t.expect(!!inst, "aircraft instance not available");
+
+        // Clear any held brake pad so only the parking brake is in play.
+        if (controls) controls.brakes = 0;
+        if (inst) inst.brakesOn = false;
+        if (controls) controls.parkingBrake = 0;
+        await t.wait(700); // let the fuel tab's 500 ms interval settle
+
+        const before = t.state("fuel").refuelConditions;
+        t.note("brakesOn with parking brake off: " + before.brakesOn);
+
+        // Engage the parking brake only.
+        if (controls) controls.parkingBrake = 1;
+        await t.wait(700);
+
+        const after = t.state("fuel").refuelConditions;
+        t.note("brakesOn with parking brake on: " + after.brakesOn);
+        t.expect(after.brakesOn === true, "fuel gate did not recognise the parking brake as set");
+
+        // Disengage and confirm it drops back.
+        if (controls) controls.parkingBrake = 0;
+        await t.wait(700);
+        const cleared = t.state("fuel").refuelConditions;
+        t.expect(cleared.brakesOn === false, "fuel gate still reports brakes on after disengaging");
       },
     },
   });

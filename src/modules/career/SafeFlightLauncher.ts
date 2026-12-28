@@ -296,7 +296,7 @@ export class SafeFlightLauncher {
       if (controls) {
         controls.throttle = 0;
         controls.brakes = 1;
-        controls.parkingBrakes = 1;
+        controls.parkingBrake = 1;
         controls.airbrakes = 0;
         controls.pitch = 0;
         controls.roll = 0;

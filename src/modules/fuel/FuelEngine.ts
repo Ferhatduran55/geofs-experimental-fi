@@ -3,6 +3,7 @@ import InstrumentManager from "../../shared/InstrumentManager";
 import { isGeoFSPaused } from "../../core/GeoFSRuntime";
 import Storage from "../../shared/Storage";
 import { getAircraftFuelPreset, type AircraftFuelPreset } from "../../assets/json/AircraftFuelDefs";
+import type { RefuelConditions } from "./refuelConditions";
 import AircraftSetupStore from "../aircraft-config/AircraftSetupStore";
 
 const log = Logger.create("FuelEngine");
@@ -31,6 +32,19 @@ export class FuelEngine {
   static lastUpdateTime: number = 0;
   /** Test harness observability: flight:tick events accepted while active. */
   static ticksHandled: number = 0;
+
+  /**
+   * Test harness observability: the last refuel-condition snapshot evaluated
+   * by the fuel tab. Exposed so the live suite can verify that the parking
+   * brake is recognised as engaged (issue #35).
+   */
+  static lastRefuelConditions: RefuelConditions = {
+    onGround: false,
+    brakesOn: false,
+    lowSpeed: false,
+    enginesOff: false,
+  };
+  static canRefuel: boolean = false;
 
   static capacityMultiplier: number = 1.0;
   static consumptionMultiplier: number = 1.0;

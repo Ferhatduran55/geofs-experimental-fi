@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
+import { evaluateRefuelConditions } from "../modules/fuel/refuelConditions";
 
 interface PilotApi {
   SCENARIOS: Array<{
@@ -214,6 +215,9 @@ function makeStubDeps() {
     llaLocation: [41.25, 29, 304.8],
   };
 
+  // Global GeoFS controls object; the fuel gate reads parkingBrake from it.
+  const controls = { setEngineThrottles: () => undefined, brakes: 0, parkingBrake: 0 };
+
   const mkModule = (id: string, extra: any = {}) => ({
     id,
     name: "module-" + id,
@@ -228,7 +232,14 @@ function makeStubDeps() {
     [
       "fuel",
       mkModule("fuel", {
-        getState: () => ({ ...fuelState }),
+        getState: () => ({
+          ...fuelState,
+          canRefuel: (() => {
+            const c = evaluateRefuelConditions(instance, controls);
+            return Object.values(c).every((v) => v === true);
+          })(),
+          refuelConditions: evaluateRefuelConditions(instance, controls),
+        }),
       }),
     ],
     [
@@ -440,7 +451,7 @@ function makeStubDeps() {
       },
     },
     geofs: { version: 4, aircraft: { instance } },
-    controls: { setEngineThrottles: () => undefined },
+    controls,
     now: () => Date.now(),
     wait: (ms: number) => new Promise((r) => setTimeout(r, Math.min(ms, 1))),
     timeout: () => new Promise<void>(() => undefined),

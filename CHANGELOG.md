@@ -14,6 +14,24 @@ Release binaries are attached to the
 [GitHub Releases](https://github.com/Ferhatduran55/geofs-experimental-fi/releases)
 page; the userscript's configured update channel remains Greasy Fork.
 
+## [0.8.4] - 2026-12-28
+
+### Fixed
+
+- **The parking brake is now recognised as set for refuel (issue #35).** The
+  fuel tab's safety gate only checked `aircraft.brakesOn`, which reflects the
+  held wheel-brake pad (the Space key) — not the parking brake. The parking
+  brake is a separate toggle whose state lives in `controls.parkingBrake`;
+  engaging it never set `aircraft.brakesOn`, so a parked aircraft with only the
+  parking brake set could never satisfy the brakes condition and the refuel
+  buttons stayed hidden. The gate now accepts either the brake pad or the
+  parking brake (read tolerantly, singular `parkingBrake` with a `parkingBrakes`
+  fallback). The refuel-condition logic is extracted into a pure, testable
+  `refuelConditions` module, and the fuel tab publishes the last snapshot so the
+  live suite can verify the parking brake is recognised against the real page.
+  Also corrected `SafeFlightLauncher` setting the non-existent `parkingBrakes`
+  property — it now sets the canonical `parkingBrake`.
+
 ## [0.8.3] - 2026-12-28
 
 Career/transport flight-evidence hardening and GeoFS v4 type synchronization,
