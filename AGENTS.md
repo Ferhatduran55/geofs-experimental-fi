@@ -53,6 +53,9 @@ If `npm run check` is green, the repository is healthy and you can start working
 
 ## Cloud simulation — GitHub Actions + Vercel dashboard
 
+- `CHANGELOG.md` — the release history (Keep a Changelog format). Add an entry
+  to the `Unreleased` section for every user-visible change; it is promoted at
+  release time.
 - `.github/workflows/simulation.yml` runs the **live simulation suite** in the cloud:
   - **live-suite** — the full live-dummy suite (`--url https://www.geo-fs.com/geofs.php?v=4 --launch auto --with-pilot --aircraft all`) against the **deployed official GeoFS v4**, on every push/PR, daily, and on manual dispatch. This is THE gate. The mock page is not trusted as a gate.
   - **publish** — pushes the newest `report.json` + screenshots to the orphan `test-reports` branch (single-commit force push, never merged).

@@ -364,6 +364,9 @@ declare class Overlay {
     positionFromParentRotation(): any;
 }
 
+/** The global GeoFS HUD indicator class (also reachable as geofs.gui.Indicator). */
+type GeoFSIndicatorClass = typeof Indicator;
+
 declare class Indicator {
     constructor(e: any);
     definition: InstrumentDef;
@@ -497,6 +500,20 @@ declare namespace geofs {
     let WGS84TileSize: number;
     let includes: Record<string, any>;
     let initialRunways: number[][];
+    /** True once GeoFS finished booting and the aircraft is available. */
+    let isReady: boolean;
+    /** Simulation pause state (mirrors togglePause()/isPaused()). */
+    let paused: boolean;
+    /**
+     * Global major-runway database: lon cell -> lat cell -> runway rows.
+     * Rows are positional ([length, width, heading, lat, lon, …]) and carry
+     * no airport identity.
+     */
+    let majorRunwayGrid: Record<string, Record<string, any[]>>;
+    /** Loads another aircraft by id; returns false when GeoFS rejects it. */
+    function setAircraft(e: number | string): any;
+    /** Pauses/resumes the simulation. */
+    function setPaused(e: boolean): void;
     let initialCoordinates: { 0: number, 1: number, 2: number, 3: number, 4: boolean }; // {0: 31.86196550220764, 1: 35.22646086580915, 2: 0, 3: 11.783107529145402, 4: true}
     let lastFlightDefault: any;
     let lastFlight: any;
@@ -776,6 +793,7 @@ declare namespace geofs {
     function saveFlight(e?: any): void;
     function clearSavedFlight(): void;
     function savePreferences(): void;
+    function savePreferencesPanel(): void;
     function resetPreferences(e?: boolean): void;
     function readPreferences(e?: Function): void;
     function populateCopilotVoices(): void;
@@ -944,6 +962,10 @@ declare namespace geofs {
         function triggerExplicitRendering(): void;
         function addFrameCallback(e: Function, t?: string, a?: number): number;
         function removeFrameCallback(e: number, t?: string): void;
+        /** Registers a callback for a named GeoFS lifecycle event. */
+        function addCallback(e: string, t: Function): void;
+        /** Pauses/resumes the simulation through the public API. */
+        function pause(e: boolean): void;
         function frameCallbackWrapper(e: number, t?: number): void;
         function setOutsideShadowDistance(e: number): void;
         function configureOutsideView(): void;
@@ -1430,6 +1452,8 @@ declare namespace geofs {
         let nearRunways: Record<string, any>;
         let runwaysCheckTimeout: any;
         let tempRunways: Record<string, any>;
+        /** Full runway collection: keyed by id, or a plain array of records. */
+        let runways: Record<string, any> | any[];
         let lastRunwayTestLocation: number[];
         let runwayNumberLimit: number;
         let refreshRate: number;
@@ -1597,6 +1621,10 @@ declare namespace geofs {
         let _default: number;
         let defaultDefinition: any;
         let instance: Aircraft;
+        /** Aircraft catalogue: keyed by id, or a plain array of records. */
+        let list: Record<string, any> | any[];
+        /** Loads another aircraft by id; returns false when GeoFS rejects it. */
+        function loadAircraft(e: number | string): any;
 
         namespace engine {
             function init(engineObj: any): void;
@@ -1750,6 +1778,10 @@ declare namespace geofs {
         let radianRoll: number;
         let dotAircraftForward: number;
         function init(e?: any): void;
+        /** Switches the active camera view by index. */
+        function setCurrentView(e: number): void;
+        /** Points the camera at another object (e.g. a freshly loaded plane). */
+        function setTarget(e: any): void;
         function setFOV(e: number): void;
         function increaseFOV(e?: number): void;
         function decreaseFOV(e?: number): void;
@@ -1977,6 +2009,14 @@ declare namespace geofs {
         function setTooltipVisibility(e: boolean): void;
         function showWeather(): void;
         function hideWeather(): void;
+    }
+
+    namespace gui {
+        /**
+         * GeoFS' own HUD indicator class. The extension registers its
+         * instruments through it (falling back to the global `Indicator`).
+         */
+        let Indicator: GeoFSIndicatorClass;
     }
 
     namespace fx {

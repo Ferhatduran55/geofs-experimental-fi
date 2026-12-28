@@ -11,6 +11,12 @@ An experimental userscript that adds an enhanced flight interface and optional s
 - **Profiles and diagnostics:** saved configuration profiles, developer diagnostics, and a searchable watchlog.
 - **Persistent settings:** preferences and profiles are stored by the userscript manager and restored in later sessions.
 
+## Changelog
+
+Release notes for every version live in [CHANGELOG.md](CHANGELOG.md); versioned
+builds are attached to the [GitHub Releases](https://github.com/Ferhatduran55/geofs-experimental-fi/releases)
+page.
+
 ## Installation
 
 1. Install a userscript manager such as [Tampermonkey](https://www.tampermonkey.net/).

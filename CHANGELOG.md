@@ -1,0 +1,144 @@
+# Changelog
+
+All notable changes to the **Experimental Flight Interface** userscript are
+documented here.
+
+The script targets the official **GeoFS 4.0** release
+(`https://www.geo-fs.com/geofs.php?v=4`) and the v4 beta host
+(`https://beta.geo-fs.com/geofs.php?v=4`).
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+Release binaries are attached to the
+[GitHub Releases](https://github.com/Ferhatduran55/geofs-experimental-fi/releases)
+page; the userscript's configured update channel remains Greasy Fork.
+
+## [Unreleased]
+
+### Fixed
+
+- **Takeoff control now works above sea level.** "Airborne" was decided from the
+  MSL altitude, so a high-elevation field (Denver, ~5 400 ft) satisfied every
+  threshold while the aircraft was still on the runway — a single frame of lost
+  wheel contact confirmed a phantom takeoff. The decision is now taken from the
+  height above the **local** ground level (wheels-on altitude first, runway
+  registry as the fallback).
+- **No more sea-level fallback.** When the runway registry carries no usable
+  elevation, the ground level is now honestly "unknown" and the state machine
+  demands an unambiguous flight profile instead of pretending the terrain sits
+  at sea level.
+- **The climb gate is field-independent.** The 100 ft climb is measured from the
+  altitude at liftoff, so it means the same thing at every airport.
+- **Runway jitter no longer loses the departure.** A single frame of wheel
+  contact used to throw the aircraft back to the takeoff roll; the climb is
+  now only abandoned on sustained contact or a real speed drop.
+- **Late-joined departures are validated** instead of being announced as an
+  instant takeoff, and touch-and-go needs sustained airborne evidence.
+- **Contracts can no longer be cashed in without flying them.** Both landing
+  paths (the state machine and the 1 NM destination rule) apply the same
+  flight-evidence gate, so teleporting to the destination and stopping there
+  no longer pays out. Expired and diverted contracts never pay out and are
+  still recorded.
+- **No double settlement.** Duplicate landing signals from the two overlapping
+  landing paths are suppressed, and a closed contract is detached from career
+  state, the dispatch board and storage together.
+- **Dispatch never offers a pseudo airport.** GeoFS keeps identity-less numeric
+  runway rows (such as `RWY-419`) in its registry; those are now filtered out
+  of the destination pool, the departure resolves to the nearest *named*
+  airport, and a 2 NM minimum separation is enforced.
+- **An empty aircraft pool skips the offer** instead of throwing.
+- **Clearing the dispatch board clears the career contract** as well, so an
+  aborted contract can never be paid out later.
+
+### Changed
+
+- The live pilot gained a `landing-takeoff-control` feature scenario and now
+  flies the route in the destination-arrival scenario instead of teleporting
+  into place.
+- `scripts/geofs-live-dummy.mjs` honours `EFI_BROWSER_PATH` (or `CHROME_PATH`)
+  as an explicit browser override, so the live suite can run on machines where
+  no browser is installed.
+
+### Documentation & types
+
+- Added a `CHANGELOG.md` with the full release history.
+- `src/types/geofs.d.ts`: declared the GeoFS v4 surface the extension actually
+  uses but that was missing — `geofs.isReady`, `geofs.paused`,
+  `geofs.setAircraft`, `geofs.setPaused`, `geofs.savePreferencesPanel`,
+  `geofs.majorRunwayGrid`, `geofs.gui.Indicator`, `geofs.runways.runways`,
+  `geofs.aircraft.list`, `geofs.aircraft.loadAircraft`, `geofs.api.addCallback`,
+  `geofs.api.pause`, `geofs.api.map`, `geofs.camera.setCurrentView` and
+  `geofs.camera.setTarget`.
+- `src/types/index.d.ts`: replaced the stale `TransportMission` and
+  `FlightRecord` shapes with the real contract records, added the airport
+  registry record (including the `synthetic` flag), the flight-state machine
+  contract and the market types, and removed the legacy globals that no longer
+  exist in the codebase (`FlightStorage`, `Career`, `Market`, `Aircraft`,
+  `Props`, `Reactive`, `Marker`) together with the ones that are now owned by
+  a module (`StorageOptions`, `LogLevel`, `NotificationType`,
+  `AircraftSaveData`, …). The file header now states which kind of type
+  belongs there.
+
+### Tests
+
+- New focused suite `src/test/TransportCareerLandingTakeoff.test.ts` —
+  20 regressions covering takeoff control, landing, evidence gating, dispatch
+  selection and board/career synchronization. 14 of them fail against the
+  previous sources.
+- New `src/test/GeoFSTypeDeclarations.test.ts` — asserts that every
+  `geofs.*` path the source uses is declared in `src/types/geofs.d.ts`, so the
+  simulator contract cannot silently drift again.
+
+## [0.8.2] - 2026-12-24
+
+- Upgrade the build toolchain and gate shipped dependencies in CI
+  ([#24](https://github.com/Ferhatduran55/geofs-experimental-fi/pull/24)).
+- Complete GeoFS v4 beta support with live verification tooling
+  ([#25](https://github.com/Ferhatduran55/geofs-experimental-fi/pull/25)).
+- Actionable attach errors and headed launch mode in the live dummy
+  ([#26](https://github.com/Ferhatduran55/geofs-experimental-fi/pull/26)).
+- Live test suite for the extension's own features plus the registry sync skill
+  ([#27](https://github.com/Ferhatduran55/geofs-experimental-fi/pull/27)).
+- Robust `npm run check` on Windows; keep only the live-on-GeoFS test system
+  ([#28](https://github.com/Ferhatduran55/geofs-experimental-fi/pull/28)).
+- Fix the markers toggle on live GeoFS and a launch-mode stall
+  ([#29](https://github.com/Ferhatduran55/geofs-experimental-fi/pull/29)).
+- Live test suite and dynamic-loop hardening: mission e2e, run completeness,
+  live bug fixes
+  ([#30](https://github.com/Ferhatduran55/geofs-experimental-fi/pull/30)).
+- Live suite hardening: wedge elimination, fuel-baseline fix, matrix retries
+  ([#32](https://github.com/Ferhatduran55/geofs-experimental-fi/pull/32)).
+- Target the official GeoFS v4 in 0.8.2
+  ([#33](https://github.com/Ferhatduran55/geofs-experimental-fi/pull/33)).
+- Promote `dev` (official GeoFS v4) to `master`
+  ([#34](https://github.com/Ferhatduran55/geofs-experimental-fi/pull/34)).
+
+## [0.8.1] - 2026-12-11
+
+- Prepare the Flight Assistant for the GeoFS beta v4
+  ([#18](https://github.com/Ferhatduran55/geofs-experimental-fi/pull/18)).
+- Harden the career and transport mission flows
+  ([#19](https://github.com/Ferhatduran55/geofs-experimental-fi/pull/19)).
+- Add CI and userscript release automation
+  ([#20](https://github.com/Ferhatduran55/geofs-experimental-fi/pull/20)).
+- Implement the core application modules and enhance CI for GeoFS beta v4
+  ([#23](https://github.com/Ferhatduran55/geofs-experimental-fi/pull/23)).
+
+## [0.8.0] - 2026-03-06
+
+- Aircraft markers, fuel and radar instrument systems
+  ([#5](https://github.com/Ferhatduran55/geofs-experimental-fi/pull/5)).
+- Update the match URL for GeoFS 3.9
+  ([#10](https://github.com/Ferhatduran55/geofs-experimental-fi/pull/10)).
+
+## [0.7.13] - 2024-03-06
+
+- Fix issues
+  ([#4](https://github.com/Ferhatduran55/geofs-experimental-fi/pull/4)).
+
+[Unreleased]: https://github.com/Ferhatduran55/geofs-experimental-fi/compare/v0.8.2...HEAD
+[0.8.2]: https://github.com/Ferhatduran55/geofs-experimental-fi/compare/v0.8.1...v0.8.2
+[0.8.1]: https://github.com/Ferhatduran55/geofs-experimental-fi/compare/v0.8.0...v0.8.1
+[0.8.0]: https://github.com/Ferhatduran55/geofs-experimental-fi/compare/v0.7.13...v0.8.0
+[0.7.13]: https://github.com/Ferhatduran55/geofs-experimental-fi/compare/v0.7.8...v0.7.13
