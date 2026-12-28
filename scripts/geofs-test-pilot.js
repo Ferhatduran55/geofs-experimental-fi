@@ -695,26 +695,56 @@
         t.note(offers.length + " offer(s), all on named airports");
       },
       "a parked aircraft reports no phantom takeoff": async (t) => {
-        // Real GeoFS spawns the aircraft airborne, so the machine latches
-        // IN_FLIGHT at spawn and the aircraft then descends and lands — a
-        // phantom flight. Give the descent, touchdown and the phantom-abort
-        // recovery enough wall-clock to settle before asserting.
-        await t.wait(15000);
+        // The phantom-takeoff guard only applies to a PARKED aircraft. Real
+        // GeoFS spawns the aircraft airborne, so the machine latches IN_FLIGHT
+        // at spawn and the aircraft may stay airborne for the whole window —
+        // in that case IN_FLIGHT is correct and the assertion must not fire.
+        // Poll for SUSTAINED ground contact at taxi speed; only then is the
+        // aircraft genuinely parked and the guard meaningful.
+        const readParked = () => {
+          const inst = t.geofs.aircraft.instance;
+          const groundContact = inst.groundContact === true;
+          const values = (t.geofs.animation && t.geofs.animation.values) || {};
+          const kias = Number(values.kias) || 0;
+          return groundContact && kias < 20;
+        };
+
+        let parkedStreak = 0;
+        let settled = false;
+        for (let i = 0; i < 100 && !settled; i++) {
+          if (readParked()) {
+            parkedStreak += 1;
+            if (parkedStreak >= 10) settled = true;
+          } else {
+            parkedStreak = 0;
+          }
+          await t.wait(150);
+        }
+
+        if (!settled) {
+          const st0 = t.state("career");
+          t.note(
+            "aircraft stayed airborne during the window (state " +
+              st0.flightState + ") — genuinely flying, not a parked phantom; skipping the parked-state assertion"
+          );
+          return;
+        }
+
+        // Sustained ground contact observed: let the phantom-abort recovery
+        // settle (it fires at 1500 ms of stopped ground contact).
+        await t.wait(3000);
+        const st = t.state("career");
         const inst = t.geofs.aircraft.instance;
-        const groundContact = inst.groundContact === true;
         const values = (t.geofs.animation && t.geofs.animation.values) || {};
         const kias = Number(values.kias) || 0;
-        const st = t.state("career");
         t.note(
-          "state " + st.flightState + ", ground contact " + groundContact + ", " + Math.round(kias) + " kts"
+          "parked: state " + st.flightState + ", ground contact " + (inst.groundContact === true) + ", " + Math.round(kias) + " kts"
         );
-        if (groundContact && kias < 20) {
-          t.expect(
-            st.flightState !== "IN_FLIGHT",
-            "state machine reports IN_FLIGHT while the aircraft sits on the ground"
-          );
-          t.expect(!st.isAirborne, "state machine reports airborne while the aircraft sits on the ground");
-        }
+        t.expect(
+          st.flightState !== "IN_FLIGHT",
+          "state machine reports IN_FLIGHT while the aircraft sits on the ground"
+        );
+        t.expect(!st.isAirborne, "state machine reports airborne while the aircraft sits on the ground");
       },
     },
   });

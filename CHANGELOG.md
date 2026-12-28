@@ -80,6 +80,11 @@ page; the userscript's configured update channel remains Greasy Fork.
 - The `session-watchdog` pilot scenario now carries an explicit timeout above
   the CI quick-mode cap; on a loaded real page the pacing overshot the default
   budget and the scenario timed out even though telemetry was flowing.
+- The `landing-takeoff-control` pilot scenario now polls for **sustained**
+  ground contact before asserting the phantom-takeoff guard. The real GeoFS
+  spawns the aircraft airborne, so `IN_FLIGHT` is correct while it is flying;
+  the guard is only meaningful once the aircraft is demonstrably parked, so a
+  single airborne-frame flicker no longer triggers a false failure.
 
 ### Documentation & types
 
