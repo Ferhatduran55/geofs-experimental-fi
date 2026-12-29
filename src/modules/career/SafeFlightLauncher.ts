@@ -256,14 +256,24 @@ export class SafeFlightLauncher {
       }
       if (settleMs > 0) {
         const settleTicks = Math.ceil(settleMs / 150);
+        // Kick the render loop ONCE so a Cesium page in requestRenderMode still
+        // paints terrain at the new location. Do NOT force requestRender() on
+        // every settle tick: GeoFS is already unpaused here, so its own render
+        // loop streams tiles naturally. Forcing a render every 150 ms re-enters
+        // saturated synchronous terrain/model decode work (glTF decode +
+        // fromOrientedBoundingBox OBB math) on the same main thread, so the
+        // decode never drains and the page wedges — the same freeze the
+        // waitForAircraftReady poll had. The interval below only counts ticks
+        // (so fake-timer tests can drain the window); it never forces a frame.
+        if (scene?.requestRender && !frozenRun) {
+          try {
+            scene.requestRender();
+          } catch (_) {}
+        }
         await new Promise<void>((resolve) => {
           let ticks = 0;
           let finished = false;
           const timer = setInterval(() => {
-            try {
-              if (scene?.requestRender && !frozenRun) scene.requestRender();
-              if (geofs.camera?.update && !frozenRun) geofs.camera.update(0);
-            } catch (_) {}
             if (++ticks >= settleTicks) {
               clearInterval(timer);
               clearTimeout(deadline);

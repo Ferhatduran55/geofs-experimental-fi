@@ -108,4 +108,44 @@ describe("GeoFSAdapter runtime hooks", () => {
 
     expect((globalThis as any).unsafeWindow.flight.tick).toBeUndefined();
   });
+
+  it("toggles the parking brake with the ';' shortcut and cleans up on destroy", () => {
+    const controls = { parkingBrake: 0, brakes: 0 };
+    (globalThis as any).unsafeWindow.controls = controls;
+
+    adapter.init();
+
+    const dispatch = (key: string, target?: EventTarget) => {
+      const ev = new KeyboardEvent("keydown", { key, bubbles: true });
+      Object.defineProperty(ev, "target", { value: target ?? window });
+      window.dispatchEvent(ev);
+    };
+
+    // First press engages the parking brake.
+    dispatch(";");
+    expect(controls.parkingBrake).toBe(1);
+
+    // Second press releases it.
+    dispatch(";");
+    expect(controls.parkingBrake).toBe(0);
+
+    // Other keys are ignored.
+    controls.parkingBrake = 0;
+    dispatch(" ");
+    expect(controls.parkingBrake).toBe(0);
+
+    // Form fields keep focus — the shortcut must not fire while typing.
+    const input = document.createElement("input");
+    document.body.appendChild(input);
+    controls.parkingBrake = 0;
+    dispatch(";", input);
+    expect(controls.parkingBrake).toBe(0);
+    input.remove();
+
+    // After destroy the listener is gone, so the shortcut no longer toggles.
+    adapter.destroy();
+    controls.parkingBrake = 0;
+    dispatch(";");
+    expect(controls.parkingBrake).toBe(0);
+  });
 });

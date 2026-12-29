@@ -1,4 +1,5 @@
 import Logger from "../shared/Logger";
+import Notify from "../shared/Notify";
 import { isGeoFSPaused, observeGeoFSPause } from "./GeoFSRuntime";
 import type { IEventBus } from "./types";
 
@@ -6,6 +7,7 @@ const log = Logger.create("GeoFSAdapter");
 const AIRCRAFT_CHECK_INTERVAL_MS = 1_000;
 const FLIGHT_TICK_RETRY_MS = 500;
 const MAX_FLIGHT_TICK_RETRIES = 20;
+const PARKING_BRAKE_TOGGLE_KEY = ";";
 
 type FlightTick = (this: any, ...args: any[]) => any;
 
@@ -27,6 +29,7 @@ export class GeoFSAdapter {
   private flightTickOwner: any = null;
   private wrappedFlightTick: FlightTick | null = null;
   private pauseObserverDisposer: (() => void) | null = null;
+  private parkingBrakeKeydownHandler: ((e: KeyboardEvent) => void) | null = null;
 
   constructor(eventBus: IEventBus) {
     this.eventBus = eventBus;
@@ -51,6 +54,7 @@ export class GeoFSAdapter {
       this.setupAircraftMonitoring();
       this.setupFlightTickHook();
       this.setupFrameCallback();
+      this.setupParkingBrakeToggle();
       this.eventBus.emit("geofs:ready", undefined as void);
       log.info("GeoFS Adapter initialized and connected");
     }, generation);
@@ -213,6 +217,52 @@ export class GeoFSAdapter {
     }
   }
 
+  /**
+   * Toggle the GeoFS parking brake with the `;` key. Pressing it flips
+   * `controls.parkingBrake` between 0 (released) and 1 (locked), so after
+   * stopping with the brakes a pilot can lock the aircraft in place (and
+   * unlock it again) without touching the pads. Form fields and modals keep
+   * focus, so the shortcut never fires while typing or while a modal is open.
+   */
+  private setupParkingBrakeToggle(): void {
+    if (this.parkingBrakeKeydownHandler) return;
+
+    const handler = (e: KeyboardEvent) => {
+      if (e.key !== PARKING_BRAKE_TOGGLE_KEY) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)
+      ) {
+        return;
+      }
+
+      const geofs = (unsafeWindow as any).geofs;
+      const controls =
+        (unsafeWindow as any).controls || geofs?.aircraft?.instance?.controls;
+      if (!controls) return;
+
+      const engaged =
+        controls.parkingBrake === true ||
+        controls.parkingBrake === 1 ||
+        controls.parkingBrake === "1";
+      const next = engaged ? 0 : 1;
+      try {
+        controls.parkingBrake = next;
+        Notify.successNow(
+          next === 1 ? "Parking brake engaged 🔒" : "Parking brake released"
+        );
+        log.info(`Parking brake toggled to ${next} via '${PARKING_BRAKE_TOGGLE_KEY}'`);
+      } catch (err) {
+        log.warn("Failed to toggle parking brake:", err);
+      }
+    };
+
+    this.parkingBrakeKeydownHandler = handler;
+    window.addEventListener("keydown", handler);
+    log.debug("Installed parking brake toggle shortcut (';')");
+  }
+
   destroy(): void {
     if (this.isDestroyed) return;
     this.isDestroyed = true;
@@ -248,6 +298,11 @@ export class GeoFSAdapter {
 
     this.pauseObserverDisposer?.();
     this.pauseObserverDisposer = null;
+
+    if (this.parkingBrakeKeydownHandler) {
+      window.removeEventListener("keydown", this.parkingBrakeKeydownHandler);
+      this.parkingBrakeKeydownHandler = null;
+    }
 
     if (
       this.flightTickOwner &&
