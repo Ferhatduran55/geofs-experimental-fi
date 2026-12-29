@@ -110,7 +110,11 @@ describe("GeoFSAdapter runtime hooks", () => {
   });
 
   it("toggles the parking brake with the ';' shortcut and cleans up on destroy", () => {
-    const controls = { parkingBrake: 0, brakes: 0 };
+    const controls: any = { parkingBrake: 0, brakes: 0 };
+    const setter = vi.fn(() => {
+      controls.parkingBrake = controls.parkingBrake ? 0 : 1;
+    });
+    controls.setters = { toggleParkingBrake: { set: setter } };
     (globalThis as any).unsafeWindow.controls = controls;
 
     adapter.init();
@@ -121,17 +125,20 @@ describe("GeoFSAdapter runtime hooks", () => {
       window.dispatchEvent(ev);
     };
 
-    // First press engages the parking brake.
+    // First press engages the parking brake via the canonical setter.
     dispatch(";");
+    expect(setter).toHaveBeenCalledTimes(1);
     expect(controls.parkingBrake).toBe(1);
 
     // Second press releases it.
     dispatch(";");
+    expect(setter).toHaveBeenCalledTimes(2);
     expect(controls.parkingBrake).toBe(0);
 
     // Other keys are ignored.
     controls.parkingBrake = 0;
     dispatch(" ");
+    expect(setter).toHaveBeenCalledTimes(2);
     expect(controls.parkingBrake).toBe(0);
 
     // Form fields keep focus — the shortcut must not fire while typing.
@@ -139,6 +146,7 @@ describe("GeoFSAdapter runtime hooks", () => {
     document.body.appendChild(input);
     controls.parkingBrake = 0;
     dispatch(";", input);
+    expect(setter).toHaveBeenCalledTimes(2);
     expect(controls.parkingBrake).toBe(0);
     input.remove();
 
@@ -146,6 +154,25 @@ describe("GeoFSAdapter runtime hooks", () => {
     adapter.destroy();
     controls.parkingBrake = 0;
     dispatch(";");
+    expect(setter).toHaveBeenCalledTimes(2);
+    expect(controls.parkingBrake).toBe(0);
+  });
+
+  it("falls back to flipping the flag when no toggleParkingBrake setter exists", () => {
+    const controls: any = { parkingBrake: 0, brakes: 0 };
+    (globalThis as any).unsafeWindow.controls = controls;
+
+    adapter.init();
+
+    const dispatch = () => {
+      const ev = new KeyboardEvent("keydown", { key: ";", bubbles: true });
+      Object.defineProperty(ev, "target", { value: window });
+      window.dispatchEvent(ev);
+    };
+
+    dispatch();
+    expect(controls.parkingBrake).toBe(1);
+    dispatch();
     expect(controls.parkingBrake).toBe(0);
   });
 });

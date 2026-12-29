@@ -218,11 +218,17 @@ export class GeoFSAdapter {
   }
 
   /**
-   * Toggle the GeoFS parking brake with the `;` key. Pressing it flips
-   * `controls.parkingBrake` between 0 (released) and 1 (locked), so after
-   * stopping with the brakes a pilot can lock the aircraft in place (and
-   * unlock it again) without touching the pads. Form fields and modals keep
-   * focus, so the shortcut never fires while typing or while a modal is open.
+   * Toggle the GeoFS parking brake with the `;` key. After stopping with the
+   * brakes, pressing `;` locks the aircraft in place and pressing it again
+   * releases it.
+   *
+   * Uses GeoFS's canonical `controls.setters.toggleParkingBrake.set()` setter:
+   * writing `controls.parkingBrake` directly only flips the flag and does NOT
+   * engage the brake physics, so the brake would appear to toggle in the UI
+   * but never actually lock. The setter is what GeoFS's own `;` keybind calls
+   * internally. The listener runs in the capture phase and stops propagation
+   * so GeoFS's document-level `;` handler cannot fire a second, conflicting
+   * toggle in the same keypress.
    */
   private setupParkingBrakeToggle(): void {
     if (this.parkingBrakeKeydownHandler) return;
@@ -237,29 +243,44 @@ export class GeoFSAdapter {
         return;
       }
 
+      // Capture phase runs before GeoFS's document-level bubble handler, so
+      // stopping propagation here guarantees exactly one toggle per press.
+      e.stopPropagation();
+
       const geofs = (unsafeWindow as any).geofs;
       const controls =
         (unsafeWindow as any).controls || geofs?.aircraft?.instance?.controls;
       if (!controls) return;
 
+      try {
+        const setter = controls.setters?.toggleParkingBrake;
+        if (setter && typeof setter.set === "function") {
+          setter.set();
+        } else {
+          // Fallback for builds that expose no setter: flip the flag directly.
+          const engaged =
+            controls.parkingBrake === true ||
+            controls.parkingBrake === 1 ||
+            controls.parkingBrake === "1";
+          controls.parkingBrake = engaged ? 0 : 1;
+        }
+      } catch (err) {
+        log.warn("Failed to toggle parking brake:", err);
+        return;
+      }
+
       const engaged =
         controls.parkingBrake === true ||
         controls.parkingBrake === 1 ||
         controls.parkingBrake === "1";
-      const next = engaged ? 0 : 1;
-      try {
-        controls.parkingBrake = next;
-        Notify.successNow(
-          next === 1 ? "Parking brake engaged 🔒" : "Parking brake released"
-        );
-        log.info(`Parking brake toggled to ${next} via '${PARKING_BRAKE_TOGGLE_KEY}'`);
-      } catch (err) {
-        log.warn("Failed to toggle parking brake:", err);
-      }
+      Notify.successNow(
+        engaged ? "Parking brake engaged 🔒" : "Parking brake released"
+      );
+      log.info(`Parking brake toggled (engaged=${engaged}) via '${PARKING_BRAKE_TOGGLE_KEY}'`);
     };
 
     this.parkingBrakeKeydownHandler = handler;
-    window.addEventListener("keydown", handler);
+    window.addEventListener("keydown", handler, true);
     log.debug("Installed parking brake toggle shortcut (';')");
   }
 
@@ -300,7 +321,7 @@ export class GeoFSAdapter {
     this.pauseObserverDisposer = null;
 
     if (this.parkingBrakeKeydownHandler) {
-      window.removeEventListener("keydown", this.parkingBrakeKeydownHandler);
+      window.removeEventListener("keydown", this.parkingBrakeKeydownHandler, true);
       this.parkingBrakeKeydownHandler = null;
     }
 
