@@ -3,7 +3,7 @@ import InstrumentManager from "../../shared/InstrumentManager";
 import { isGeoFSPaused } from "../../core/GeoFSRuntime";
 import Storage from "../../shared/Storage";
 import { getAircraftFuelPreset, type AircraftFuelPreset } from "../../assets/json/AircraftFuelDefs";
-import type { RefuelConditions } from "./refuelConditions";
+import { evaluateRefuelConditions, type RefuelConditions } from "./refuelConditions";
 import AircraftSetupStore from "../aircraft-config/AircraftSetupStore";
 
 const log = Logger.create("FuelEngine");
@@ -448,6 +448,12 @@ export class FuelEngine {
     if (!aircraft || !aircraft.engines || !Array.isArray(aircraft.engines) || aircraft.engines.length === 0) {
       return;
     }
+
+    // Keep the refuel-condition snapshot fresh on every tick, not only when
+    // the fuel tab's UI interval runs. The live suite verifies the parking
+    // brake is recognised (issue #35) by reading this state; if the tab is
+    // closed the interval never fires and the snapshot would stay stale.
+    this.lastRefuelConditions = evaluateRefuelConditions(aircraft, (unsafeWindow as any).controls);
 
     if (!this.currentPreset) {
       this.recalculateCapacity();

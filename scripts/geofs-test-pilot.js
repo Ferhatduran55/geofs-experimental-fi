@@ -780,8 +780,12 @@
         }
 
         // Sustained ground contact observed: let the phantom-abort recovery
-        // settle (it fires at 1500 ms of stopped ground contact).
-        await t.wait(3000);
+        // settle (it fires at 1500 ms of stopped ground contact). When the
+        // flight met the minimum evidence the phantom abort does NOT fire and
+        // the normal landing confirmation runs instead, which needs 5000 ms of
+        // ground contact in TOUCHDOWN_PENDING — wait long enough for either
+        // path to complete before asserting.
+        await t.wait(7000);
         const st = t.state("career");
         const inst = t.geofs.aircraft.instance;
         const values = (t.geofs.animation && t.geofs.animation.values) || {};
