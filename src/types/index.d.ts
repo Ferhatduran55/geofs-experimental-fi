@@ -1,5 +1,13 @@
 /// <reference path="./geofs.d.ts" />
 
+import type { ICoreEngine } from "../core/types";
+import type { Storage } from "../shared/Storage";
+import FrameCapture from "../shared/FrameCapture";
+import type {
+  FrameCaptureOptions,
+  FrameCaptureResult,
+} from "../shared/FrameCapture";
+
 /**
  * Ambient declarations for the extension.
  *
@@ -18,7 +26,7 @@
 declare global {
 
   interface AircraftMarkers {
-    [key: string]: any;
+    [key: string]: unknown;
   }
 
   interface AircraftGroups {
@@ -41,7 +49,7 @@ declare global {
 
   interface Window {
     flightAssistant: ExperimentalFlightInterface.APP;
-    [key: string]: any;
+    [key: string]: unknown;
   }
 
   // FuelSystem types
@@ -79,10 +87,13 @@ declare global {
     duration?: number; // Auto close after ms
   }
 
+  /** A value accepted by an Input control (number, string, or boolean). */
+  type InputValue = number | string | boolean;
+
   interface InputRef {
-    reset(overrideValue?: any): void;
-    resetToDefault(overrideValue?: any): void;
-    setValue?(val: any): void;
+    reset(overrideValue?: InputValue): void;
+    resetToDefault(overrideValue?: InputValue): void;
+    setValue?(val: InputValue): void;
   }
 
   interface InputProps {
@@ -91,9 +102,9 @@ declare global {
     comment?: string;
     type?: InputType;
     resource?: string | object;
-    value?: number | string | boolean;
-    onChange?: (value: any) => void;
-    onApply?: (value: any) => void;
+    value?: InputValue;
+    onChange?(value: InputValue): void;
+    onApply?(value: InputValue): void;
     debounceApply?: number; // ms
     notifyMode?: InputNotifyMode;
     notifyCategory?: string;
@@ -282,23 +293,25 @@ declare namespace ExperimentalFlightInterface {
     error?: Error | string;
   }
 
+  /** Shared references the extension exposes to its modules. */
   export interface Refs {
-    [key: string]: any;
+    [key: string]: unknown;
   }
+  /** The live GeoFS/extension instance handle exposed to modules. */
   export interface Instance {
-    [key: string]: any;
+    [key: string]: unknown;
   }
   export interface APP {
     /** Userscript version — from GM.info, or the build-time constant. */
     version: string;
-    core?: any;
+    core?: ICoreEngine;
     status?: Status;
     refs: Refs;
     instance: Instance;
     /** The GM-backed storage facade (src/shared/Storage.ts). */
-    Storage?: any;
-    frameCapture?: any;
-    captureTestFrame?: (options?: any) => Promise<any>;
+    Storage?: Storage;
+    frameCapture?: typeof FrameCapture;
+    captureTestFrame?: (options?: FrameCaptureOptions) => Promise<FrameCaptureResult>;
   }
 }
 

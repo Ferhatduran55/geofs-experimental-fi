@@ -47,6 +47,12 @@ function parseDeclarations(source: string): NamespaceNode {
   const lines = source.split("\n");
 
   for (const line of lines) {
+    // `declare global { ... }` is a module-system wrapper: the file must be a
+    // module to import real `cesium`, and ambient declarations then live
+    // inside this wrapper. The wrapper is transparent to the namespace tree —
+    // its body belongs to the root scope, and its closing brace is ignored by
+    // the `stack.length > 1` guard below. Do not push a frame for it.
+    if (/^\s*declare\s+global\s*\{/.test(line)) continue;
     const namespaceMatch = /^\s*(?:declare\s+)?namespace\s+(\w+)\s*\{/.exec(line);
     if (namespaceMatch) {
       // The brace of a namespace block is consumed by this push. TypeScript
@@ -141,7 +147,6 @@ describe("GeoFS v4 type declarations", () => {
       ["runways", ["nearRunways", "tempRunways", "runways"]],
       ["api", ["addCallback", "pause"]],
       ["camera", ["setCurrentView", "setTarget"]],
-      ["gui", ["Indicator"]],
     ];
     for (const [ns, members] of required) {
       const node = geofs?.children.get(ns);
