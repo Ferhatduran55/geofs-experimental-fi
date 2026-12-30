@@ -24,9 +24,9 @@ export default async () => {
       const checkRefuelConditions = () => {
         const aircraft = (unsafeWindow as any).geofs?.aircraft?.instance;
         if (!aircraft) return;
-        // GeoFS exposes the parking brake on the global `controls` object
-        // (controls.parkingBrake); engaging it does not set
-        // aircraft.brakesOn, so the fuel gate must read both.
+        // Brakes and the parking brake both write to `aircraft.brakesOn`
+        // (the parking brake also mirrors to `aircraft.animationValue.parkingBrake`);
+        // the fuel gate reads them from the aircraft instance.
         const controls = (unsafeWindow as any).controls || (unsafeWindow as any).geofs?.controls;
 
         const conditions = evaluateRefuelConditions(aircraft, controls);

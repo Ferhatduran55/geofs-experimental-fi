@@ -11,32 +11,38 @@ import { areBrakesEngaged, evaluateRefuelConditions } from "../modules/fuel/refu
 describe("Refuel conditions (parking brake recognition)", () => {
   describe("areBrakesEngaged", () => {
     it("is true when the wheel-brake pad is held (aircraft.brakesOn)", () => {
-      expect(areBrakesEngaged({ brakesOn: true }, { parkingBrake: 0 })).toBe(true);
+      expect(areBrakesEngaged({ brakesOn: true }, null)).toBe(true);
     });
 
     it("is true when only the parking brake is engaged (issue #35)", () => {
-      // The parking brake does not set aircraft.brakesOn — the fuel tab must
-      // still recognise it, otherwise a parked aircraft can never refuel.
-      expect(areBrakesEngaged({ brakesOn: false }, { parkingBrake: 1 })).toBe(true);
+      // The parking brake mirrors to aircraft.animationValue.parkingBrake; the
+      // fuel tab must still recognise it, otherwise a parked aircraft can
+      // never refuel.
+      expect(
+        areBrakesEngaged({ brakesOn: false, animationValue: { parkingBrake: 1 } }, null)
+      ).toBe(true);
     });
 
-    it("accepts a boolean parking brake", () => {
-      expect(areBrakesEngaged({ brakesOn: false }, { parkingBrake: true })).toBe(true);
-    });
-
-    it("accepts the parkingBrakes fallback spelling", () => {
-      expect(areBrakesEngaged({ brakesOn: false }, { parkingBrakes: 1 })).toBe(true);
+    it("accepts a boolean parking brake mirror", () => {
+      expect(
+        areBrakesEngaged({ brakesOn: false, animationValue: { parkingBrake: true } }, null)
+      ).toBe(true);
     });
 
     it("is false when neither the pad nor the parking brake is engaged", () => {
-      expect(areBrakesEngaged({ brakesOn: false }, { parkingBrake: 0 })).toBe(false);
-      expect(areBrakesEngaged({ brakesOn: false }, { parkingBrake: undefined })).toBe(false);
       expect(areBrakesEngaged({ brakesOn: false }, null)).toBe(false);
+      expect(areBrakesEngaged({ brakesOn: false, animationValue: {} }, null)).toBe(false);
+      expect(areBrakesEngaged({ brakesOn: false, animationValue: { parkingBrake: 0 } }, null)).toBe(
+        false
+      );
+      expect(areBrakesEngaged(null, null)).toBe(false);
     });
 
     it("is true if either the pad or the parking brake is engaged", () => {
-      expect(areBrakesEngaged({ brakesOn: true }, { parkingBrake: 0 })).toBe(true);
-      expect(areBrakesEngaged({ brakesOn: false }, { parkingBrake: 1 })).toBe(true);
+      expect(areBrakesEngaged({ brakesOn: true }, null)).toBe(true);
+      expect(
+        areBrakesEngaged({ brakesOn: false, animationValue: { parkingBrake: 1 } }, null)
+      ).toBe(true);
     });
   });
 
@@ -49,8 +55,13 @@ describe("Refuel conditions (parking brake recognition)", () => {
 
     it("reports all conditions met with only the parking brake engaged", () => {
       // The exact scenario from issue #35: parked, stopped, engines off, and
-      // the parking brake set (but not the held brake pad).
-      const conditions = evaluateRefuelConditions(parkedAircraft, { parkingBrake: 1 });
+      // the parking brake set (mirrored to animationValue.parkingBrake).
+      const parkedWithParkingBrake = {
+        ...parkedAircraft,
+        brakesOn: false,
+        animationValue: { parkingBrake: 1 },
+      };
+      const conditions = evaluateRefuelConditions(parkedWithParkingBrake, null);
       expect(conditions).toEqual({
         onGround: true,
         brakesOn: true,
@@ -61,7 +72,10 @@ describe("Refuel conditions (parking brake recognition)", () => {
     });
 
     it("blocks refuel when the parking brake is not engaged", () => {
-      const conditions = evaluateRefuelConditions(parkedAircraft, { parkingBrake: 0 });
+      const conditions = evaluateRefuelConditions(
+        { ...parkedAircraft, brakesOn: false, animationValue: {} },
+        null
+      );
       expect(conditions.brakesOn).toBe(false);
       expect(Object.values(conditions).every((c) => c === true)).toBe(false);
     });
@@ -72,8 +86,10 @@ describe("Refuel conditions (parking brake recognition)", () => {
         groundContact: false,
         groundSpeed: 150,
         engine: { on: true },
+        brakesOn: false,
+        animationValue: { parkingBrake: 1 },
       };
-      const conditions = evaluateRefuelConditions(inAir, { parkingBrake: 1 });
+      const conditions = evaluateRefuelConditions(inAir, null);
       expect(conditions.brakesOn).toBe(true);
       expect(conditions.onGround).toBe(false);
       expect(conditions.enginesOff).toBe(false);

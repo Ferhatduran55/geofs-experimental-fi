@@ -378,27 +378,41 @@
         );
       },
       "parking brake is recognised as set for refuel (issue #35)": async (t) => {
-        // The parking brake is a separate toggle from the held brake pad: it
-        // lives on the global controls object (controls.parkingBrake) and does
-        // NOT set aircraft.brakesOn. The fuel gate must still recognise it,
-        // otherwise a parked aircraft with only the parking brake set can never
-        // refuel. Verify the read path against the live page.
+        // The parking brake is a separate toggle from the held brake pad. In
+        // real GeoFS it is engaged via the canonical setter
+        // `controls.setters.toggleParkingBrake.set()` (bound to `;`), which
+        // sets `aircraft.instance.brakesOn` and mirrors the state to
+        // `aircraft.instance.animationValue.parkingBrake`. The `controls.parkingBrake`
+        // flag does NOT exist. The fuel gate reads the brake state from the
+        // aircraft instance; verify the read path against the live page by
+        // driving the setter.
         const controls = t.controls;
         const inst = t.geofs && t.geofs.aircraft && t.geofs.aircraft.instance;
         t.expect(!!controls, "global controls object not available");
         t.expect(!!inst, "aircraft instance not available");
 
+        const toggleParkingBrake =
+          controls && controls.setters && controls.setters.toggleParkingBrake;
+        t.expect(
+          !!(toggleParkingBrake && typeof toggleParkingBrake.set === "function"),
+          "controls.setters.toggleParkingBrake setter not available"
+        );
+
         // Clear any held brake pad so only the parking brake is in play.
         if (controls) controls.brakes = 0;
         if (inst) inst.brakesOn = false;
-        if (controls) controls.parkingBrake = 0;
+        if (inst && inst.animationValue) inst.animationValue.parkingBrake = 0;
+        if (toggleParkingBrake) {
+          // Ensure the parking brake starts released (toggle to off if on).
+          if (inst && inst.brakesOn) toggleParkingBrake.set();
+        }
         await t.wait(700); // let the fuel tab's 500 ms interval settle
 
         const before = t.state("fuel").refuelConditions;
         t.note("brakesOn with parking brake off: " + before.brakesOn);
 
-        // Engage the parking brake only.
-        if (controls) controls.parkingBrake = 1;
+        // Engage the parking brake via the canonical setter.
+        toggleParkingBrake.set();
         await t.wait(700);
 
         const after = t.state("fuel").refuelConditions;
@@ -406,7 +420,7 @@
         t.expect(after.brakesOn === true, "fuel gate did not recognise the parking brake as set");
 
         // Disengage and confirm it drops back.
-        if (controls) controls.parkingBrake = 0;
+        toggleParkingBrake.set();
         await t.wait(700);
         const cleared = t.state("fuel").refuelConditions;
         t.expect(cleared.brakesOn === false, "fuel gate still reports brakes on after disengaging");

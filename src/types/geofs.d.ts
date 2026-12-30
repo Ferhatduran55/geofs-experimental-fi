@@ -1655,6 +1655,11 @@ declare namespace geofs {
             };
             engines: any[];
             brakesOn: boolean;
+            /**
+             * Named animation values updated by the flight model.
+             * `parkingBrake` mirrors `brakesOn` (1 when the parking brake is engaged).
+             */
+            animationValue: Record<string, number>;
             groundContact: boolean;
             llaLocation: number[];
             lastLlaLocation: number[];
@@ -2351,7 +2356,6 @@ declare namespace controls {
     let reverseRight: number | undefined;
     let lowerThrottleReverse: number | undefined;
     let brakes: number;
-    let parkingBrake: number | boolean | undefined;
     let master: boolean | number | undefined;
     let master1: boolean | number | undefined;
     let master2: boolean | number | undefined;
@@ -2389,7 +2393,34 @@ declare namespace controls {
     let manipulator: any;
     let wheelManipulator: any;
     let axisSetters: Record<string, any>;
-    let setters: Record<string, any>;
+    /** GeoFS control setter: a labelled, callable control action. */
+    interface Setter {
+      label: string;
+      set(): void;
+      unset?(): void;
+    }
+    let setters: {
+      none: Setter;
+      setBrakes: Setter;
+      toggleAutoPilot: Setter;
+      toggleParkingBrake: Setter;
+      setAirbrakes: Setter;
+      setOptionalAnimatedPart: Setter;
+      setFlapsUp: Setter;
+      setFlapsDown: Setter;
+      cycleFlaps: Setter;
+      setGear: Setter;
+      increaseThrottle: Setter;
+      decreaseThrottle: Setter;
+      setReverseNone: Setter;
+      setReverseFull: Setter;
+      toggleReverse: Setter;
+      setReverseOnThrottleAxis: Setter;
+      setElevatorTrimUp: Setter;
+      setElevatorTrimDown: Setter;
+      setElevatorTrimNeutral: Setter;
+      [key: string]: Setter;
+    };
     let manipulatorSetters: Record<string, any>;
     let manipulators: Record<string, any>;
     let nodeClickHandlers: Record<string, Function>;

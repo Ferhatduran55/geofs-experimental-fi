@@ -306,11 +306,21 @@ export class SafeFlightLauncher {
       if (controls) {
         controls.throttle = 0;
         controls.brakes = 1;
-        controls.parkingBrake = 1;
         controls.airbrakes = 0;
         controls.pitch = 0;
         controls.roll = 0;
         controls.yaw = 0;
+        // Engage the parking brake via GeoFS's canonical setter (the real
+        // `controls.parkingBrake` flag does not exist). Toggle only when it is
+        // not already engaged so the settle ends with the brake locked.
+        const setter = controls.setters?.toggleParkingBrake;
+        if (
+          setter &&
+          typeof setter.set === "function" &&
+          !newInst.brakesOn
+        ) {
+          setter.set();
+        }
       }
 
       // Zero linear velocity.

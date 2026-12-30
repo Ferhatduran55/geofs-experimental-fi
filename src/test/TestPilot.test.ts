@@ -213,10 +213,26 @@ function makeStubDeps() {
     definition: { mass: 1500, name: "Stub Aircraft" },
     engines: [{ rpm: 0, on: false }],
     llaLocation: [41.25, 29, 304.8],
+    brakesOn: false,
+    animationValue: { parkingBrake: 0 },
   };
 
-  // Global GeoFS controls object; the fuel gate reads parkingBrake from it.
-  const controls = { setEngineThrottles: () => undefined, brakes: 0, parkingBrake: 0 };
+  // Global GeoFS controls object (the fuel gate reads brake state from the
+  // aircraft instance, not from `controls`). Mirrors GeoFS's canonical
+  // parking-brake setter: toggling flips `aircraft.instance.brakesOn` and the
+  // `animationValue.parkingBrake` mirror.
+  const controls = {
+    setEngineThrottles: () => undefined,
+    brakes: 1,
+    setters: {
+      toggleParkingBrake: {
+        set: () => {
+          instance.brakesOn = !instance.brakesOn;
+          instance.animationValue.parkingBrake = instance.brakesOn ? 1 : 0;
+        },
+      },
+    },
+  };
 
   const mkModule = (id: string, extra: any = {}) => ({
     id,

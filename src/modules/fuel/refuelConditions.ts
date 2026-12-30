@@ -17,25 +17,31 @@ export interface RefuelConditions {
 /**
  * True when the aircraft's brakes are effectively engaged.
  *
- * GeoFS drives the wheel-brake pad from `controls.brakes` and mirrors it on
- * the aircraft instance as `aircraft.brakesOn` (the held brake key, e.g.
- * Space). The **parking brake** is a separate toggle whose state lives in
- * `controls.parkingBrake`; engaging it does **not** set `aircraft.brakesOn`.
+ * GeoFS drives the wheel-brake pad from `controls.brakes` and mirrors the
+ * engaged state on the aircraft instance as `aircraft.brakesOn`. Both the held
+ * brake (Space) and the parking-brake toggle
+ * (`controls.setters.toggleParkingBrake.set()`, bound to `;`) write to
+ * `aircraft.brakesOn`, and the parking-brake state is also mirrored to
+ * `aircraft.animationValue.parkingBrake`.
  *
- * The fuel tab must accept either: otherwise an aircraft parked with only the
- * parking brake set (the common case for "stop and refuel") can never satisfy
- * the brakes condition and refueling stays blocked — the bug reported in
- * issue #35. The parking-brake property is read tolerantly (singular
- * `parkingBrake`, the canonical GeoFS name, with a `parkingBrakes` fallback)
- * and accepts boolean or numeric truthiness.
+ * The fuel tab must accept an engaged brake or parking brake: otherwise an
+ * aircraft parked with the parking brake set (the common "stop and refuel"
+ * case) can never satisfy the brakes condition and refueling stays blocked —
+ * the bug reported in issue #35. State is read from the aircraft instance
+ * (the authoritative source); the old `controls.parkingBrake` flag does not
+ * exist in real GeoFS.
  */
-export function areBrakesEngaged(aircraft: unknown, controls: unknown): boolean {
-  const ac = aircraft as { brakesOn?: unknown } | null | undefined;
-  if (ac && ac.brakesOn === true) return true;
+export function areBrakesEngaged(aircraft: unknown, _controls: unknown): boolean {
+  const ac = aircraft as {
+    brakesOn?: unknown;
+    animationValue?: { parkingBrake?: unknown } | null | undefined;
+  } | null | undefined;
 
-  const c = controls as { parkingBrake?: unknown; parkingBrakes?: unknown } | null | undefined;
-  if (!c) return false;
-  const parkingBrake = c.parkingBrake ?? c.parkingBrakes;
+  if (!ac) return false;
+  if (ac.brakesOn === true) return true;
+
+  // Parking-brake mirror on the animation values (1 when engaged).
+  const parkingBrake = ac.animationValue?.parkingBrake;
   return parkingBrake === true || parkingBrake === 1 || parkingBrake === "1";
 }
 

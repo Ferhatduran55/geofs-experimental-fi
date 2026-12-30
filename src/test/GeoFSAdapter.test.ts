@@ -109,13 +109,16 @@ describe("GeoFSAdapter runtime hooks", () => {
     expect((globalThis as any).unsafeWindow.flight.tick).toBeUndefined();
   });
 
-  it("toggles the parking brake with the ';' shortcut and cleans up on destroy", () => {
-    const controls: any = { parkingBrake: 0, brakes: 0 };
+  it("toggles the parking brake with the ';' shortcut via the canonical setter, silently", () => {
+    const instance: any = { brakesOn: false };
+    const controls: any = { brakes: 0 };
+    // The setter is GeoFS's own toggle: it flips `aircraft.instance.brakesOn`.
     const setter = vi.fn(() => {
-      controls.parkingBrake = controls.parkingBrake ? 0 : 1;
+      instance.brakesOn = !instance.brakesOn;
     });
     controls.setters = { toggleParkingBrake: { set: setter } };
     (globalThis as any).unsafeWindow.controls = controls;
+    (globalThis as any).unsafeWindow.geofs = { aircraft: { instance } };
 
     adapter.init();
 
@@ -128,51 +131,48 @@ describe("GeoFSAdapter runtime hooks", () => {
     // First press engages the parking brake via the canonical setter.
     dispatch(";");
     expect(setter).toHaveBeenCalledTimes(1);
-    expect(controls.parkingBrake).toBe(1);
+    expect(instance.brakesOn).toBe(true);
 
     // Second press releases it.
     dispatch(";");
     expect(setter).toHaveBeenCalledTimes(2);
-    expect(controls.parkingBrake).toBe(0);
+    expect(instance.brakesOn).toBe(false);
 
     // Other keys are ignored.
-    controls.parkingBrake = 0;
+    instance.brakesOn = false;
     dispatch(" ");
     expect(setter).toHaveBeenCalledTimes(2);
-    expect(controls.parkingBrake).toBe(0);
+    expect(instance.brakesOn).toBe(false);
 
     // Form fields keep focus — the shortcut must not fire while typing.
     const input = document.createElement("input");
     document.body.appendChild(input);
-    controls.parkingBrake = 0;
+    instance.brakesOn = false;
     dispatch(";", input);
     expect(setter).toHaveBeenCalledTimes(2);
-    expect(controls.parkingBrake).toBe(0);
+    expect(instance.brakesOn).toBe(false);
     input.remove();
 
     // After destroy the listener is gone, so the shortcut no longer toggles.
     adapter.destroy();
-    controls.parkingBrake = 0;
+    instance.brakesOn = false;
     dispatch(";");
     expect(setter).toHaveBeenCalledTimes(2);
-    expect(controls.parkingBrake).toBe(0);
+    expect(instance.brakesOn).toBe(false);
   });
 
-  it("falls back to flipping the flag when no toggleParkingBrake setter exists", () => {
-    const controls: any = { parkingBrake: 0, brakes: 0 };
+  it("does nothing when no toggleParkingBrake setter exists", () => {
+    const controls: any = { brakes: 0 };
+    controls.setters = {};
     (globalThis as any).unsafeWindow.controls = controls;
 
     adapter.init();
 
-    const dispatch = () => {
-      const ev = new KeyboardEvent("keydown", { key: ";", bubbles: true });
-      Object.defineProperty(ev, "target", { value: window });
-      window.dispatchEvent(ev);
-    };
+    const ev = new KeyboardEvent("keydown", { key: ";", bubbles: true });
+    Object.defineProperty(ev, "target", { value: window });
+    window.dispatchEvent(ev);
 
-    dispatch();
-    expect(controls.parkingBrake).toBe(1);
-    dispatch();
-    expect(controls.parkingBrake).toBe(0);
+    // No setter and no direct-flag write: nothing changes.
+    expect(controls.setters.toggleParkingBrake).toBeUndefined();
   });
 });

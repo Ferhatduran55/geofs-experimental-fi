@@ -1,5 +1,4 @@
 import Logger from "../shared/Logger";
-import Notify from "../shared/Notify";
 import { isGeoFSPaused, observeGeoFSPause } from "./GeoFSRuntime";
 import type { IEventBus } from "./types";
 
@@ -222,13 +221,15 @@ export class GeoFSAdapter {
    * brakes, pressing `;` locks the aircraft in place and pressing it again
    * releases it.
    *
-   * Uses GeoFS's canonical `controls.setters.toggleParkingBrake.set()` setter:
-   * writing `controls.parkingBrake` directly only flips the flag and does NOT
-   * engage the brake physics, so the brake would appear to toggle in the UI
-   * but never actually lock. The setter is what GeoFS's own `;` keybind calls
-   * internally. The listener runs in the capture phase and stops propagation
-   * so GeoFS's document-level `;` handler cannot fire a second, conflicting
-   * toggle in the same keypress.
+   * Uses GeoFS's canonical `controls.setters.toggleParkingBrake.set()` setter —
+   * the exact call GeoFS's own `;` keybind performs internally. This is GeoFS's
+   * real parking-brake binding (`;`, keycode 186, via
+   * `geofs.preferences.keyboard.keys["Parking brake"]`); writing the
+   * non-existent `controls.parkingBrake` flag only flips a UI flag and does NOT
+   * engage the brake physics. The toggle is applied silently — no toast. The
+   * listener runs in the capture phase and stops propagation so GeoFS's
+   * document-level `;` handler cannot fire a second, conflicting toggle in the
+   * same keypress.
    */
   private setupParkingBrakeToggle(): void {
     if (this.parkingBrakeKeydownHandler) return;
@@ -256,26 +257,15 @@ export class GeoFSAdapter {
         const setter = controls.setters?.toggleParkingBrake;
         if (setter && typeof setter.set === "function") {
           setter.set();
-        } else {
-          // Fallback for builds that expose no setter: flip the flag directly.
-          const engaged =
-            controls.parkingBrake === true ||
-            controls.parkingBrake === 1 ||
-            controls.parkingBrake === "1";
-          controls.parkingBrake = engaged ? 0 : 1;
         }
       } catch (err) {
         log.warn("Failed to toggle parking brake:", err);
         return;
       }
 
-      const engaged =
-        controls.parkingBrake === true ||
-        controls.parkingBrake === 1 ||
-        controls.parkingBrake === "1";
-      Notify.successNow(
-        engaged ? "Parking brake engaged 🔒" : "Parking brake released"
-      );
+      // Read the post-toggle state from the authoritative source of truth:
+      // `aircraft.instance.brakesOn` (mirrored to `animationValue.parkingBrake`).
+      const engaged = Boolean(geofs?.aircraft?.instance?.brakesOn);
       log.info(`Parking brake toggled (engaged=${engaged}) via '${PARKING_BRAKE_TOGGLE_KEY}'`);
     };
 
