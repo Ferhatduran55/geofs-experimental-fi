@@ -15,7 +15,11 @@ export class DeveloperModule implements IModule {
   readonly name = "Developer & Diagnostics";
   readonly version = "1.0.0";
   readonly description = "Real-time performance profiler, watch logs, and diagnostic dump exports";
-  readonly defaultEnabled = true;
+  // Opt-in: the engine starts a per-frame requestAnimationFrame profiler loop
+  // on init. Keeping this disabled by default avoids a continuous per-frame
+  // overhead for every user in the live build; enable from Settings when
+  // diagnosing is needed.
+  readonly defaultEnabled = false;
 
   private _isEnabled: boolean = false;
 
