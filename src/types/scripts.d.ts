@@ -77,4 +77,8 @@ declare module "*live-dummy.mjs" {
     skip: number;
     total: number;
   };
+  /** CDP Network.setBlockedURLs glob patterns blocking ad networks. */
+  export const AD_BLOCK_URLS: string[];
+  /** In-page ad-blocker script (purges ad DOM, watches for late ads). */
+  export const AD_BLOCK: string;
 }

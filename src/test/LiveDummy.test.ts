@@ -38,6 +38,9 @@ describe("GeoFS live dummy client — CLI plan", () => {
     expect(parseArgs(["--ua", "x/1"]).userAgent).toBe("x/1");
     expect(parseArgs([]).userAgent).toBeNull();
     expect(custom.headed).toBe(false);
+    // Ad blocking is on by default for clean artifacts; --allow-ads opts out.
+    expect(parseArgs([]).allowAds).toBe(false);
+    expect(parseArgs(["--allow-ads"]).allowAds).toBe(true);
     expect(parseArgs(["--headed"]).headed).toBe(true);
   });
 
