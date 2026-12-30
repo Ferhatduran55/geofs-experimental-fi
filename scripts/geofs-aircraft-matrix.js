@@ -70,14 +70,23 @@
     // Community-contributed aircraft carry a `community` / `isCommunity` flag.
     // The dummy suite only exercises the game's own original models, so those
     // entries are filtered out here — `--aircraft all` then resolves to the
-    // official (non-community) fleet only.
+    // official (non-community) fleet only. Real GeoFS v4 records mark
+    // community models with a numeric `isCommunity: 1` (see the aircraft
+    // load payload), so every truthy form is accepted while `false`, `0` and
+    // `"0"` stay official.
     function isCommunity(def) {
-      return !!(
-        def &&
-        (def.community === true ||
-          def.isCommunity === true ||
-          def.community === "true" ||
-          def.isCommunity === "true")
+      if (!def) return false;
+      var c = def.community;
+      var i = def.isCommunity;
+      return (
+        c === true ||
+        c === 1 ||
+        c === "1" ||
+        c === "true" ||
+        i === true ||
+        i === 1 ||
+        i === "1" ||
+        i === "true"
       );
     }
     if (Array.isArray(map)) {

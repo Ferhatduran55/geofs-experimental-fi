@@ -205,7 +205,9 @@ describe("GeoFSAircraftMatrix kit", () => {
 
   it("filters out community aircraft from the official list", () => {
     // Community-contributed models carry a `community` / `isCommunity` flag;
-    // the dummy suite only exercises the game's own original models.
+    // the dummy suite only exercises the game's own original models. Real
+    // GeoFS v4 records mark community models with a numeric `isCommunity: 1`
+    // (see the aircraft load payload), so every truthy form is filtered.
     const objDeps = {
       geofs: {
         aircraft: {
@@ -233,6 +235,21 @@ describe("GeoFSAircraftMatrix kit", () => {
       },
     };
     expect(kit.listAircraft(arrDeps).map((a) => a.id)).toEqual([1, 22]);
+
+    // Numeric / string forms used by the real GeoFS v4 aircraft records.
+    const numericDeps = {
+      geofs: {
+        aircraft: {
+          list: {
+            1: { name: "Piper Cub", isCommunity: 0 },
+            5: { name: "Community Jet", isCommunity: 1 },
+            8: { name: "Community Plane", isCommunity: "1" },
+            22: { name: "F-16", community: 0 },
+          },
+        },
+      },
+    };
+    expect(kit.listAircraft(numericDeps).map((a) => a.id)).toEqual([1, 22]);
 
     // `--aircraft all` resolves through the filtered list, so community
     // models never enter the matrix run.
@@ -299,6 +316,23 @@ describe("GeoFSAircraftMatrix kit", () => {
       },
     };
     expect(kit.listAircraft(flatDeps).map((a) => a.id)).toEqual([1, 22]);
+
+    // Real v4 nested records use a numeric `isCommunity: 1` marker.
+    const nestedNumericDeps = {
+      geofs: {
+        aircraftList: {
+          aircraft: {
+            1: { name: "Piper Cub", isCommunity: 0 },
+            5: { name: "Community Jet", isCommunity: 1 },
+            22: { name: "F-16", isCommunity: 0 },
+          },
+          t: {
+            8: { name: "Community Plane", isCommunity: "1" },
+          },
+        },
+      },
+    };
+    expect(kit.listAircraft(nestedNumericDeps).map((a) => a.id)).toEqual([1, 22]);
   });
 
   it("throws a self-explaining error when no list source exists", () => {
