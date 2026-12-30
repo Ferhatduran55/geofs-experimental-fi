@@ -72,7 +72,13 @@
     // entries are filtered out here — `--aircraft all` then resolves to the
     // official (non-community) fleet only.
     function isCommunity(def) {
-      return !!(def && (def.community === true || def.isCommunity === true));
+      return !!(
+        def &&
+        (def.community === true ||
+          def.isCommunity === true ||
+          def.community === "true" ||
+          def.isCommunity === "true")
+      );
     }
     if (Array.isArray(map)) {
       for (var i = 0; i < map.length; i++) {
@@ -119,8 +125,15 @@
     var geofs = deps.geofs;
     var doc = deps.document || (typeof document !== "undefined" ? document : null);
     var tried = [];
+    // Real GeoFS v4 keeps the aircraft records (with the `community` flag)
+    // nested under `aircraftList.aircraft` / `aircraftList.t` rather than at
+    // the top level of `aircraftList`. Read the nested collections first so
+    // the community filter actually applies; fall back to the top-level shape
+    // (and other sources) when there is no nesting.
     var candidates = [
       ["geofs.aircraft.list", geofs && geofs.aircraft && geofs.aircraft.list],
+      ["geofs.aircraftList.aircraft", geofs && geofs.aircraftList && geofs.aircraftList.aircraft],
+      ["geofs.aircraftList.t", geofs && geofs.aircraftList && geofs.aircraftList.t],
       ["geofs.aircraftList", geofs && geofs.aircraftList],
       ["geofs.listOfAircraft", geofs && geofs.listOfAircraft],
     ];

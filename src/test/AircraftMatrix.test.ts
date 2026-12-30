@@ -253,6 +253,54 @@ describe("GeoFSAircraftMatrix kit", () => {
     expect(kit.resolveAircraft("all", world.deps).map((a) => a.id)).toEqual([1, 8, 22, 43]);
   });
 
+  it("filters community aircraft when records are nested under aircraftList.aircraft / .t", () => {
+    // Real GeoFS v4 keeps the aircraft records (with the `community` flag)
+    // nested under `aircraftList.aircraft` and `aircraftList.t` — not at the
+    // top level of `aircraftList`. The matrix must read those nested
+    // collections so the community filter actually applies.
+    const nestedAircraftDeps = {
+      geofs: {
+        aircraftList: {
+          aircraft: {
+            1: { name: "Piper Cub" },
+            5: { name: "Community Jet", community: true },
+            22: { name: "F-16" },
+          },
+          t: {
+            8: { name: "Community Plane", isCommunity: true },
+          },
+        },
+      },
+    };
+    expect(kit.listAircraft(nestedAircraftDeps).map((a) => a.id)).toEqual([1, 22]);
+
+    // The nested collection is preferred over a top-level (unfilterable)
+    // fallback, so community models never reach the matrix run.
+    const nestedPreferred = {
+      geofs: {
+        aircraftList: {
+          aircraft: {
+            1: { name: "Piper Cub" },
+            5: { name: "Community Jet", community: true },
+          },
+        },
+      },
+    };
+    expect(kit.resolveAircraft("all", nestedPreferred).map((a) => a.id)).toEqual([1]);
+
+    // A flat top-level `aircraftList` (keyed by id) is still filtered too.
+    const flatDeps = {
+      geofs: {
+        aircraftList: {
+          1: { name: "Piper Cub" },
+          5: { name: "Community Jet", community: true },
+          22: { name: "F-16" },
+        },
+      },
+    };
+    expect(kit.listAircraft(flatDeps).map((a) => a.id)).toEqual([1, 22]);
+  });
+
   it("throws a self-explaining error when no list source exists", () => {
     expect(() => kit.listAircraft({ geofs: {} })).toThrowError(/could not enumerate/);
     expect(() => kit.listAircraft({ geofs: {} })).toThrowError(/pass explicit IDs/);
