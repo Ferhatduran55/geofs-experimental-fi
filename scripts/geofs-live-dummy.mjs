@@ -31,10 +31,10 @@
  *   --mock                    serve scripts/mock/mock-geofs.html locally and run
  *                             against it (offline smoke target)
  *   --serve-only              only serve the mock page (manual use)
- *   --allow-ads               do NOT block third-party ads (default: ads are
- *                             blocked at the network level via CDP and purged
- *                             from the DOM, so frame captures/screenshots show
- *                             only the simulator — needed for clean artifacts)
+ *   --allow-ads               do NOT hide third-party ads (default: ads that
+ *                             appear on screen are turned off via DOM hiding,
+ *                             so frame captures/screenshots show only the
+ *                             simulator — needed for clean artifacts)
  *
  * Other flags:
  *   --with-pilot              also run GeoFSTestPilot scenarios (quick mode)
@@ -758,72 +758,21 @@ function makeConsoleForwarder(verbose) {
 }
 
 // ---------------------------------------------------------------------------
-// Test-environment ad blocking
+// Test-environment ad hiding
 //
 // The live dummy runs against the real GeoFS page, which serves third-party
 // ads. Ad iframes/banners overlay the simulator and pollute frame captures
-// and screenshots, making the artifacts hard to diagnose. Blocking has two
-// layers:
+// and screenshots, making the artifacts hard to diagnose.
 //
-//   1. AD_BLOCK_URLS — CDP Network.setBlockedURLs patterns, applied right
-//      after attach. Stops ad requests at the network level for every request
-//      type (scripts, iframes, images, xhr), in both launch and attach mode.
-//
-//   2. AD_BLOCK (below) — injected right after the page settles: purges ad
-//      DOM that already loaded (or is same-origin), watches for late-injected
-//      ad iframes/scripts via a MutationObserver, and short-circuits
-//      fetch/XHR requests to ad domains as a final layer.
-//
-// Both layers are on by default; --allow-ads disables them for diagnosing
+// This is deliberately NOT a network-level ad blocker. It does not intercept
+// or block any request; it simply turns off (hides) ad elements that appear
+// on screen, so artifacts show only the simulator. A MutationObserver catches
+// ads injected after the initial hide. --allow-ads disables it for diagnosing
 // ad-related page behavior.
-export const AD_BLOCK_URLS = [
-  "*googlesyndication*",
-  "*doubleclick*",
-  "*googletagservices*",
-  "*adservice.google*",
-  "*amazon-adsystem*",
-  "*adnxs*",
-  "*pubmatic*",
-  "*rubiconproject*",
-  "*openx.net*",
-  "*scorecardresearch*",
-  "*quantserve*",
-  "*criteo*",
-  "*taboola*",
-  "*outbrain*",
-];
-
-export const AD_BLOCK = `(() => {
+export const AD_HIDE = `(() => {
   try {
-    const AD_DOMAINS = [
-      "googlesyndication.com",
-      "doubleclick.net",
-      "googletagservices.com",
-      "adservice.google.com",
-      "amazon-adsystem.com",
-      "adnxs.com",
-      "pubmatic.com",
-      "rubiconproject.com",
-      "openx.net",
-      "scorecardresearch.com",
-      "quantserve.com",
-      "criteo.com",
-      "taboola.com",
-      "outbrain.com",
-    ];
-
-    function isAdUrl(raw) {
-      try {
-        const u = new URL(raw, location.href);
-        const h = u.hostname.toLowerCase();
-        return AD_DOMAINS.some((d) => h === d || h.endsWith("." + d));
-      } catch {
-        return false;
-      }
-    }
-
-    // Token-based ad-like detection: a clean token that is exactly "ad"/"ads"
-    // or a known ad compound. "address"/"header" etc. never match.
+    // Token-based ad-like detection: a clean token that is exactly
+    // "ad"/"ads" or a known ad compound. "address"/"header" etc. never match.
     function adToken(tok) {
       if (/^(ad|ads)$/i.test(tok)) return true;
       return /^(advert|advertis|adbox|adbanner|adsbygoogle|adservice|adnxs|adsystem|adslot|adcontainer|adwrapper|advertising|adsterra|criteo|taboola|outbrain)/i.test(tok);
@@ -837,19 +786,24 @@ export const AD_BLOCK = `(() => {
       for (const t of tokens) {
         if (adToken(t)) return true;
       }
+      // Ad networks deliver their content through iframes/scripts/images
+      // pointing at ad domains — those are the elements that show on screen.
       const src = el.getAttribute("src") || "";
-      if (src && (el.tagName === "IFRAME" || el.tagName === "SCRIPT" || el.tagName === "IMG") && isAdUrl(src)) {
+      if (src && (el.tagName === "IFRAME" || el.tagName === "SCRIPT" || el.tagName === "IMG") &&
+          /googlesyndication|doubleclick|googletagservices|adservice\.google|amazon-adsystem|adnxs|pubmatic|rubiconproject|openx\.net|scorecardresearch|quantserve|criteo|taboola|outbrain/i.test(src)) {
         return true;
       }
       const dataSrc = el.getAttribute("data-src") || "";
-      if (dataSrc && isAdUrl(dataSrc)) return true;
+      if (dataSrc &&
+          /googlesyndication|doubleclick|googletagservices|adservice\.google|amazon-adsystem|adnxs|pubmatic|rubiconproject|openx\.net|scorecardresearch|quantserve|criteo|taboola|outbrain/i.test(dataSrc)) {
+        return true;
+      }
       return false;
     }
 
-    let purged = 0;
-    let blocked = 0;
+    let hidden = 0;
 
-    function purge(root) {
+    function hide(root) {
       if (!root) return;
       let targets = [];
       try {
@@ -863,58 +817,28 @@ export const AD_BLOCK = `(() => {
       }
       for (const el of targets) {
         try {
-          if (el.parentNode) {
-            el.parentNode.removeChild(el);
-            purged++;
+          if (getComputedStyle(el).display !== "none") {
+            el.style.setProperty("display", "none", "important");
+            hidden++;
           }
         } catch {}
       }
     }
 
-    // Initial purge of ads that loaded before the blocker was injected.
+    // Initial hide of ads that loaded before the hider was injected.
     try {
-      purge(document.body || document.documentElement);
-    } catch {}
-
-    // Final layer: short-circuit fetch/XHR requests to ad domains.
-    try {
-      const origFetch = window.fetch;
-      if (typeof origFetch === "function") {
-        window.fetch = function (input, init) {
-          try {
-            const u = typeof input === "string" ? input : (input && input.url) || "";
-            if (u && isAdUrl(u)) {
-              blocked++;
-              return Promise.resolve(
-                new Response("ad blocked by the test harness", { status: 403, statusText: "blocked" })
-              );
-            }
-          } catch {}
-          return origFetch.apply(this, arguments);
-        };
-      }
-      const origOpen = XMLHttpRequest.prototype.open;
-      XMLHttpRequest.prototype.open = function (method, url) {
-        try {
-          if (url && isAdUrl(url)) {
-            blocked++;
-            this.abort();
-            return;
-          }
-        } catch {}
-        return origOpen.apply(this, arguments);
-      };
+      hide(document.body || document.documentElement);
     } catch {}
 
     // Watch for late-injected ad iframes/scripts (ads often load after the
-    // initial page settle). Removing nodes only produces removal mutations
-    // (no addedNodes), so this observer loop terminates.
+    // initial page settle). Hiding nodes only produces style mutations, and
+    // the observer only reacts to added nodes, so this loop terminates.
     let obs = null;
     try {
       obs = new MutationObserver((muts) => {
         for (const m of muts) {
           for (const node of m.addedNodes) {
-            if (node.nodeType === 1) purge(node.parentNode || document.body);
+            if (node.nodeType === 1) hide(node.parentNode || document.body);
           }
         }
       });
@@ -923,23 +847,22 @@ export const AD_BLOCK = `(() => {
       }
     } catch {}
 
-    window.__efiAdBlock = {
+    window.__efiAdHide = {
       active: true,
-      domains: AD_DOMAINS,
-      status: () => ({ purged: purged, blockedRequests: blocked }),
+      hidden: () => hidden,
+      status: () => ({ hidden: hidden }),
       disconnect: () => {
         try {
           if (obs) obs.disconnect();
         } catch {}
       },
     };
-    console.info(
-      "[EFI:dummy] ad blocker active — " + AD_DOMAINS.length + " ad domains, " + purged + " element(s) purged"
-    );
+    console.info("[EFI:dummy] ad hider active — " + hidden + " ad element(s) hidden");
   } catch (e) {
-    console.info("[EFI:dummy] ad blocker failed to install: " + (e && e.message));
+    console.info("[EFI:dummy] ad hider failed to install: " + (e && e.message));
   }
 })();`;
+
 
 const POPUP_SCAN = `(() => {
   const out = [];
@@ -1148,14 +1071,6 @@ async function main() {
     });
     await cdp.send("Runtime.enable", {}, sessionId);
     await cdp.send("Page.enable", {}, sessionId);
-    if (!opts.allowAds) {
-      // Network-level ad blocking (layer 1): stops every ad request type
-      // (scripts, iframes, images, xhr) for this session, in launch and
-      // attach mode alike.
-      await cdp.send("Network.enable", {}, sessionId);
-      await cdp.send("Network.setBlockedURLs", { urls: AD_BLOCK_URLS }, sessionId);
-      log("ad requests blocked at network level:", AD_BLOCK_URLS.length, "patterns");
-    }
     if (opts.userAgent) {
       await cdp.send("Emulation.setUserAgentOverride", { userAgent: opts.userAgent }, sessionId);
     }
@@ -1174,9 +1089,9 @@ async function main() {
     // context get wiped by the next navigation commit.
     await waitForPageLoad(cdp, sessionId);
     if (!opts.allowAds) {
-      // Layer 2: purge ad DOM that already loaded and watch for late-injected
-      // ads, so frame captures/screenshots show only the simulator.
-      await evaluate(cdp, sessionId, AD_BLOCK);
+      // Turn off ads that appear on screen (DOM hiding only — no request
+      // interception), so frame captures/screenshots show only the simulator.
+      await evaluate(cdp, sessionId, AD_HIDE);
     }
     await waitForGeoFSRuntime(cdp, sessionId);
     await waitForSimReady(cdp, sessionId);
