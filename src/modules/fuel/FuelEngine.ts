@@ -445,15 +445,21 @@ export class FuelEngine {
     if (!geofs || isGeoFSPaused(geofs)) return;
 
     const aircraft = geofs.aircraft?.instance;
-    if (!aircraft || !aircraft.engines || !Array.isArray(aircraft.engines) || aircraft.engines.length === 0) {
-      return;
-    }
 
     // Keep the refuel-condition snapshot fresh on every tick, not only when
     // the fuel tab's UI interval runs. The live suite verifies the parking
     // brake is recognised (issue #35) by reading this state; if the tab is
     // closed the interval never fires and the snapshot would stay stale.
-    this.lastRefuelConditions = evaluateRefuelConditions(aircraft, (unsafeWindow as any).controls);
+    // Evaluated before the engine check: an aircraft with no engines (or a
+    // test fixture with an empty engine list) still has valid brake/ground
+    // state that must be reflected in the snapshot.
+    if (aircraft) {
+      this.lastRefuelConditions = evaluateRefuelConditions(aircraft, (unsafeWindow as any).controls);
+    }
+
+    if (!aircraft || !aircraft.engines || !Array.isArray(aircraft.engines) || aircraft.engines.length === 0) {
+      return;
+    }
 
     if (!this.currentPreset) {
       this.recalculateCapacity();

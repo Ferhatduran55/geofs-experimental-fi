@@ -406,14 +406,30 @@
           // Ensure the parking brake starts released (toggle to off if on).
           if (inst && inst.brakesOn) toggleParkingBrake.set();
         }
-        await t.wait(700); // let the fuel tab's 500 ms interval settle
+        // The refuel-condition snapshot is refreshed on every flight:tick
+        // (FuelEngine.tickUpdate). Emit ticks so the snapshot reflects the
+        // brake state we just set, then read it.
+        const fuelTick = () => {
+          t.tick({
+            deltaTime: 0.2,
+            kias: 0,
+            altitudeFt: 0,
+            verticalSpeedFpm: 0,
+            gForce: 1,
+            groundContact: inst.groundContact === true,
+            lla: [41.25, 29, 0],
+          });
+        };
+        fuelTick();
+        await t.wait(300);
 
         const before = t.state("fuel").refuelConditions;
         t.note("brakesOn with parking brake off: " + before.brakesOn);
 
         // Engage the parking brake via the canonical setter.
         toggleParkingBrake.set();
-        await t.wait(700);
+        fuelTick();
+        await t.wait(300);
 
         const after = t.state("fuel").refuelConditions;
         t.note("brakesOn with parking brake on: " + after.brakesOn);
@@ -421,7 +437,8 @@
 
         // Disengage and confirm it drops back.
         toggleParkingBrake.set();
-        await t.wait(700);
+        fuelTick();
+        await t.wait(300);
         const cleared = t.state("fuel").refuelConditions;
         t.expect(cleared.brakesOn === false, "fuel gate still reports brakes on after disengaging");
       },
@@ -750,18 +767,40 @@
         // in that case IN_FLIGHT is correct and the assertion must not fire.
         // Poll for SUSTAINED ground contact at taxi speed; only then is the
         // aircraft genuinely parked and the guard meaningful.
-        const readParked = () => {
+        const readLive = () => {
           const inst = t.geofs.aircraft.instance;
           const groundContact = inst.groundContact === true;
           const values = (t.geofs.animation && t.geofs.animation.values) || {};
           const kias = Number(values.kias) || 0;
-          return groundContact && kias < 20;
+          const altitudeFt = Number(values.altitude || 0) * 3.28084;
+          return { groundContact, kias, altitudeFt, inst, values };
+        };
+        const isParked = (s) => s.groundContact && s.kias < 20;
+
+        // Feed the live GeoFS state into the state machine on every poll: the
+        // machine only advances on flight:tick events, and the pilot runs in
+        // an isolated evaluate where the real flight.tick hook may not be
+        // firing. Emitting the observed ground contact / kias each iteration
+        // lets the phantom-abort recovery and the landing-confirmation path
+        // actually run against the real page state.
+        const feedTick = (s) => {
+          t.tick({
+            deltaTime: 0.2,
+            kias: s.kias,
+            altitudeFt: s.altitudeFt,
+            verticalSpeedFpm: 0,
+            gForce: 1,
+            groundContact: s.groundContact,
+            lla: [41.25, 29, s.altitudeFt / 3.28084],
+          });
         };
 
         let parkedStreak = 0;
         let settled = false;
         for (let i = 0; i < 100 && !settled; i++) {
-          if (readParked()) {
+          const s = readLive();
+          feedTick(s);
+          if (isParked(s)) {
             parkedStreak += 1;
             if (parkedStreak >= 10) settled = true;
           } else {
@@ -779,13 +818,16 @@
           return;
         }
 
-        // Sustained ground contact observed: let the phantom-abort recovery
-        // settle (it fires at 1500 ms of stopped ground contact). When the
-        // flight met the minimum evidence the phantom abort does NOT fire and
-        // the normal landing confirmation runs instead, which needs 5000 ms of
-        // ground contact in TOUCHDOWN_PENDING — wait long enough for either
+        // Sustained ground contact observed: keep feeding the live state so the
+        // phantom-abort recovery (fires at 1500 ms of stopped ground contact)
+        // and the normal landing-confirmation path (5000 ms ground contact in
+        // TOUCHDOWN_PENDING) can actually run. Wait long enough for either
         // path to complete before asserting.
-        await t.wait(7000);
+        for (let i = 0; i < 35; i++) {
+          const s = readLive();
+          feedTick(s);
+          await t.wait(200);
+        }
         const st = t.state("career");
         const inst = t.geofs.aircraft.instance;
         const values = (t.geofs.animation && t.geofs.animation.values) || {};
