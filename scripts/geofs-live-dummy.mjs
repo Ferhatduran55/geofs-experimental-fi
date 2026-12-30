@@ -36,8 +36,9 @@
  *   --with-pilot              also run GeoFSTestPilot scenarios (quick mode)
  *   --aircraft <spec>         run the aircraft matrix (this extension's career,
  *                             fuel, instruments and definitions checks) across
- *                             aircraft: 'all' (every official aircraft) or a
- *                             comma list of ids/names (e.g. 1,2,3 or cub,f16)
+ *                             aircraft: 'all' (every official aircraft — community
+ *                             models are excluded) or a comma list of ids/names
+ *                             (e.g. 1,2,3 or cub,f16)
  *   --out <dir>               artifact directory (default artifacts/live-dummy/<ts>)
  *
  * Injection waits for the GeoFS full-ready signal (never over the loading

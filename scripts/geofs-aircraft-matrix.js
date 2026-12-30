@@ -67,6 +67,13 @@
   function normalizeList(map) {
     var out = [];
     if (!map) return out;
+    // Community-contributed aircraft carry a `community` / `isCommunity` flag.
+    // The dummy suite only exercises the game's own original models, so those
+    // entries are filtered out here — `--aircraft all` then resolves to the
+    // official (non-community) fleet only.
+    function isCommunity(def) {
+      return !!(def && (def.community === true || def.isCommunity === true));
+    }
     if (Array.isArray(map)) {
       for (var i = 0; i < map.length; i++) {
         var item = map[i];
@@ -74,6 +81,7 @@
         if (typeof item === "number" || typeof item === "string") {
           out.push({ id: Number(item), name: String(item) });
         } else {
+          if (isCommunity(item)) continue;
           var id = Number(item.id != null ? item.id : item.aircraftId);
           if (Number.isFinite(id)) {
             out.push({ id: id, name: String(item.name || item.title || id) });
@@ -86,6 +94,7 @@
       for (var key in map) {
         if (!Object.prototype.hasOwnProperty.call(map, key)) continue;
         var def = map[key];
+        if (isCommunity(def)) continue;
         var kid = Number(def && def.id != null ? def.id : key);
         if (!Number.isFinite(kid)) continue;
         var name = def && (def.name || def.title);
@@ -99,8 +108,11 @@
   }
 
   /**
-   * Enumerate the official aircraft list. Tries several GeoFS sources and the
-   * aircraft menu DOM; throws a self-explaining error listing what was tried.
+   * Enumerate the official (non-community) aircraft list. Community-contributed
+   * aircraft carry a `community` / `isCommunity` flag and are filtered out, so
+   * the dummy suite only exercises the game's own original models. Tries several
+   * GeoFS sources and the aircraft menu DOM; throws a self-explaining error
+   * listing what was tried.
    */
   function listAircraft(deps) {
     deps = deps || defaultDeps();

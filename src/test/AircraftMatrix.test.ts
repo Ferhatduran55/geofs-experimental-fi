@@ -203,6 +203,56 @@ describe("GeoFSAircraftMatrix kit", () => {
     expect(kit.listAircraft(arrayDeps).map((a) => a.id)).toEqual([7, 9]);
   });
 
+  it("filters out community aircraft from the official list", () => {
+    // Community-contributed models carry a `community` / `isCommunity` flag;
+    // the dummy suite only exercises the game's own original models.
+    const objDeps = {
+      geofs: {
+        aircraft: {
+          list: {
+            1: { name: "Piper Cub" },
+            5: { name: "Community Jet", community: true },
+            8: { name: "Mock Aircraft", isCommunity: true },
+            22: { name: "F-16" },
+          },
+        },
+      },
+    };
+    expect(kit.listAircraft(objDeps).map((a) => a.id)).toEqual([1, 22]);
+
+    const arrDeps = {
+      geofs: {
+        aircraft: {
+          list: [
+            { id: 1, name: "Piper Cub" },
+            { id: 5, name: "Community Jet", community: true },
+            { id: 9, name: "Prop", isCommunity: true },
+            { id: 22, name: "F-16" },
+          ],
+        },
+      },
+    };
+    expect(kit.listAircraft(arrDeps).map((a) => a.id)).toEqual([1, 22]);
+
+    // `--aircraft all` resolves through the filtered list, so community
+    // models never enter the matrix run.
+    const world = makeFakeWorld();
+    const communityMix = {
+      geofs: {
+        aircraft: {
+          list: {
+            1: { name: "Piper Cub" },
+            5: { name: "Community Jet", community: true },
+            22: { name: "F-16" },
+          },
+        },
+      },
+    };
+    expect(kit.resolveAircraft("all", communityMix).map((a) => a.id)).toEqual([1, 22]);
+    // The unfiltered fixture still lists all four original mock aircraft.
+    expect(kit.resolveAircraft("all", world.deps).map((a) => a.id)).toEqual([1, 8, 22, 43]);
+  });
+
   it("throws a self-explaining error when no list source exists", () => {
     expect(() => kit.listAircraft({ geofs: {} })).toThrowError(/could not enumerate/);
     expect(() => kit.listAircraft({ geofs: {} })).toThrowError(/pass explicit IDs/);
