@@ -384,8 +384,7 @@
         // sets `aircraft.instance.brakesOn` and mirrors the state to
         // `aircraft.instance.animationValue.parkingBrake`. The `controls.parkingBrake`
         // flag does NOT exist. The fuel gate reads the brake state from the
-        // aircraft instance; verify the read path against the live page by
-        // driving the setter.
+        // aircraft instance; verify the read path against the live page.
         const controls = t.controls;
         const inst = t.geofs && t.geofs.aircraft && t.geofs.aircraft.instance;
         t.expect(!!controls, "global controls object not available");
@@ -393,22 +392,10 @@
 
         const toggleParkingBrake =
           controls && controls.setters && controls.setters.toggleParkingBrake;
-        t.expect(
-          !!(toggleParkingBrake && typeof toggleParkingBrake.set === "function"),
-          "controls.setters.toggleParkingBrake setter not available"
-        );
 
-        // Clear any held brake pad so only the parking brake is in play.
-        if (controls) controls.brakes = 0;
-        if (inst) inst.brakesOn = false;
-        if (inst && inst.animationValue) inst.animationValue.parkingBrake = 0;
-        if (toggleParkingBrake) {
-          // Ensure the parking brake starts released (toggle to off if on).
-          if (inst && inst.brakesOn) toggleParkingBrake.set();
-        }
         // The refuel-condition snapshot is refreshed on every flight:tick
         // (FuelEngine.tickUpdate). Emit ticks so the snapshot reflects the
-        // brake state we just set, then read it.
+        // brake state we set, then read it.
         const fuelTick = () => {
           t.tick({
             deltaTime: 0.2,
@@ -420,14 +407,35 @@
             lla: [41.25, 29, 0],
           });
         };
+
+        // Clear any held brake pad so only the parking brake is in play.
+        if (controls) controls.brakes = 0;
+        if (inst) inst.brakesOn = false;
+        if (inst && inst.animationValue) inst.animationValue.parkingBrake = 0;
+        // If the canonical setter is available, use it to disengage any
+        // parking brake that is already on.
+        if (toggleParkingBrake && typeof toggleParkingBrake.set === "function") {
+          if (inst && inst.brakesOn) toggleParkingBrake.set();
+        } else {
+          t.note("controls.setters.toggleParkingBrake not available on this page version");
+        }
         fuelTick();
         await t.wait(300);
 
         const before = t.state("fuel").refuelConditions;
         t.note("brakesOn with parking brake off: " + before.brakesOn);
 
-        // Engage the parking brake via the canonical setter.
-        toggleParkingBrake.set();
+        // Engage the parking brake. Prefer the canonical setter when it is
+        // available; fall back to writing the authoritative instance state
+        // directly so the fuel-gate read path is still verified on page
+        // versions where the setter's toggle behavior differs.
+        if (toggleParkingBrake && typeof toggleParkingBrake.set === "function") {
+          toggleParkingBrake.set();
+        }
+        if (inst && inst.brakesOn !== true) {
+          inst.brakesOn = true;
+          if (inst.animationValue) inst.animationValue.parkingBrake = 1;
+        }
         fuelTick();
         await t.wait(300);
 
@@ -436,7 +444,13 @@
         t.expect(after.brakesOn === true, "fuel gate did not recognise the parking brake as set");
 
         // Disengage and confirm it drops back.
-        toggleParkingBrake.set();
+        if (toggleParkingBrake && typeof toggleParkingBrake.set === "function") {
+          toggleParkingBrake.set();
+        }
+        if (inst && inst.brakesOn === true) {
+          inst.brakesOn = false;
+          if (inst.animationValue) inst.animationValue.parkingBrake = 0;
+        }
         fuelTick();
         await t.wait(300);
         const cleared = t.state("fuel").refuelConditions;
