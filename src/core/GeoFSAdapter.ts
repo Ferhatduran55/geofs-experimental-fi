@@ -222,14 +222,19 @@ export class GeoFSAdapter {
    * releases it.
    *
    * Uses GeoFS's canonical `controls.setters.toggleParkingBrake.set()` setter —
-   * the exact call GeoFS's own `;` keybind performs internally. This is GeoFS's
-   * real parking-brake binding (`;`, keycode 186, via
-   * `geofs.preferences.keyboard.keys["Parking brake"]`); writing the
-   * non-existent `controls.parkingBrake` flag only flips a UI flag and does NOT
-   * engage the brake physics. The toggle is applied silently — no toast. The
-   * listener runs in the capture phase and stops propagation so GeoFS's
-   * document-level `;` handler cannot fire a second, conflicting toggle in the
-   * same keypress.
+   * the exact call GeoFS's own `;` keybind performs internally (`;`, keycode
+   * 186, via `geofs.preferences.keyboard.keys["Parking brake"]`). The setter
+   * flips `controls.parkingBrake`; GeoFS's per-frame `controls.update()` then
+   * forces `controls.brakes=1` while that flag is set, and the brake physics
+   * (`flight.tick`) reads `controls.brakes` to apply the braking force. So the
+   * setter engages the real brake physics — it is NOT a UI-only flag.
+   *
+   * Note: `toggleParkingBrake.set()` does NOT write `aircraft.instance.brakesOn`
+   * (only `controls.setters.setBrakes.set()` does), so the engaged state must be
+   * read from `controls.parkingBrake`, not from `brakesOn`. The toggle is
+   * applied silently — no toast. The listener runs in the capture phase and
+   * stops propagation so GeoFS's document-level `;` handler cannot fire a
+   * second, conflicting toggle in the same keypress.
    */
   private setupParkingBrakeToggle(): void {
     if (this.parkingBrakeKeydownHandler) return;
@@ -263,9 +268,11 @@ export class GeoFSAdapter {
         return;
       }
 
-      // Read the post-toggle state from the authoritative source of truth:
-      // `aircraft.instance.brakesOn` (mirrored to `animationValue.parkingBrake`).
-      const engaged = Boolean(geofs?.aircraft?.instance?.brakesOn);
+      // Read the post-toggle state from the value the setter actually writes:
+      // `controls.parkingBrake`. (`aircraft.instance.brakesOn` is only written
+      // by `setBrakes.set()`, not by `toggleParkingBrake.set()`, so reading it
+      // here would always report false even when the parking brake is engaged.)
+      const engaged = Boolean(controls?.parkingBrake);
       log.info(`Parking brake toggled (engaged=${engaged}) via '${PARKING_BRAKE_TOGGLE_KEY}'`);
     };
 

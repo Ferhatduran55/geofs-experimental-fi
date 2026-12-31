@@ -25,8 +25,8 @@ function fail(message) {
   process.exit(1);
 }
 
-if (!/^\d+\.\d+\.\d+$/.test(packageJson.version)) {
-  fail(`package.json version must be a stable x.y.z version; got "${packageJson.version}".`);
+if (!/^\d+\.\d+\.\d+(\.\d+)?$/.test(packageJson.version)) {
+  fail(`package.json version must be a stable x.y.z (or x.y.z.w) version; got "${packageJson.version}".`);
 }
 
 if (
