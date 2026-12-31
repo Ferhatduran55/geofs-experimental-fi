@@ -64,11 +64,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Live test suite for the extension's own features, plus registry-sync tooling.
 
 ### Fixed
-- Build toolchain upgrade; shipped dependencies gated in CI.
+- Upgraded the build toolchain; shipped dependencies now gated in CI.
 - Live-dummy attach errors and headed launch mode.
-- Robust `npm run check` on Windows; kept only the live-on-GeoFS test system.
+- Made `npm run check` robust on Windows; kept only the live-on-GeoFS test
+  system.
 - Markers toggle failure on live GeoFS and launch-mode stall.
-- Mission e2e, run completeness, and live bug fixes; live-suite wedge
+- Mission end-to-end, run completeness, and live bug fixes; live-suite wedge
   elimination, fuel-baseline fix, and matrix retries.
 - Targeted the official GeoFS v4.
 
@@ -86,88 +87,129 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [0.8.0]
 
 ### Added
-- Aircraft markers, fuel, and radar instrument systems.
+- **Aircraft markers, fuel and radar instrument systems** — on-screen aircraft
+  marker definitions and SVG icon groups (twin turboprop, twinjet narrow-body,
+  rear-mounted twin jet, wide-body four-engine), a fuel instrument, and a
+  radar instrument.
 
 ### Changed
-- Updated the match URL for GeoFS version 3.9.
+- Refactored the project from Bun to npm; migrated the build to Vite +
+  TypeScript (`tsconfig`, `vite.config.ts`, Tailwind `tailwind.config.ts`).
+- Added Vitest for testing; added marker tests for initializing, rendering,
+  output and cleaning.
+- Added aircraft groups, marker and SVG converter options, and misc utility
+  methods; refreshed the aircraft marker when setting the current aircraft ID.
+- Updated import paths to relative paths; removed unused aircraft-icon code
+  (`createSvgElement` and dead icon code); fixed a CamelCase issue.
+- Updated the `@match` URL for GeoFS version 3.9.
 - Updated the LICENSE.
-- TypeScript project configuration (TSC).
 
 ## [0.7.13]
 
 ### Fixed
-- General issue fixes.
+- General issue fixes consolidating the v0.7.x line.
 
 ## [0.7.8]
 
 ### Added
-- Option to reset definitions to default.
-- Restored the `minRPM` and `maxRPM` modifiers (with a recommendation to use
-  thrust forces instead).
+- Option to **reset definitions to default**.
+- Restored the `minRPM` and `maxRPM` modifiers (previously available, later
+  removed), with a recommendation to use thrust forces instead.
 
 ### Changed
-- Optimized and improved for future updates; minor design changes.
+- Optimized and improved for future updates.
+- Minor design changes.
 
 ## [0.7.0]
 
 ### Added
-- Per-aircraft definition editors for `airbrakesTravelTime`,
-  `accessoriesTravelTime`, `flapsTravelTime`, `flapsSteps`, `gearTravelTime`,
-  `zeroThrustAltitude`, `zeroRPMAltitude`, and `mass`.
-- Limit values adjusted according to the entered value.
-- A value-status reporter; messages appear briefly at the top right of the
-  page.
+- Per-aircraft definition editors in the definitions options for:
+  `airbrakesTravelTime`, `accessoriesTravelTime`, `flapsTravelTime`,
+  `flapsSteps`, `gearTravelTime`, `zeroThrustAltitude`, `zeroRPMAltitude`,
+  and `mass`.
+- Code that adjusts the limit value according to the value entered, so limits
+  can be raised as needed.
+- A value-status reporter; status messages appear briefly at the top-right of
+  the page.
 
 ### Changed
-- Optimizations for future updates.
+- Optimization for future updates.
 
 ## [0.6.2]
 
 ### Added
-- Greasyfork page and metadata for download updates.
+- Greasyfork page for the userscript and download-update metadata.
 
 ## [0.6.1]
 
 ### Changed
-- Replaced the RPM editor with a `thrust` power adjustment for all engines;
-  afterburner thrust shown when available.
+- Replaced the RPM editor with a **`thrust`** power adjustment for all engines;
+  if an engine has an `afterBurnerThrust` feature it is shown under the thrust
+  option.
 - Fixed problems that occurred when changing planes.
 
 ### Added
-- Engine grouping: an `Engines` title for the group, an `engine` title for the
-  individual engine with its customizable options.
+- Engine grouping UI: the `Engines` title represents the engine group; the
+  `engine` title is the name of an engine in the group and exposes its
+  customizable options (`Thrust` and `afterBurnerThrust`).
 
 ## [0.5.2]
 
 ### Added
-- Per-aircraft minimum and maximum RPM setting.
+- Per-aircraft **minimum and maximum RPM** setting.
 
 ### Changed
 - Recompiled the aircraft with new technologies.
 
 ## [0.2.6]
-- Maintenance release.
+
+### Fixed
+- Sourcemap fix.
 
 ## [0.2.5]
-- Maintenance release.
+
+### Changed
+- Added support for GeoFS version 3.7.
 
 ## [0.2.4]
-- Maintenance release.
+
+### Changed
+- Version release with source updates.
 
 ## [0.2.3]
-- Maintenance release.
+
+### Fixed
+- Character/string fix.
 
 ## [0.2.2]
-- Maintenance release.
+
+### Added
+- `FUNDING.yml` for project sponsorship.
+
+### Fixed
+- Hotfix and source updates.
 
 ## [0.2.1]
-- Maintenance release.
+
+### Changed
+- Source updates and initialization-phase work.
 
 ## [0.2]
-- Initial public feature release.
+
+### Changed
+- Initial public feature release; expanded flight-information display and
+  customization options over the v0.1 initial script.
 
 ## [0.1]
-- Initial release.
+
+### Added
+- Initial release of the **FlightAssistant for GeoFS** Tampermonkey userscript.
+- A single-file userscript (`index.js`) that injects into
+  `https://www.geo-fs.com/geofs.php?v=3.66`, loads jQuery 3.4.1, and offers
+  options to view detailed flight information and, in some cases, customize
+  the flight.
+- `README.md` with installation instructions and the project's
+  experimental-use and no-liability notices, plus the `LICENSE`.
 
 [0.8.3]: https://github.com/Ferhatduran55/geofs-experimental-fi/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/Ferhatduran55/geofs-experimental-fi/releases/tag/v0.8.2
