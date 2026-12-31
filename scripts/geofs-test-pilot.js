@@ -380,11 +380,15 @@
       "parking brake is recognised as set for refuel (issue #35)": async (t) => {
         // The parking brake is a separate toggle from the held brake pad. In
         // real GeoFS it is engaged via the canonical setter
-        // `controls.setters.toggleParkingBrake.set()` (bound to `;`), which
-        // sets `aircraft.instance.brakesOn` and mirrors the state to
-        // `aircraft.instance.animationValue.parkingBrake`. The `controls.parkingBrake`
-        // flag does NOT exist. The fuel gate reads the brake state from the
-        // aircraft instance; verify the read path against the live page.
+        // `controls.setters.toggleParkingBrake.set()` (bound to `;`). The
+        // setter flips `controls.parkingBrake`; GeoFS's per-frame
+        // `controls.update()` then forces `controls.brakes=1` while that flag
+        // is set, engaging the real brake physics. GeoFS's per-frame
+        // `flight.setAnimationValues` computes the authoritative
+        // `animationValue.parkingBrake` as `controls.parkingBrake ||
+        // aircraft.instance.brakesOn`. The fuel gate reads the brake state
+        // from that animation value; verify the read path against the live
+        // page.
         const controls = t.controls;
         const inst = t.geofs && t.geofs.aircraft && t.geofs.aircraft.instance;
         t.expect(!!controls, "global controls object not available");
@@ -426,9 +430,12 @@
         t.note("brakesOn with parking brake off: " + before.brakesOn);
 
         // Engage the parking brake. Prefer the canonical setter when it is
-        // available; fall back to writing the authoritative instance state
-        // directly so the fuel-gate read path is still verified on page
-        // versions where the setter's toggle behavior differs.
+        // available. The setter only flips `controls.parkingBrake` (it does
+        // NOT write `aircraft.instance.brakesOn` or the animation value);
+        // GeoFS computes `animationValue.parkingBrake` per frame from
+        // `controls.parkingBrake || brakesOn`. We write the animation value
+        // directly here to simulate that per-frame computation so the
+        // fuel-gate read path is verified without waiting for a real frame.
         if (toggleParkingBrake && typeof toggleParkingBrake.set === "function") {
           toggleParkingBrake.set();
         }
