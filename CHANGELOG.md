@@ -5,7 +5,7 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [0.8.3]
+## [0.8.3] - 2026-12-28
 
 ### Fixed
 - **Career takeoff control at high-elevation airports.** "Airborne" is now
@@ -57,7 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - 211/211 unit tests pass; live suite green (36/36 aircraft matrix, 9/9 module
   tests, 15/15 pilot scenarios) against the deployed GeoFS v4.
 
-## [0.8.2]
+## [0.8.2] - 2026-12-24
 
 ### Added
 - Full GeoFS v4 beta support with live verification tooling.
@@ -73,7 +73,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   elimination, fuel-baseline fix, and matrix retries.
 - Targeted the official GeoFS v4.
 
-## [0.8.1]
+## [0.8.1] - 2026-12-11
 
 ### Added
 - CI and userscript release automation.
@@ -84,7 +84,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Implemented core application modules and enhanced CI for GeoFS beta v4.
 - Removed the internal Beta v4 readiness doc from the production diff.
 
-## [0.8.0]
+## [0.8.0] - 2026-03-06
 
 ### Added
 - **Aircraft markers, fuel and radar instrument systems** — on-screen aircraft
@@ -104,12 +104,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Updated the `@match` URL for GeoFS version 3.9.
 - Updated the LICENSE.
 
-## [0.7.13]
+## [0.7.13] - 2024-03-06
 
 ### Fixed
 - General issue fixes consolidating the v0.7.x line.
 
-## [0.7.8]
+## [0.7.8] - 2024-03-03
 
 ### Added
 - Option to **reset definitions to default**.
@@ -120,7 +120,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Optimized and improved for future updates.
 - Minor design changes.
 
-## [0.7.0]
+## [0.7.0] - 2024-02-29
 
 ### Added
 - Per-aircraft definition editors in the definitions options for:
@@ -135,12 +135,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 - Optimization for future updates.
 
-## [0.6.2]
+## [0.6.2] - 2024-02-25
 
 ### Added
 - Greasyfork page for the userscript and download-update metadata.
 
-## [0.6.1]
+## [0.6.1] - 2024-02-24
 
 ### Changed
 - Replaced the RPM editor with a **`thrust`** power adjustment for all engines;
@@ -153,7 +153,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `engine` title is the name of an engine in the group and exposes its
   customizable options (`Thrust` and `afterBurnerThrust`).
 
-## [0.5.2]
+## [0.5.2] - 2024-02-22
 
 ### Added
 - Per-aircraft **minimum and maximum RPM** setting.
@@ -161,27 +161,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 - Recompiled the aircraft with new technologies.
 
-## [0.2.6]
+## [0.2.6] - 2023-12-03
 
 ### Fixed
 - Sourcemap fix.
 
-## [0.2.5]
+## [0.2.5] - 2023-12-03
 
 ### Changed
 - Added support for GeoFS version 3.7.
 
-## [0.2.4]
+## [0.2.4] - 2023-11-28
 
 ### Changed
 - Version release with source updates.
 
-## [0.2.3]
+## [0.2.3] - 2023-11-27
 
 ### Fixed
 - Character/string fix.
 
-## [0.2.2]
+## [0.2.2] - 2023-10-26
 
 ### Added
 - `FUNDING.yml` for project sponsorship.
@@ -189,18 +189,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Fixed
 - Hotfix and source updates.
 
-## [0.2.1]
+## [0.2.1] - 2023-10-25
 
 ### Changed
 - Source updates and initialization-phase work.
 
-## [0.2]
+## [0.2] - 2023-10-24
 
 ### Changed
 - Initial public feature release; expanded flight-information display and
   customization options over the v0.1 initial script.
 
-## [0.1]
+## [0.1] - 2023-10-23
 
 ### Added
 - Initial release of the **FlightAssistant for GeoFS** Tampermonkey userscript.
