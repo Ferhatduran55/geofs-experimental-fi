@@ -5,6 +5,26 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.8.3.1] - 2026-12-31
+
+### Fixed
+- **Parking-brake toggle logging.** The `;` handler now reads the engaged
+  state from `controls.parkingBrake` — the value the canonical
+  `controls.setters.toggleParkingBrake.set()` setter actually writes — instead
+  of `aircraft.instance.brakesOn`, which that setter never writes. The log no
+  longer reports `engaged=false` while the parking brake is genuinely engaged.
+  Verified against the live GeoFS v4 source: the setter flips
+  `controls.parkingBrake`, and GeoFS's per-frame `controls.update()` forces
+  `controls.brakes=1` while that flag is set, engaging the real brake physics
+  (the setter is not a UI-only flag).
+- **Parking-brake handler comments.** The handler comment and the live-suite
+  parking-brake step comments are corrected to document the verified GeoFS v4
+  behavior, replacing the earlier inaccurate "UI-only flag" description.
+
+### Tests
+- 211/211 unit tests pass; live suite remains green against the deployed
+  GeoFS v4.
+
 ## [0.8.3] - 2026-12-31
 
 ### Fixed
