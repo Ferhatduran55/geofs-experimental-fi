@@ -99,6 +99,7 @@ export class DeveloperEngine {
   private static minFpsObserved = 60;
   private static frameDropCounter = 0;
   private static perfLoopHandle: number | null = null;
+  private static perfLoopActive = false;
   private static unbindLoggerListener: (() => void) | null = null;
 
   private static moduleErrors: Map<string, number> = new Map();
@@ -137,8 +138,9 @@ export class DeveloperEngine {
     window.addEventListener("unhandledrejection", this.handleUnhandledRejection);
     window.addEventListener("beforeunload", this.handleBeforeUnload);
 
-    // Start performance profiler
-    this.startPerformanceMonitoring();
+    // The per-frame performance profiler is started lazily (see
+    // ensureMonitoring) — not here — so a default boot runs no per-frame
+    // requestAnimationFrame loop until diagnostics are actually consumed.
 
     log.info("Developer & Diagnostics Engine initialized.");
   }
@@ -196,6 +198,7 @@ export class DeveloperEngine {
     this.debugMode = enabled;
     Logger.setDevMode(enabled);
     Storage.write("dev_debug_mode", enabled);
+    if (enabled) this.ensureMonitoring();
     this.notifyChange();
   }
 
@@ -214,8 +217,21 @@ export class DeveloperEngine {
   }
 
   static addChangeListener(listener: () => void): () => void {
+    this.ensureMonitoring();
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
+  }
+
+  /**
+   * Start the per-frame performance profiler the first time something
+   * actually consumes diagnostics (a change listener — i.e. the diagnostics
+   * panel or watch-log modal — or verbose debug mode). Until then the live
+   * build runs no per-frame requestAnimationFrame loop, keeping the default
+   * boot free of continuous profiler overhead.
+   */
+  private static ensureMonitoring(): void {
+    if (this.perfLoopActive) return;
+    this.startPerformanceMonitoring();
   }
 
   private static notifyChange(): void {
@@ -369,6 +385,8 @@ export class DeveloperEngine {
   };
 
   private static startPerformanceMonitoring(): void {
+    if (this.perfLoopActive) return;
+    this.perfLoopActive = true;
     const tick = (now: number) => {
       this.frameCount++;
       const deltaMs = now - this.lastFrameTime;
@@ -579,6 +597,7 @@ export class DeveloperEngine {
       cancelAnimationFrame(this.perfLoopHandle);
       this.perfLoopHandle = null;
     }
+    this.perfLoopActive = false;
     if (this.unbindLoggerListener) {
       this.unbindLoggerListener();
       this.unbindLoggerListener = null;

@@ -2,6 +2,7 @@ import { createSignal } from "solid-js";
 import FuelEngine from "../FuelEngine";
 import Input from "../../../components/Input";
 import { WarningAmber, CheckCircle, Warning } from "../../../assets/icons";
+import { evaluateRefuelConditions } from "../refuelConditions";
 
 export default async () => {
   return await new Promise((resolve, reject) => {
@@ -23,17 +24,19 @@ export default async () => {
       const checkRefuelConditions = () => {
         const aircraft = (unsafeWindow as any).geofs?.aircraft?.instance;
         if (!aircraft) return;
+        // Brakes and the parking brake both write to `aircraft.brakesOn`
+        // (the parking brake also mirrors to `aircraft.animationValue.parkingBrake`);
+        // the fuel gate reads them from the aircraft instance.
+        const controls = (unsafeWindow as any).controls || (unsafeWindow as any).geofs?.controls;
 
-        const conditions = {
-          onGround: aircraft.groundContact === true,
-          brakesOn: aircraft.brakesOn === true,
-          lowSpeed: (aircraft.groundSpeed || 0) < 0.5,
-          enginesOff: !aircraft.engine?.on,
-        };
+        const conditions = evaluateRefuelConditions(aircraft, controls);
 
         setRefuelConditions(conditions);
         const allConditionsMet = Object.values(conditions).every((c) => c === true);
         setCanRefuel(allConditionsMet);
+        // Publish for the feature test kit / live suite observability.
+        FuelEngine.lastRefuelConditions = conditions;
+        FuelEngine.canRefuel = allConditionsMet;
       };
 
       const updateInterval = setInterval(() => {

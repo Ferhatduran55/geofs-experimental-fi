@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { clearRunwayCache, findNearestAirport, getGeoFSRunways } from "../modules/career/AirportDatabase";
+import { clearRunwayCache, findNearestAirport, findNearestGroundElevationFt, getGeoFSRunways } from "../modules/career/AirportDatabase";
 import TransportEngine from "../modules/transport/TransportEngine";
 
 /**
@@ -126,5 +126,18 @@ describe("AirportDatabase bounded runway registry", () => {
     // Deterministic for a fixed seed
     const again = TransportEngine.generate30MinDeterministicOperations(41.2753, 28.7519, 500, 1, 42);
     expect(again.map((m) => m.id)).toEqual(missions.map((m) => m.id));
+  });
+
+  it("uses a nearby runway's elevation as the ground reference", () => {
+    // Right on LTFM: the nearest runway elevation (99 m, converted to feet)
+    // is a usable local ground level for the height-above-ground computation.
+    expect(findNearestGroundElevationFt(41.2753, 28.7519)).toBe(325);
+  });
+
+  it("returns null when the nearest runway is too far to be the local ground", () => {
+    // Far from every field (e.g. over the open ocean): the nearest registry
+    // row's elevation is unrelated to the terrain beneath the aircraft, so the
+    // honest ground level is "unknown" — never a distant runway's elevation.
+    expect(findNearestGroundElevationFt(0, 0)).toBeNull();
   });
 });

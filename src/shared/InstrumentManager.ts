@@ -478,7 +478,7 @@ export class InstrumentManager {
       }
 
       if (!IndicatorClass) {
-        IndicatorClass = geofs.gui?.Indicator || (geofs as any).Indicator;
+        IndicatorClass = Indicator;
       }
       if (!IndicatorClass) return;
 

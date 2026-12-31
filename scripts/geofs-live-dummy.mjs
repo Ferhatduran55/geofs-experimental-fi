@@ -31,13 +31,18 @@
  *   --mock                    serve scripts/mock/mock-geofs.html locally and run
  *                             against it (offline smoke target)
  *   --serve-only              only serve the mock page (manual use)
+ *   --allow-ads               do NOT hide third-party ads (default: ads that
+ *                             appear on screen are turned off via DOM hiding,
+ *                             so frame captures/screenshots show only the
+ *                             simulator — needed for clean artifacts)
  *
  * Other flags:
  *   --with-pilot              also run GeoFSTestPilot scenarios (quick mode)
  *   --aircraft <spec>         run the aircraft matrix (this extension's career,
  *                             fuel, instruments and definitions checks) across
- *                             aircraft: 'all' (every official aircraft) or a
- *                             comma list of ids/names (e.g. 1,2,3 or cub,f16)
+ *                             aircraft: 'all' (every official aircraft — community
+ *                             models are excluded) or a comma list of ids/names
+ *                             (e.g. 1,2,3 or cub,f16)
  *   --out <dir>               artifact directory (default artifacts/live-dummy/<ts>)
  *
  * Injection waits for the GeoFS full-ready signal (never over the loading
@@ -85,6 +90,7 @@ export function parseArgs(argv) {
     only: null,
     skip: null,
     userAgent: null,
+    allowAds: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -115,6 +121,7 @@ export function parseArgs(argv) {
       case "--skip": opts.skip = next(); break;
       case "--user-agent":
       case "--ua": opts.userAgent = next(); break;
+      case "--allow-ads": opts.allowAds = true; break;
       default:
         if (a.startsWith("--")) throw new Error("unknown flag: " + a);
     }
@@ -145,6 +152,11 @@ export function buildInjectionPlan(options) {
  * current OS so `--launch auto` needs no manual path. Pure and injectable.
  */
 export function findBrowserPath({ platform, env, existsSync }) {
+  // An explicit override wins over every platform guess: CI runners and
+  // containers often ship a browser in a non-standard place (or none at all
+  // and a self-extracted one under /tmp).
+  const override = env.EFI_BROWSER_PATH || env.CHROME_PATH || env.CHROMIUM_PATH;
+  if (override && existsSync(override)) return override;
   const pf = env.PROGRAMFILES || "C:\\Program Files";
   const pf86 = env["PROGRAMFILES(X86)"] || "C:\\Program Files (x86)";
   const local = env.LOCALAPPDATA || "";
@@ -745,6 +757,113 @@ function makeConsoleForwarder(verbose) {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Test-environment ad hiding
+//
+// The live dummy runs against the real GeoFS page, which serves third-party
+// ads. Ad iframes/banners overlay the simulator and pollute frame captures
+// and screenshots, making the artifacts hard to diagnose.
+//
+// This is deliberately NOT a network-level ad blocker. It does not intercept
+// or block any request; it simply turns off (hides) ad elements that appear
+// on screen, so artifacts show only the simulator. A MutationObserver catches
+// ads injected after the initial hide. --allow-ads disables it for diagnosing
+// ad-related page behavior.
+export const AD_HIDE = `(() => {
+  try {
+    // Token-based ad-like detection: a clean token that is exactly
+    // "ad"/"ads" or a known ad compound. "address"/"header" etc. never match.
+    function adToken(tok) {
+      if (/^(ad|ads)$/i.test(tok)) return true;
+      return /^(advert|advertis|adbox|adbanner|adsbygoogle|adservice|adnxs|adsystem|adslot|adcontainer|adwrapper|advertising|adsterra|criteo|taboola|outbrain)/i.test(tok);
+    }
+
+    function adLike(el) {
+      if (!el || el.nodeType !== 1) return false;
+      const id = el.id || "";
+      const cls = typeof el.className === "string" ? el.className : "";
+      const tokens = (id + " " + cls).toLowerCase().split(/[\\s._:/-]+/);
+      for (const t of tokens) {
+        if (adToken(t)) return true;
+      }
+      // Ad networks deliver their content through iframes/scripts/images
+      // pointing at ad domains — those are the elements that show on screen.
+      const src = el.getAttribute("src") || "";
+      if (src && (el.tagName === "IFRAME" || el.tagName === "SCRIPT" || el.tagName === "IMG") &&
+          /googlesyndication|doubleclick|googletagservices|adservice\.google|amazon-adsystem|adnxs|pubmatic|rubiconproject|openx\.net|scorecardresearch|quantserve|criteo|taboola|outbrain/i.test(src)) {
+        return true;
+      }
+      const dataSrc = el.getAttribute("data-src") || "";
+      if (dataSrc &&
+          /googlesyndication|doubleclick|googletagservices|adservice\.google|amazon-adsystem|adnxs|pubmatic|rubiconproject|openx\.net|scorecardresearch|quantserve|criteo|taboola|outbrain/i.test(dataSrc)) {
+        return true;
+      }
+      return false;
+    }
+
+    let hidden = 0;
+
+    function hide(root) {
+      if (!root) return;
+      let targets = [];
+      try {
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
+        let n;
+        while ((n = walker.nextNode())) {
+          if (adLike(n)) targets.push(n);
+        }
+      } catch {
+        return;
+      }
+      for (const el of targets) {
+        try {
+          if (getComputedStyle(el).display !== "none") {
+            el.style.setProperty("display", "none", "important");
+            hidden++;
+          }
+        } catch {}
+      }
+    }
+
+    // Initial hide of ads that loaded before the hider was injected.
+    try {
+      hide(document.body || document.documentElement);
+    } catch {}
+
+    // Watch for late-injected ad iframes/scripts (ads often load after the
+    // initial page settle). Hiding nodes only produces style mutations, and
+    // the observer only reacts to added nodes, so this loop terminates.
+    let obs = null;
+    try {
+      obs = new MutationObserver((muts) => {
+        for (const m of muts) {
+          for (const node of m.addedNodes) {
+            if (node.nodeType === 1) hide(node.parentNode || document.body);
+          }
+        }
+      });
+      if (document.documentElement) {
+        obs.observe(document.documentElement, { childList: true, subtree: true });
+      }
+    } catch {}
+
+    window.__efiAdHide = {
+      active: true,
+      hidden: () => hidden,
+      status: () => ({ hidden: hidden }),
+      disconnect: () => {
+        try {
+          if (obs) obs.disconnect();
+        } catch {}
+      },
+    };
+    console.info("[EFI:dummy] ad hider active — " + hidden + " ad element(s) hidden");
+  } catch (e) {
+    console.info("[EFI:dummy] ad hider failed to install: " + (e && e.message));
+  }
+})();`;
+
+
 const POPUP_SCAN = `(() => {
   const out = [];
   for (const el of document.querySelectorAll("div,section,aside")) {
@@ -969,6 +1088,11 @@ async function main() {
     // stream in assets here, and scripts injected into a not-yet-settled
     // context get wiped by the next navigation commit.
     await waitForPageLoad(cdp, sessionId);
+    if (!opts.allowAds) {
+      // Turn off ads that appear on screen (DOM hiding only — no request
+      // interception), so frame captures/screenshots show only the simulator.
+      await evaluate(cdp, sessionId, AD_HIDE);
+    }
     await waitForGeoFSRuntime(cdp, sessionId);
     await waitForSimReady(cdp, sessionId);
     await dismissPagePopups(cdp, sessionId);

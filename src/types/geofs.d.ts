@@ -1,73 +1,138 @@
 // type designations from Build-398, refreshed against the official GeoFS v4 simulator
 // (https://www.geo-fs.com/geofs.php?v=4 / js/geofs.js): AI ATC + ATC audio, radio/nav/
 // flight-plan extensions, weather thermals & sun occlusion, trees SSE quality, GT globe.
-declare const GRAVITY: number;
-declare const DEGREES_TO_RAD: number;
-declare const RAD_TO_DEGREES: number;
-declare const KMH_TO_MS: number;
-declare const METERS_TO_FEET: number;
-declare const METERS_TO_NM: number;
-declare const FEET_TO_METERS: number;
-declare const LONGITUDE_TO_HOURS: number;
-declare const EPSILON: number;
-declare const ONE_MINUS_EPSILON: number;
-declare const MERIDIONAL_RADIUS: number;
-declare const EARTH_CIRCUMFERENCE: number;
-declare const METERS_TO_LOCAL_LAT: number;
-declare const STANDARD_GLIDE_ANGLE: number;
-declare const GLIDE_SLOPE: number;
-declare const invE: number;
-declare const PI: number;
-declare const HALF_PI: number;
-declare const TWO_PI: number;
-declare const ONE_OVER_TWO_PI: number;
-declare const ONE_OVER_PI: number;
-declare const MS_TO_FEETMINUTE: number;
-declare const MS_TO_KNOTS: number;
-declare const KNOTS_TO_MS: number;
-declare const KMH_TO_KNOTS: number;
-declare const KELVIN_OFFSET: number;
-declare const TEMPERATURE_LAPSE_RATE: number;
-declare const AIR_DENSITY_SL: number;
-declare const AIR_PRESSURE_SL: number;
-declare const AIR_TEMP_SL: number;
-declare const DRAG_CONSTANT: number;
-declare const MIN_DRAG_COEF: number;
-declare const PLANFORM_EFFICIENCY_FACTOR: number;
-declare const TOTAL_DRAG_CONSTANT: number;
-declare const SPEED_OF_SOUND: number;
-declare const IDEAL_GAS_CONSTANT: number;
-declare const MOLAR_MASS_DRY_AIR: number;
-declare const GAS_CONSTANT: number;
-declare const GM_RL: number;
-declare const DEFAULT_AIRFOIL_ASPECT_RATIO: number;
-declare const WATER_DENSITY: number;
-declare const FOV: number;
-declare const VIEWPORT_REFERENCE_WIDTH: number;
-declare const VIEWPORT_REFERENCE_HEIGHT: number;
-declare const SMOOTHING_FACTOR: number;
+import * as Cesium from 'cesium';
 
-declare const AXIS_TO_INDEX: { X: number; Y: number; Z: number };
-declare const AXIS_TO_VECTOR: { X: number[]; Y: number[]; Z: number[] };
-declare const ZUPAxis: { X: string; Y: string; Z: string };
-declare const YUPAxis: { X: string; Y: string; Z: string };
-declare const SIX_STEP_WARNING: string[];
+declare global {
 
-declare let SHADOWS_NONE: number;
-declare let SHADOWS_ALL: number;
-declare let SHADOWS_CAST: number;
-declare let SHADOWS_RECEIVE: number;
-declare let SMOOTH_BUFFER: Record<string, any>;
-declare let geofsShaders: Record<string, string>;
+  /**
+   * WebXR session handle (GeoFS VR mode). The DOM lib bundled with this
+   * TypeScript version no longer ships WebXR types, so the session surface
+   * GeoFS relies on is declared here against the real WebXR spec.
+   */
+  interface XRSession extends EventTarget {
+    readonly renderState: XRRenderState;
+    readonly visibilityState: XRSessionVisibilityState;
+    readonly environmentBlendMode: XRBlendMode;
+    readonly isactive: boolean;
+    readonly interactionMode: XRInteractionMode;
+    end(): Promise<void>;
+    requestAnimationFrame(callback: XRFrameRequestCallback): number;
+    requestReferenceSpace(options?: XRReferenceSpaceOptions): Promise<XRReferenceSpace>;
+    updateRenderState(options?: XRRenderStateInit): void;
+  }
+
+  interface XRRenderState {
+    baseLayer?: XRWebGLLayer | null;
+    depthNear?: number;
+    depthFar?: number;
+    inlineVerticalFieldOfView?: Angle;
+  }
+
+  type XRSessionVisibilityState = "visible" | "visible-blurred" | "hidden";
+  type XRBlendMode = "opaque" | "alpha-blend";
+  type XRInteractionMode = "world-space" | "screen-space";
+  type Angle = number;
+
+  type XRFrameRequestCallback = (time: number, xrFrame: XRFrame) => void;
+
+  interface XRReferenceSpaceOptions {
+    spaceType?: "viewer" | "local" | "local-floor" | "bounded-floor" | "unbounded";
+  }
+
+  interface XRReferenceSpace extends EventTarget {
+    getOffsetReferenceSpace(options: XRReferenceSpaceOptions): XRReferenceSpace;
+  }
+
+  interface XRRenderStateInit {
+    baseLayer?: XRWebGLLayer;
+    depthNear?: number;
+    depthFar?: number;
+    inlineVerticalFieldOfView?: Angle;
+  }
+
+  interface XRFrame {
+    readonly session: XRSession;
+    getViewerPose(referenceSpace: XRReferenceSpace): XRViewerPose | null;
+  }
+
+  interface XRViewerPose {
+    readonly views: unknown[];
+  }
+
+  interface XRWebGLLayer {
+    readonly context: WebGLRenderingContext | WebGL2RenderingContext;
+  }
+
+const GRAVITY: number;
+const DEGREES_TO_RAD: number;
+const RAD_TO_DEGREES: number;
+const KMH_TO_MS: number;
+const METERS_TO_FEET: number;
+const METERS_TO_NM: number;
+const FEET_TO_METERS: number;
+const LONGITUDE_TO_HOURS: number;
+const EPSILON: number;
+const ONE_MINUS_EPSILON: number;
+const MERIDIONAL_RADIUS: number;
+const EARTH_CIRCUMFERENCE: number;
+const METERS_TO_LOCAL_LAT: number;
+const STANDARD_GLIDE_ANGLE: number;
+const GLIDE_SLOPE: number;
+const invE: number;
+const PI: number;
+const HALF_PI: number;
+const TWO_PI: number;
+const ONE_OVER_TWO_PI: number;
+const ONE_OVER_PI: number;
+const MS_TO_FEETMINUTE: number;
+const MS_TO_KNOTS: number;
+const KNOTS_TO_MS: number;
+const KMH_TO_KNOTS: number;
+const KELVIN_OFFSET: number;
+const TEMPERATURE_LAPSE_RATE: number;
+const AIR_DENSITY_SL: number;
+const AIR_PRESSURE_SL: number;
+const AIR_TEMP_SL: number;
+const DRAG_CONSTANT: number;
+const MIN_DRAG_COEF: number;
+const PLANFORM_EFFICIENCY_FACTOR: number;
+const TOTAL_DRAG_CONSTANT: number;
+const SPEED_OF_SOUND: number;
+const IDEAL_GAS_CONSTANT: number;
+const MOLAR_MASS_DRY_AIR: number;
+const GAS_CONSTANT: number;
+const GM_RL: number;
+const DEFAULT_AIRFOIL_ASPECT_RATIO: number;
+const WATER_DENSITY: number;
+const FOV: number;
+const VIEWPORT_REFERENCE_WIDTH: number;
+const VIEWPORT_REFERENCE_HEIGHT: number;
+const SMOOTHING_FACTOR: number;
+
+const AXIS_TO_INDEX: { X: number; Y: number; Z: number };
+const AXIS_TO_VECTOR: { X: number[]; Y: number[]; Z: number[] };
+const ZUPAxis: { X: string; Y: string; Z: string };
+const YUPAxis: { X: string; Y: string; Z: string };
+const SIX_STEP_WARNING: string[];
+
+let SHADOWS_NONE: number;
+let SHADOWS_ALL: number;
+let SHADOWS_CAST: number;
+let SHADOWS_RECEIVE: number;
+let SMOOTH_BUFFER: Record<string, unknown>;
+let geofsShaders: Record<string, string>;
+
+type Vec2 = { x: number; y: number };
 
 interface Math {
     sign(e: number): number;
     maxAbsValue(e: number, t: number): number;
-    arrayToPrecision(e: any[], t: number): any[];
+    arrayToPrecision(e: number[], t: number): number[];
     parity(e: number): boolean;
 }
 
-declare namespace V2 {
+namespace V2 {
     function add(e: number[], t: number[]): number[];
     function sub(e: number[], t: number[]): number[];
     function length(e: number[]): number;
@@ -78,8 +143,8 @@ declare namespace V2 {
     function div(e: number[], t: number[]): number[];
 }
 
-declare namespace V3 {
-    function isValid(e: any): boolean;
+namespace V3 {
+    function isValid(e: number[]): boolean;
     function dup(e: number[]): number[];
     function toString(e: number[]): string;
     function nearlyEqual(e: number[], t: number[], a?: number): boolean;
@@ -103,7 +168,7 @@ declare namespace V3 {
     function sqrt(e: number[]): number[];
 }
 
-declare namespace M33 {
+namespace M33 {
     let ZupToYup: number[][];
     function toString(e: number[][]): string;
     function toM4(e: number[][]): number[];
@@ -137,7 +202,7 @@ declare namespace M33 {
     function toYup(e: number[][]): number[][];
 }
 
-declare namespace M3 {
+namespace M3 {
     function identity(): number[];
     function sub(e: number[], t: number[]): number[];
     function add(e: number[], t: number[]): number[];
@@ -147,50 +212,102 @@ declare namespace M3 {
     function snapToUnit(e: number[]): number[];
 }
 
-declare namespace M4 {
+namespace M4 {
     function fromRowMajorArray(e: number[]): number[][];
     function fromColumnMajorArray(e: number[]): number[][];
 }
 
-declare namespace S2 {
+namespace S2 {
     function identity(): { x: number; y: number };
     function mult(e: { x: number; y: number }, t: { x: number; y: number }): { x: number; y: number };
     function add(e: { x: number; y: number }, t: { x: number; y: number }): { x: number; y: number };
     function scale(e: { x: number; y: number }, t: number): { x: number; y: number };
 }
 
-declare function absMin(e: number, t: number): number;
-declare function span(e: number, t: number, a: number): number;
-declare function boundHours24(e: number): number;
-declare function fixAngle(e: number): number;
-declare function fixAngle360(e: number): number;
-declare function fixAngles360(e: number[]): number[];
-declare function fixAngles(e: number[]): number[];
-declare function exponentialSmoothing(e: string, t: number, a?: number, o?: number, n?: number): number;
-declare function getBuildingCollision(e: any): any;
-declare function xyz2lla(e: number[], t: number[]): number[];
-declare function xy2ll(e: number[], t: number[]): number[];
-declare function lla2xyz(e: number[], t: number[]): number[];
-declare function ll2xy(e: number[], t: number[]): number[];
-declare function clamp(e: number, t: number, a: number): number;
-declare function incrementToStop(e: number, t: number, a: number): number;
-declare function snapToUnit(e: number): number;
-declare function geoDecodeLocation(e: string, t: Function): void;
-declare function lookAt(e: number[], t: number[], a: number[]): number[];
-declare function getURLParameters(): Record<string, string>;
-declare function clone(e: any): any;
-declare function fireBasicEvent(eventName: string): void;
+function absMin(e: number, t: number): number;
+function span(e: number, t: number, a: number): number;
+function boundHours24(e: number): number;
+function fixAngle(e: number): number;
+function fixAngle360(e: number): number;
+function fixAngles360(e: number[]): number[];
+function fixAngles(e: number[]): number[];
+function exponentialSmoothing(e: string, t: number, a?: number, o?: number, n?: number): number;
+/** Result of a building collision probe at a location. */
+interface BuildingCollisionResult {
+    location: number[];
+    normal: number[];
+    altitude: number;
+    object: unknown;
+}
+function getBuildingCollision(e: number[]): BuildingCollisionResult | null;
 
-declare class Object3D {
-    constructor(e?: any);
+/** A collision result returned by GeoFS collision probes. */
+interface CollisionResult {
+    location: number[];
+    normal: number[];
+    [key: string]: unknown;
+}
+function xyz2lla(e: number[], t: number[]): number[];
+function xy2ll(e: number[], t: number[]): number[];
+function lla2xyz(e: number[], t: number[]): number[];
+function ll2xy(e: number[], t: number[]): number[];
+function clamp(e: number, t: number, a: number): number;
+function incrementToStop(e: number, t: number, a: number): number;
+function snapToUnit(e: number): number;
+function geoDecodeLocation(e: string, t: Function): void;
+function lookAt(e: number[], t: number[], a: number[]): number[];
+function getURLParameters(): Record<string, string>;
+function clone<T>(e: T): T;
+function fireBasicEvent(eventName: string): void;
+
+/** Construction options for an Object3D node. */
+interface Object3DOptions {
+    "3dmodel"?: Cesium.Model;
+    animations?: Record<string, unknown>[];
+    brakesController?: boolean;
+    model?: string;
+    name?: string;
+    originalScale?: number[];
+    points?: Record<string, number[] & { worldPosition: number[] }>;
+    position?: number[];
+    scale?: number[];
+    textures?: { filename: string; index: number }[];
+    type?: string;
+    [key: string]: unknown;
+}
+/** A named point on an Object3D with its world position. */
+type Object3DPoint = number[] & { worldPosition: number[] };
+/** A collision point attached to an Object3D part. */
+interface Object3DCollisionPoint {
+    contactProperties: {
+        damping: number;
+        dynamicFriction: number;
+        frictionCoef: number;
+        lockSpeed: number;
+    };
+    lastGroundAltitude: number | null;
+    part: Object3DOptions & { object3D: Object3D };
+    worldPosition: number[];
+    wrongAltitude: number | null;
+    wrongAltitudeTries: number;
+}
+/** Structural stand-in for `geofs.fx.light`. */
+interface FxLight {
+    setVisibility(visible: boolean): boolean;
+    setLocation(location: number[]): void;
+    destroy(): void;
+}
+
+class Object3D {
+    constructor(e?: Object3DOptions);
     _name: string;
     _nodeName: string;
-    _children: any[];
-    _points: Record<string, any>;
-    _collisionPoints: any[];
+    _children: Object3D[];
+    _points: Record<string, Object3DPoint>;
+    _collisionPoints: Object3DCollisionPoint[];
     visible: boolean;
-    _options: any;
-    model: any;
+    _options: Object3DOptions;
+    model: Cesium.Model;
     worldRotation: number[][];
     worldPosition: number[];
     worldScale: number[];
@@ -203,8 +320,8 @@ declare class Object3D {
     _modeOnlyRotation: number[][];
     _nodeOrigin: number[];
     _scaleOffset: number;
-    _node: any;
-    _light: any;
+    _node: Cesium.ModelNode;
+    _light: FxLight;
     lla: number[];
     htr: number[];
 
@@ -237,37 +354,37 @@ declare class Object3D {
     getLocalPosition(): number[];
     resetAnimatedTransform(): void;
     resetRotationMatrix(): void;
-    setPoint(e: string, t: any): void;
-    setVectorWorldPosition(e: any): number[];
+    setPoint(e: string, t: number[]): void;
+    setVectorWorldPosition(e: Object3DPoint): number[];
     compute(e: number[]): void;
     render(e: number[]): void;
-    setModel(e: any): void;
-    getModel(e?: any): any;
-    getNode(): any;
+    setModel(e: Cesium.Model): void;
+    getModel(e?: unknown): Cesium.Model;
+    getNode(): Cesium.ModelNode | undefined;
     getNodePosition(): number[];
     getNodeRotation(): number[][];
-    setLight(e: any): void;
+    setLight(e: FxLight): void;
     getWorldFrame(): number[][];
     getWorldPosition(): number[];
     getLlaLocation(): number[];
     addChild(e: Object3D): void;
     setVisibility(e: boolean, t?: boolean): void;
-    findModelInAncestry(): any;
+    findModelInAncestry(): Cesium.Model;
     getParent(): Object3D;
-    propagateToTree(e: string, t: any[]): void;
+    propagateToTree(e: string, t: string[]): void;
     destroy(): void;
 
     static utilities: {
-        getPointLla(e: any, t: any): number[];
+        getPointLla(e: number[], t?: number[]): number[];
     };
 }
 
-declare class rigidBody {
+class rigidBody {
     mass: number;
     s_inverseMass: number;
     minLinearVelocity: number;
     minAngularVelocity: number;
-    impulseQueue: any[];
+    impulseQueue: { force: number[]; torque: number[] }[];
     v_linearVelocity: number[];
     v_angularVelocity: number[];
     v_totalForce: number[];
@@ -316,7 +433,7 @@ declare class rigidBody {
     restoreState(): void;
 }
 
-declare class PID {
+class PID {
     constructor(p: number, i: number, d: number);
     _kp: number;
     _ki: number;
@@ -333,21 +450,21 @@ declare class PID {
     reset(): void;
 }
 
-declare class Overlay {
-    constructor(e: any, t?: any, a?: any);
-    definition: any;
+class Overlay {
+    constructor(e: OverlayDef, t?: Overlay | null, a?: Record<string, unknown>);
+    definition: OverlayDef;
     parent: Overlay | null;
-    container: any;
-    compositor: any;
-    compositorLayer: any;
+    container: HTMLElement;
+    compositor: HTMLElement;
+    compositorLayer: HTMLElement;
     children: Overlay[];
     opacity: number;
     rotation: number;
-    position: { x: number, y: number };
-    size: { x: number, y: number };
-    anchor: { x: number, y: number };
-    scale: { x: number, y: number };
-    offset: { x: number, y: number };
+    position: Vec2;
+    size: Vec2;
+    anchor: Vec2;
+    scale: Vec2;
+    offset: Vec2;
 
     create(): void;
     destroy(): void;
@@ -355,17 +472,20 @@ declare class Overlay {
     show(): void;
     setVisibility(e: boolean): void;
     setOpacity(e: number): void;
-    animate(e?: any): void;
+    animate(e?: AnimationDef | AnimationDef[]): void;
     translateIcon(e: number, t: string): void;
     scaleAllProperties(): void;
-    scaleAndPlace(e?: any, t?: any, a?: any, o?: boolean): void;
-    place(e?: any, t?: any): void;
-    scaleFromParent(e: any): any;
-    positionFromParentRotation(): any;
+    scaleAndPlace(e?: number | number[], t?: number | number[], a?: number | number[], o?: boolean): void;
+    place(e?: number | number[], t?: number | number[]): void;
+    scaleFromParent(e: number): Vec2;
+    positionFromParentRotation(): Vec2;
 }
 
-declare class Indicator {
-    constructor(e: any);
+/** The global GeoFS HUD indicator class. */
+type GeoFSIndicatorClass = typeof Indicator;
+
+class Indicator {
+    constructor(e: InstrumentDef);
     definition: InstrumentDef;
     overlay: Overlay;
     visibility: boolean;
@@ -374,11 +494,11 @@ declare class Indicator {
     hide(): void;
     setVisibility(e: boolean): void;
     updateCockpitPosition(): void;
-    update(e?: any): void;
+    update(e?: number): void;
     destroy(): void;
 }
 
-declare interface AnimationDef {
+interface AnimationDef {
     type: string;
     value?: string;
     ratio?: number;
@@ -386,11 +506,11 @@ declare interface AnimationDef {
     min?: number;
     max?: number;
     function?: string;
-    eq?: any;
-    notEq?: any;
+    eq?: number | string;
+    notEq?: number | string;
 }
 
-declare interface OverlayDef {
+interface OverlayDef {
     url?: string;
     class?: string;
     anchor?: { x: number; y: number };
@@ -403,7 +523,7 @@ declare interface OverlayDef {
     alignment?: { x?: string; y?: string };
 }
 
-declare interface InstrumentDef {
+interface InstrumentDef {
     name: string;
     container?: string;
     stackX?: boolean;
@@ -424,7 +544,7 @@ declare interface InstrumentDef {
     onHide?: () => void;
 }
 
-declare class Validator {
+class Validator {
     isValid(coordinates: string): boolean;
     validate(coordinates: string): boolean;
     checkContainsNoLetters(coordinates: string): void;
@@ -435,7 +555,7 @@ declare class Validator {
     checkMaximumCoordinateNumbers(coordinateNumbers: string[]): void;
 }
 
-declare class CoordinateNumber {
+class CoordinateNumber {
     constructor(coordinateNumbers: string[]);
     sign: number;
     degrees: number;
@@ -448,7 +568,7 @@ declare class CoordinateNumber {
     toDecimal(): number;
 }
 
-declare class Coordinates {
+class Coordinates {
     constructor(coordinateString: string);
     coordinates: string;
     latitudeNumbers: string[] | null;
@@ -468,7 +588,14 @@ declare class Coordinates {
     getLongitude(): number;
 }
 
-declare namespace geofs {
+/** The last completed flight record persisted by GeoFS. */
+interface LastFlight {
+    coordinates: number[];
+    aircraftId: number;
+    liveryId: string;
+}
+
+namespace geofs {
     let debugOn: boolean;
     let version: number;
     let isApp: boolean;
@@ -495,11 +622,26 @@ declare namespace geofs {
     let treeServerExtension: string;
     let treeTileset: string;
     let WGS84TileSize: number;
-    let includes: Record<string, any>;
+    /** Record of content includes keyed by name. */
+    let includes: Record<string, unknown>;
     let initialRunways: number[][];
+    /** True once GeoFS finished booting and the aircraft is available. */
+    let isReady: boolean;
+    /** Simulation pause state (mirrors togglePause()/isPaused()). */
+    let paused: boolean;
+    /**
+     * Global major-runway database: lon cell -> lat cell -> runway rows.
+     * Rows are positional ([length, width, heading, lat, lon, …]) and carry
+     * no airport identity.
+     */
+    let majorRunwayGrid: Record<string, Record<string, number[]>>;
+    /** Loads another aircraft by id; returns false when GeoFS rejects it. */
+    function setAircraft(e: number | string): boolean;
+    /** Pauses/resumes the simulation. */
+    function setPaused(e: boolean): void;
     let initialCoordinates: { 0: number, 1: number, 2: number, 3: number, 4: boolean }; // {0: 31.86196550220764, 1: 35.22646086580915, 2: 0, 3: 11.783107529145402, 4: true}
-    let lastFlightDefault: any;
-    let lastFlight: any;
+    let lastFlightDefault: Partial<LastFlight>;
+    let lastFlight: LastFlight;
     let lastFlightCoordinates: number[];
     let absolutePause: boolean;
     let userPause: boolean;
@@ -512,10 +654,10 @@ declare namespace geofs {
     let forceMobileMode: boolean;
     let lastTime: number | null;
     let viewport: HTMLElement;
-    let canvas: any;
+    let canvas: JQuery;
     let resizeHandlers: Record<string, Function>;
     let resizeHandlersIndex: number;
-    let resizeTimeout: any;
+    let resizeTimeout: number;
     let viewportWidth: number;
     let viewportHeight: number;
     let viewportDimensions: { x: number; y: number };
@@ -548,7 +690,7 @@ declare namespace geofs {
         lowerThrottleReverse: number;
         axis: { pitch: number; roll: number; yaw: number; throttle: number };
         multiplier: { pitch: boolean; roll: boolean; yaw: boolean; throttle: boolean };
-        calibration: Record<string, any>;
+        calibration: Record<string, unknown>;
         buttons: Record<number | string, string>;
     }
 
@@ -686,7 +828,7 @@ declare namespace geofs {
         recorderLength: number;
         simulationSpeed: number;
         mobile?: boolean;
-        [key: string]: any;
+        [key: string]: unknown;
     }
 
     let preferences: Preferences;
@@ -720,8 +862,8 @@ declare namespace geofs {
         id: number | string;
         sessionId: string;
         callsign?: string;
-        muteList?: any;
-        muteListMap: Record<string, any>;
+        muteList?: string;
+        muteListMap: Record<string, unknown>;
         licenseid?: string;
     };
     let isNight: boolean;
@@ -734,9 +876,9 @@ declare namespace geofs {
     let relativeAltitude: number;
     let withinCollisionRange: boolean;
     let renderLoop: Function;
-    let XRSession: any;
-    let androidViewerOptions: any;
-    let iosViewerOptions: any;
+    let XRSession: XRSession | null;
+    let androidViewerOptions: Record<string, unknown>;
+    let iosViewerOptions: Record<string, unknown>;
     let platform: string | null;
     let lookAroundValue: number;
     let lookUpDownValue: number;
@@ -750,7 +892,7 @@ declare namespace geofs {
     let splashReadyListener: Function | null;
 
     function init(): void;
-    function start(e?: any, t?: any): void;
+    function start(e?: number, t?: number[]): void;
     function unload(): void;
     function showSplash(): void;
     function hideSplash(): void;
@@ -770,12 +912,13 @@ declare namespace geofs {
     function getViewportDimentions(): void;
     function removeResizeHandler(e: number): void;
     function handleResize(): void;
-    function addResizeHandler(e: Function, t: any): void;
+    function addResizeHandler(e: Function, t?: { resizeHandlerId?: unknown }): void;
     function initPreferences(): void;
     function isPreferencePanelOpen(): boolean;
-    function saveFlight(e?: any): void;
+    function saveFlight(e?: number): void;
     function clearSavedFlight(): void;
     function savePreferences(): void;
+    function savePreferencesPanel(): void;
     function resetPreferences(e?: boolean): void;
     function readPreferences(e?: Function): void;
     function populateCopilotVoices(): void;
@@ -789,26 +932,26 @@ declare namespace geofs {
     function preferencesStopFeedback(): void;
     function destroyPreferencePanel(): void;
     function cancelPreferencesPanel(): void;
-    function setPreferenceFromInput(e: any): void;
-    function setPreferenceValues(e?: any, t?: boolean): void;
+    function setPreferenceFromInput(e: JQuery): void;
+    function setPreferenceValues(e?: JQuery | HTMLElement | string, t?: boolean): void;
     function WGS84Coord2tile(e: number, t: number, a: number): { x: number; y: number };
     function coord2tile(e: number, t: number, a: number): { x: number; y: number };
     function coord2CenterTile(e: number, t: number, a: number): { x: number; y: number };
-    function coord2tileQuad(e: number, t: number, a: number): any[];
-    function coord2tileGrid(e: number, t: number, a: number, o: number, n?: any): any[];
-    function tile2Grid(e: number, t: any): any[];
+    function coord2tileQuad(e: number, t: number, a: number): { x: number; y: number }[];
+    function coord2tileGrid(e: number, t: number, a: number, o: number, n?: number): { x: number; y: number }[];
+    function tile2Grid(e: number, t: number): { x: number; y: number }[];
     function tile2coord(e: number, t: number, a: number): { lat: number; lon: number };
     function getLatLonMatrixcoord(e: number, t: number, a: number): string;
     function visibilityCycle(): void;
-    function setInputHandlers(selector: string | any): void;
-    function getAltitudeAtPointFromCollisionResult(e: any, t: number[]): number;
-    function getNormalFromCollision(e: any, t: any): number[];
+    function setInputHandlers(selector: JQuery | HTMLElement | string): void;
+    function getAltitudeAtPointFromCollisionResult(e: CollisionResult, t: number[]): number;
+    function getNormalFromCollision(e: number[] | { normal: number[]; [key: string]: unknown }, t: unknown): number[];
     function useSimpleShadow(e: boolean): void;
     function disableShadows(): void;
     function enableShadows(): void;
     function initializePreferencesPanel(): void;
-    function fromHeadingPitchRoll(heading: number, pitch: number, roll: number): any;
-    function headingPitchRollScaleToFixedFrame(position: any, heading: number, pitch: number, roll: number, scale: number[]): any;
+    function fromHeadingPitchRoll(heading: number, pitch: number, roll: number): Cesium.Quaternion;
+    function headingPitchRollScaleToFixedFrame(position: Cesium.Cartesian3, heading: number, pitch: number, roll: number, scale: number[]): number[];
     function selectDropdown(selectElement: HTMLSelectElement, value: string | number): void;
     function getLink(): void;
 
@@ -816,7 +959,7 @@ declare namespace geofs {
         let qualityLevels: Record<number, Record<number, { range: number; altitude: number }>>;
         let taxiwayDefaultWidth: number;
         let taxiwayLightElevation: number;
-        let taxiwayLightBillboardOptions: any;
+        let taxiwayLightBillboardOptions: Record<string, unknown>;
         function init(): void;
         function update(e: number[]): void;
     }
@@ -824,14 +967,14 @@ declare namespace geofs {
     namespace alarms {
         let channels: Record<number | string, { label: string; toPlay?: string | null; playing?: string | null }>;
         let VSDownThreshold: number;
-        let defaults: Record<string, any>;
+        let defaults: Record<string, unknown>;
         let apDisconnectHandler: Function;
         let flyToHandler: Function;
         let lastArmedCallout: number | null;
         let soundPlaying: boolean;
-        let definitions: any;
-        function init(t?: any): void;
-        function configure(t?: any): void;
+        let definitions: Record<string, unknown>;
+        function init(t?: Record<string, unknown>): void;
+        function configure(t?: Record<string, unknown>): void;
         function update(t: number): void;
         function setChannelSound(channel: number | string, soundId: string | null): void;
         function playAlarms(): void;
@@ -840,22 +983,22 @@ declare namespace geofs {
     }
 
     namespace configuration {
-        let defaults: any;
-        let current: any;
-        let google: any;
-        function applyConfiguration(e?: any): void;
+        let defaults: Record<string, unknown>;
+        let current: Record<string, unknown>;
+        let google: Record<string, unknown>;
+        function applyConfiguration(e?: Record<string, unknown>): void;
     }
 
     class simple3DTileProvider {
-        constructor(e: any);
-        tilingScheme: any;
-        options: any;
-        tiles: any;
+        constructor(e: Record<string, unknown>);
+        tilingScheme: Cesium.TilingScheme;
+        options: Record<string, unknown>;
+        tiles: Record<string, unknown>;
         update(e: number[]): void;
-        loadTile(e: any): void;
+        loadTile(e: string): void;
         unloadTile(e: string): void;
         destroy(): void;
-        coords2tile(e: number, t: number, a: number): any;
+        coords2tile(e: number, t: number, a: number): { x: number; y: number };
         tile2coords(e: number, t: number, a: number): number[];
     }
 
@@ -863,7 +1006,7 @@ declare namespace geofs {
         constructor(e: string, t: number[]);
         scale: number[];
         shadow: api.Model;
-        context: any;
+        context: Record<string, unknown>;
         shadowOffset: number;
 
         createShadow(e: string, t: number[]): void;
@@ -872,7 +1015,7 @@ declare namespace geofs {
     }
 
     class tileManager {
-        constructor(e: any);
+        constructor(e: Record<string, unknown>);
         server: string;
         tileSize: number;
         zoomLevel: number;
@@ -884,8 +1027,8 @@ declare namespace geofs {
         canvasAPI: api.Canvas;
         tileSizeAtZoom: number[];
         initialized: boolean;
-        tileCoordinates: any[];
-        originAtZoom: any[];
+        tileCoordinates: { x: number; y: number; level: number }[];
+        originAtZoom: { x: number; y: number; level: number }[];
         originTileId: string;
         ready: boolean;
         dataView: DataView | null;
@@ -896,11 +1039,11 @@ declare namespace geofs {
         update(e: number, t: number): void;
         prepareDataView(): void;
         coordsToPixels(e: number, t: number): { x: number; y: number } | undefined;
-        getSubTilePixel(e: number, t: number, a: number, o: number, n: number): any;
-        getTilePixel(e: number, t: number, a: number, o: number, n: number): any;
-        getTileImageData(e: number, t: number, a: number, o: number, n: number, r: number, s: number): any;
-        getImageDataFromCoords(e: any, t: any): any;
-        pixelsToCoords(e: any, t: any): void;
+        getSubTilePixel(e: number, t: number, a: number, o: number, n: number): { x: number; y: number };
+        getTilePixel(e: number, t: number, a: number, o: number, n: number): { x: number; y: number };
+        getTileImageData(e: number, t: number, a: number, o: number, n: number, r: number, s: number): ImageData;
+        getImageDataFromCoords(e: { x: number; y: number }, t: { x: number; y: number }): ImageData;
+        pixelsToCoords(e: { x: number; y: number }, t: { x: number; y: number }): void;
     }
 
     namespace api {
@@ -912,38 +1055,42 @@ declare namespace geofs {
         let CLAMP_TO_GROUND: string;
         let nativeMouseHandling: boolean;
         let maximumUpsamplingResolution: number;
-        let viewer: any;
+        let viewer: Cesium.Viewer;
         let terrainProviderName: string;
         let imageryProviderName: string;
-        let googleTileset: any;
+        let googleTileset: Cesium.Cesium3DTileset;
         let hdOn: boolean;
         let dataProvider: string;
-        let renderingSettings: any;
-        let camera: any;
-        let labels: any;
-        let billboards: Record<string, any>;
-        let models: any;
-        let waterMask: any;
+        let renderingSettings: Record<string, unknown>;
+        let camera: Cesium.Camera;
+        let labels: Cesium.LabelCollection;
+        let billboards: Record<string, Cesium.BillboardCollection>;
+        let models: Cesium.PrimitiveCollection;
+        let waterMask: Record<string, unknown>;
         let precisionTime: number;
         let experimentalPBR: boolean;
         let fovSSEFactor: number;
         let fovSSEExponent: number;
         let mapMaxZoom: number;
-        let mapTooltipOptions: any;
-        let toolTipPositioning: any[];
-        let instanceCollections: Record<string, any>;
-        let modelInstances: Record<string, any>;
+        let mapTooltipOptions: Record<string, unknown>;
+        let toolTipPositioning: number[][];
+        let instanceCollections: Record<string, unknown>;
+        let modelInstances: Record<string, unknown>;
         let legacyFog: { heights: number[]; densities: number[] };
-        let gts: any;
-        let cachedImageryProviders: Record<string, any>;
-        let buildingModels: any;
+        let gts: Cesium.Cesium3DTileset;
+        let cachedImageryProviders: Record<string, unknown>;
+        let buildingModels: Cesium.PrimitiveCollection;
         let shadowDarkness: number;
 
-        function initWorld(e: string, t?: any): any;
+        function initWorld(e: string, t?: Record<string, unknown>): Cesium.Viewer;
         function destroyWorld(): void;
         function triggerExplicitRendering(): void;
         function addFrameCallback(e: Function, t?: string, a?: number): number;
         function removeFrameCallback(e: number, t?: string): void;
+        /** Registers a callback for a named GeoFS lifecycle event. */
+        function addCallback(e: string, t: Function): void;
+        /** Pauses/resumes the simulation through the public API. */
+        function pause(e: boolean): void;
         function frameCallbackWrapper(e: number, t?: number): void;
         function setOutsideShadowDistance(e: number): void;
         function configureOutsideView(): void;
@@ -951,7 +1098,7 @@ declare namespace geofs {
         function setGlobeLighting(e: boolean): void;
         function setDynamicLighting(e: boolean): void;
         function setPBRshaders(e: boolean): void;
-        function setSceneLight(e: any, t?: number): void;
+        function setSceneLight(e: Record<string, unknown>, t?: number): void;
         function setWaterEffect(e: boolean): void;
         function setVegetation(e: boolean): void;
         function setBuildings(e: boolean): void;
@@ -967,16 +1114,16 @@ declare namespace geofs {
         function hasOrientation(): boolean;
         function getPlatform(): string | null;
         function doRetro(): void;
-        function getModelTextureReference(e: any, t: any): any;
-        function setShaderTexture(e: any, t: string, a: string, o?: any): void;
-        function destroyShader(e: any): void;
-        function wireSSRUniforms(e: any): void;
-        function initializeUniforms(e: any, t?: string, a?: string): any;
+        function getModelTextureReference(e: Cesium.Model, t: string): unknown;
+        function setShaderTexture(e: Cesium.Model, t: string, a: string, o?: unknown): void;
+        function destroyShader(e: unknown): void;
+        function wireSSRUniforms(e: unknown): void;
+        function initializeUniforms(e: Record<string, unknown>, t?: string, a?: string): Record<string, unknown>;
         function setShadowDarkness(e: number): void;
         function currentSunOcclusion(): number;
         function setDataProvider(e: string): void;
-        function setTerrainProvider(e: any, t?: string): void;
-        function setImageryProvider(e: any, t?: boolean, a?: number, o?: number, n?: number, r?: string): any;
+        function setTerrainProvider(e: unknown, t?: string): void;
+        function setImageryProvider(e: unknown, t?: boolean, a?: number, o?: number, n?: number, r?: string): unknown;
         function setGoogleTiles(e: boolean): Promise<void>;
         function updateGoogleTiles(e: number[]): void;
         function setDebugImageryProvider(): void;
@@ -985,7 +1132,7 @@ declare namespace geofs {
         function isWebXRAvailable(): boolean;
         function toggleVr(): void;
         function enhanceColors(e?: number): void;
-        function setImageryColorModifier(e: string, t: any): void;
+        function setImageryColorModifier(e: string, t: Record<string, unknown>): void;
         function removeImageryColorModifier(e: string): void;
         function applyImageryColorModifiers(): void;
         function setImageryBrightness(e: number): number;
@@ -993,7 +1140,7 @@ declare namespace geofs {
         function setImagerySaturation(e: number): number;
         function setImageryHue(e: number): number;
         function setImageryGamma(e: number): number;
-        function setAtmosphereColorModifier(e: string, t: any): void;
+        function setAtmosphereColorModifier(e: string, t: Record<string, unknown>): void;
         function removeAtmosphereColorModifier(e: string): void;
         function applyAtmosphereColorModifiers(): void;
         function showSun(): void;
@@ -1003,76 +1150,76 @@ declare namespace geofs {
         function adaptativeRenderingQuality(): void;
         function useNativeShadows(e: boolean): void;
         function useNativeAtmosphere(e: boolean): void;
-        function addLabel(e: string, t?: number[], a?: any): any;
-        function updateLabelText(e: any, t: string): void;
+        function addLabel(e: string, t?: number[], a?: Record<string, unknown>): Cesium.Entity;
+        function updateLabelText(e: Cesium.Entity, t: string): void;
         function makeLabelTextSafe(e: string): string;
-        function removeLabel(e: any): void;
-        function setLabelPosition(e: any, t: number[]): void;
-        function getGuarantiedGroundAltitude(e: number[]): Promise<any[]>;
+        function removeLabel(e: Cesium.Entity): void;
+        function setLabelPosition(e: Cesium.Entity, t: number[]): void;
+        function getGuarantiedGroundAltitude(e: number[]): Promise<number[]>;
         function getFastTerrainElevation(e: number[]): number;
-        function getGroundAltitude(e: number[], t?: any): number;
-        function getGroundNormal(e: number[], t?: any): number[];
-        function generateShader(e: any, t?: string): any;
-        function getShaderTextureList(e: any, t: string): any;
-        function generateUniforms(e: any, t: string): any;
-        function loadModel(e: any | string): Promise<any>;
-        function addModelToWorld(e: any): void;
-        function addModelInstance(e: string, t: any, a: string): void;
+        function getGroundAltitude(e: number[], t?: unknown): number;
+        function getGroundNormal(e: number[], t?: unknown): number[];
+        function generateShader(e: Record<string, unknown>, t?: string): unknown;
+        function getShaderTextureList(e: Cesium.Model, t: string): string[];
+        function generateUniforms(e: Record<string, unknown>, t: string): Record<string, unknown>;
+        function loadModel(e: Cesium.Model | string): Promise<Cesium.Model>;
+        function addModelToWorld(e: Cesium.Model): void;
+        function addModelInstance(e: string, t: Record<string, unknown>, a: string): void;
         function commitInstanceCollection(e: string): void;
         function destroyInstanceCollection(e: string): void;
-        function setModelTextureFromCanvas(e: any, t: any, a?: number): void;
-        function changeModelTexture(e: any, t: string, a: any): void;
-        function getModelTexture(e: any, t: string): any;
-        function setEmissiveFactor(e: any, t: number[] | number, a?: any): void;
-        function toggleModelShadow(e: any, t: boolean): void;
-        function removeModelFromWorld(e: any): void;
-        function setModelVisibility(e: any, t: boolean): boolean;
-        function setModelColor(e: any, t: number, a: number, o: number, n: number): boolean | void;
-        function setModelOpacity(e: any, t: number): boolean;
-        function destroyModel(e: any): void;
-        function setModelElevation(e: any, t: number): void;
-        function setModelPositionOrientationAndScale(e: any, t?: number[] | null, a?: number[] | null, o?: number | number[] | null): void;
-        function getModelNode(e: any, t: string): any;
-        function setModelRotationPosition(e: any, t: number[][] | null, a: number[] | null): void;
-        function setNodeRotationTranslationScale(e: any, t: number[][] | null, a: number[] | null, o: number[] | null, n?: boolean): void;
-        function setNodeScale(e: any, t: number[]): void;
-        function setNodeVisibility(e: any, t: boolean): boolean;
-        function getNodePosition(e: any, t?: boolean): number[];
-        function getNodeOriginalMatrix(e: any, t?: boolean): any;
-        function getNodeRotation(e: any): number[][];
-        function initAndGetCamera(): any;
-        function getFOV(e: any): number;
-        function setFOV(e: any, t: number): void;
-        function setCameraPositionAndOrientation(e: any, t: number[], a: number[]): void;
-        function getCameraLla(e: any): number[];
-        function setCameraLookAt(e: any, t: number[]): void;
-        function getHeading(e: any): number;
-        function getTilt(e: any): number;
+        function setModelTextureFromCanvas(e: Cesium.Model, t: HTMLCanvasElement, a?: number): void;
+        function changeModelTexture(e: Cesium.Model, t: string, a: unknown): void;
+        function getModelTexture(e: Cesium.Model, t: string): unknown;
+        function setEmissiveFactor(e: Cesium.Model, t: number[] | number, a?: unknown): void;
+        function toggleModelShadow(e: Cesium.Model, t: boolean): void;
+        function removeModelFromWorld(e: Cesium.Model): void;
+        function setModelVisibility(e: Cesium.Model, t: boolean): boolean;
+        function setModelColor(e: Cesium.Model, t: number, a: number, o: number, n: number): boolean | void;
+        function setModelOpacity(e: Cesium.Model, t: number): boolean;
+        function destroyModel(e: Cesium.Model): void;
+        function setModelElevation(e: Cesium.Model, t: number): void;
+        function setModelPositionOrientationAndScale(e: Cesium.Model, t?: number[] | null, a?: number[] | null, o?: number | number[] | null): void;
+        function getModelNode(e: Cesium.Model, t: string): Cesium.ModelNode;
+        function setModelRotationPosition(e: Cesium.Model, t: number[][] | null, a: number[] | null): void;
+        function setNodeRotationTranslationScale(e: Cesium.ModelNode, t: number[][] | null, a: number[] | null, o: number[] | null, n?: boolean): void;
+        function setNodeScale(e: Cesium.ModelNode, t: number[]): void;
+        function setNodeVisibility(e: Cesium.ModelNode, t: boolean): boolean;
+        function getNodePosition(e: Cesium.ModelNode, t?: boolean): number[];
+        function getNodeOriginalMatrix(e: Cesium.ModelNode, t?: boolean): number[];
+        function getNodeRotation(e: Cesium.ModelNode): number[][];
+        function initAndGetCamera(): Cesium.Camera;
+        function getFOV(e: Cesium.Camera): number;
+        function setFOV(e: Cesium.Camera, t: number): void;
+        function setCameraPositionAndOrientation(e: Cesium.Camera, t: number[], a: number[]): void;
+        function getCameraLla(e: Cesium.Camera): number[];
+        function setCameraLookAt(e: Cesium.Camera, t: number[]): void;
+        function getHeading(e: Cesium.Camera): number;
+        function getTilt(e: Cesium.Camera): number;
         function debug(e: boolean): void;
-        function getPositionFromScreenCoords(e: number, t: number): any;
-        function getDistanceFromScreenCoords(e: number, t: number, a: any): number;
-        function getModelFromScreenCoords(e: number, t: number): any;
+        function getPositionFromScreenCoords(e: number, t: number): number[];
+        function getDistanceFromScreenCoords(e: number, t: number, a: number[]): number;
+        function getModelFromScreenCoords(e: number, t: number): Cesium.Model;
         function getNodeNameFromScreenCoords(e: number, t: number): string | null;
-        function getLlaFromScreencoordDepth(e: number, t: number, a: any): number[] | undefined;
+        function getLlaFromScreencoordDepth(e: number, t: number, a: number): number[] | undefined;
         function getScreenCoordFromLla(e: number[]): { x: number; y: number } | undefined;
         function xyz2lla(e: number[], t: number[]): number[];
         function takeCanvasScreenShot(e: HTMLAnchorElement): void;
-        function notify(e: string, t?: string, a?: any): void;
-        function postMessage(e: any): void;
+        function notify(e: string, t?: string, a?: unknown): void;
+        function postMessage(e: unknown): void;
 
         class Model {
-            constructor(e: string | any, t?: any);
+            constructor(e: string | Cesium.Model, t?: Record<string, unknown>);
             loadedPromise: Promise<void>;
             readyPromise: Promise<void>;
             forceZup: boolean;
             detroyed: boolean;
             ready: boolean;
-            _model: any;
+            _model: Cesium.Model;
             addToWorld(): void;
             removeFromWorld(): void;
             getReadyPromise(): Promise<void>;
             isReady(): boolean;
-            getNode(e: string): any;
+            getNode(e: string): Cesium.ModelNode;
             setOpacity(e: number): void;
             setRotation(e: number, t?: number): void;
             setScale(e: number | number[]): void;
@@ -1081,33 +1228,33 @@ declare namespace geofs {
             translate(e: number[]): void;
             rotate(e: number[]): void;
             scale(e: number | number[]): void;
-            setColor(e: any): void;
-            setShadows(e: any): void;
+            setColor(e: Cesium.Color): void;
+            setShadows(e: boolean): void;
             setCssColor(e: string): void;
-            setEmissiveFactor(e: number[] | number, t?: any): void;
-            setNodeOverlayRenderPass(e: string, t?: any): void;
-            addShader(e: any, t: any): any;
-            setTextureFromCanvas(e: any, t: any): any;
-            changeTexture(e: string, t: any): any;
+            setEmissiveFactor(e: number[] | number, t?: unknown): void;
+            setNodeOverlayRenderPass(e: string, t?: unknown): void;
+            addShader(e: unknown, t: unknown): unknown;
+            setTextureFromCanvas(e: HTMLCanvasElement, t: unknown): unknown;
+            changeTexture(e: string, t: unknown): unknown;
             setVisibility(e: boolean): boolean;
             hide(): void;
             show(): void;
-            setNodeVisibilityByName(e: string, t: boolean): any;
+            setNodeVisibilityByName(e: string, t: boolean): boolean;
             destroy(): void;
             remove(): void;
         }
 
         class billboard {
-            constructor(e?: number[], t?: string, a?: any);
-            _billboard: any;
+            constructor(e?: number[], t?: string, a?: Record<string, unknown>);
+            _billboard: unknown;
             _lla: number[];
-            _options: any;
+            _options: Record<string, unknown>;
             opacity: number;
             scale: number;
             rotationFixCallback: number;
             setUrl(e: string): void;
             setVisibility(e: boolean): void;
-            setColor(e: any): void;
+            setColor(e: Cesium.Color): void;
             setCssColor(e: string): void;
             setOpacity(e: number): void;
             setRotation(e: number): void;
@@ -1119,15 +1266,15 @@ declare namespace geofs {
         }
 
         class groundTexture {
-            constructor(e?: number[], t?: string, a?: any);
-            _entity: any;
+            constructor(e?: number[], t?: string, a?: Record<string, unknown>);
+            _entity: Cesium.Entity;
             lla: number[];
-            _options: any;
+            _options: Record<string, unknown>;
             opacity: number;
             scale: number;
             setUrl(e: string): void;
             setVisibility(e: boolean): void;
-            setColor(e: any): void;
+            setColor(e: Cesium.Color): void;
             setOpacity(e: number): void;
             setRotation(e: number): void;
             setScale(e: number): void;
@@ -1137,42 +1284,42 @@ declare namespace geofs {
         }
 
         class Canvas {
-            constructor(e: any);
+            constructor(e: Record<string, unknown>);
             canvas: HTMLCanvasElement;
             width: number;
             height: number;
             context: CanvasRenderingContext2D;
-            _options: any;
+            _options: Record<string, unknown>;
             patchSize: number;
             images: Record<number | string, HTMLImageElement>;
             imageIndex: number;
             imagesToLoad: number;
             imagesLoaded: number;
-            loadTiles(e: string | string[]): Promise<any>;
+            loadTiles(e: string | string[]): Promise<void>;
             paintAndResolve(e: Function): void;
             clear(e?: string): void;
             loadImage(e: string, t?: number | string): HTMLImageElement;
-            drawRotatedSprite(e: any): void;
-            drawSprite(e: any): void;
+            drawRotatedSprite(e: { image: HTMLImageElement; x: number; y: number; angle?: number; scale?: number }): void;
+            drawSprite(e: { image: HTMLImageElement; x: number; y: number; scale?: number }): void;
             getImageAsURLData(): string | void;
             destroy(): void;
         }
 
         class FlatRunwayTerrainProvider {
-            constructor(e: any);
-            baseProvider: any;
-            regions: Record<string, any>;
-            tiles: Record<string, any>;
+            constructor(e: Record<string, unknown>);
+            baseProvider: unknown;
+            regions: Record<string, unknown>;
+            tiles: Record<string, unknown>;
             defaultMinFlatteningLevel: number;
             minFlatteningLevel: number;
             maximumLevel: number;
             flatten: boolean;
-            readonly availability: any;
-            readonly credit: any;
-            readonly _tileCredits: any;
-            readonly errorEvent: any;
+            readonly availability: unknown;
+            readonly credit: unknown;
+            readonly _tileCredits: unknown[];
+            readonly errorEvent: unknown;
             readonly hasMetadata: boolean;
-            readonly _layers: any;
+            readonly _layers: unknown;
             readonly hasVertexNormals: boolean;
             readonly requestMetadata: boolean;
             readonly requestVertexNormals: boolean;
@@ -1180,19 +1327,19 @@ declare namespace geofs {
             readonly _ready: boolean;
             readonly ready: boolean;
             readonly readyPromise: Promise<boolean>;
-            readonly tilingScheme: any;
+            readonly tilingScheme: Cesium.TilingScheme;
             getLevelMaximumGeometricError(e: number): number;
             getTileDataAvailable(e: number, t: number, a: number): boolean;
             setMaximumLevel(e: number): void;
-            addRunway(e: any): void;
-            requestTileGeometry(t: number, a: number, o: number, n: any): any;
-            getPromise(t: any, a: any, o: any): Promise<any>;
+            addRunway(e: Record<string, unknown>): void;
+            requestTileGeometry(t: number, a: number, o: number, n: unknown): unknown;
+            getPromise(t: number, a: number, o: number): Promise<unknown>;
         }
 
         class cssCompositorLayer {
             constructor(e: string | null, t: boolean);
             container: string;
-            _element: any;
+            _element: HTMLElement;
             inline: boolean;
             rotation: number;
             positionX: number;
@@ -1201,7 +1348,7 @@ declare namespace geofs {
             size: { x: number; y: number };
             offset: { x: number; y: number };
             image?: HTMLImageElement;
-            _mask?: any;
+            _mask?: HTMLImageElement;
             naturalSize?: { x: number; y: number };
             setDrawOrder(e: number): void;
             setUrl(e: string): void;
@@ -1228,11 +1375,11 @@ declare namespace geofs {
         }
 
         class canvasCompositorLayer {
-            constructor(e: any, t: any);
-            compositor: any;
+            constructor(e: Record<string, unknown>, t: cssCompositorLayer | null);
+            compositor: cssCompositorLayer;
             rotation: number;
             opacity: number;
-            anchor: any;
+            anchor: number[];
             origin: number[];
             position: number[];
             size: number[];
@@ -1241,7 +1388,7 @@ declare namespace geofs {
             offset: number[];
             drawOrder?: number;
             image?: HTMLImageElement;
-            clip?: any;
+            clip?: { x: number; y: number; width: number; height: number };
             mask?: HTMLImageElement;
             maskNaturalSize?: number[];
             maskCenter?: number[];
@@ -1252,7 +1399,7 @@ declare namespace geofs {
             translation?: number[];
             setDrawOrder(e: number): void;
             setUrl(e: string): void;
-            setMask(e: string, t?: any): void;
+            setMask(e: string, t?: unknown): void;
             setText(e: string): void;
             setTitle(e: string): void;
             setClass(e: string): void;
@@ -1290,8 +1437,8 @@ declare namespace geofs {
             let zoomLevel: number;
             let lastTileURL: string | null;
             let lastDepth: number;
-            let tileOrigin: any;
-            let pixelGeographicSize: any;
+            let tileOrigin: number[];
+            let pixelGeographicSize: number[];
             function create(): void;
             function reset(): void;
             function getWaterDepth(e: number, t: number): number | null;
@@ -1302,51 +1449,51 @@ declare namespace geofs {
             function pixelToHex(e: number[]): string;
             function bytesToHex(e: number, t: number, a: number, o?: number): string;
             function compareRGBBytes(e: number[], t: number[]): boolean;
-            function mix(e: any, t: any, a: number): any;
-            function mixArray(e: any[], a: number): any;
+            function mix(e: number[], t: number[], a: number): number[];
+            function mixArray(e: number[], a: number): number[];
         }
 
         namespace map {
-            let defaultMarker: any;
-            let markerByMinZoom: any[];
-            let markerLayers: Record<string, any>;
-            let defaultLayer: any;
-            let path: any[];
+            let defaultMarker: marker | null;
+            let markerByMinZoom: marker[];
+            let markerLayers: Record<string, unknown>;
+            let defaultLayer: unknown;
+            let path: number[][];
             let flightPathOn: boolean;
-            let _map: any;
+            let _map: unknown;
             let _holder: HTMLElement;
-            let icons: Record<string, any>;
+            let icons: Record<string, unknown>;
             let genericPopupIsOpenForIOS: boolean;
-            function init(e: any, t?: number, a?: number): void;
+            function init(e: HTMLElement, t?: number, a?: number): void;
             function updateMap(e: number, t: number, a?: number[]): void;
-            function getCenterLla(e?: any, t?: any): number[];
-            function getPixelSize(): any;
-            function llaToPixel(e: number[]): any;
-            function getIcon(e: string, t: any): any;
-            function addLayer(e: string): any;
-            function addLayeredMarker(e: string, t: any): void;
-            function getVisibleTiles(e: any, t: number): Record<string, boolean>;
-            function showTile(e: any, t: string): void;
-            function hideTile(e: any, t: string): void;
+            function getCenterLla(e?: unknown, t?: unknown): number[];
+            function getPixelSize(): { x: number; y: number };
+            function llaToPixel(e: number[]): { x: number; y: number };
+            function getIcon(e: string, t: unknown): unknown;
+            function addLayer(e: string): unknown;
+            function addLayeredMarker(e: string, t: unknown): void;
+            function getVisibleTiles(e: unknown, t: number): Record<string, boolean>;
+            function showTile(e: unknown, t: string): void;
+            function hideTile(e: unknown, t: string): void;
             function updateMarkerLayers(): void;
             function updateMarkerVisibility(): void;
-            function getCoordsFromMouseEvent(e: any): number[];
+            function getCoordsFromMouseEvent(e: unknown): number[];
             function isGenericPopupOpen(): boolean;
             function closeGenericPopup(): void;
             function openGenericPopup(e: string, t: number[]): void;
             function closeAllPopups(): void;
             function setTooltipVisibility(e: boolean): void;
-            function addImageLayer(e: string, t: number, a?: number[][]): any;
-            function removeImageLayer(e: any): void;
-            function createPath(e?: any[], t?: any[], a?: any): any;
-            function createGreatCirclePath(e?: any[], t?: any, a?: any, o?: any): any;
-            function clearPath(e?: any[]): void;
+            function addImageLayer(e: string, t: number, a?: number[][]): unknown;
+            function removeImageLayer(e: unknown): void;
+            function createPath(e?: number[][], t?: number[][], a?: unknown): unknown;
+            function createGreatCirclePath(e?: number[][], t?: unknown, a?: unknown, o?: unknown): unknown;
+            function clearPath(e?: number[][]): void;
 
             class marker {
-                constructor(e: any);
-                _marker: any;
+                constructor(e: Record<string, unknown>);
+                _marker: unknown;
                 label?: string;
-                addToMap(e?: any, t?: any): void;
+                addToMap(e?: unknown, t?: unknown): void;
                 removeFromMap(): void;
                 update(e?: number, t?: number, a?: number, o?: string): void;
                 destroy(): void;
@@ -1358,13 +1505,13 @@ declare namespace geofs {
             function pixelToHex(e: number[]): string;
             function bytesToHex(e: number, t: number, a: number, o?: number): string;
             function compareRGBBytes(e: number[], t: number[]): boolean;
-            function mix(e: any, t: any, a: number): any;
-            function mixArray(e: any[], t: number): any;
+            function mix(e: number[], t: number[], a: number): number[];
+            function mixArray(e: number[], t: number): number[];
         }
 
         namespace compositors {
             let css: {
-                new(e?: any, t?: any): {
+                new(e?: Record<string, unknown>, t?: boolean): {
                     name: string;
                     createLayer(e: string | null, t: boolean): cssCompositorLayer;
                     render(): void;
@@ -1372,9 +1519,9 @@ declare namespace geofs {
                 }
             };
             let canvas: {
-                new(e: any, t: any): {
+                new(e: Record<string, unknown>, t: cssCompositorLayer | null): {
                     container: string;
-                    _element: any;
+                    _element: HTMLElement;
                     canvasAPI: Canvas;
                     layers: canvasCompositorLayer[];
                     name: string;
@@ -1387,19 +1534,19 @@ declare namespace geofs {
     }
 
     namespace trees {
-        let qualityLevels: any;
-        let screenSpaceErrorLevels: any;
+        let qualityLevels: number[];
+        let screenSpaceErrorLevels: number[];
         let maxLevels: number;
         let alphaCutoutShadows: boolean;
-        let simple3DTileProvider: any;
-        let tileset: any;
-        let shader: any;
-        let seasonChangeHandlerSet: any;
+        let simple3DTileProvider: simple3DTileProvider;
+        let tileset: Cesium.Cesium3DTileset;
+        let shader: unknown;
+        let seasonChangeHandlerSet: boolean;
         function init(): void;
         function getScreenSpaceError(e: number[]): number;
         function updateScreenSpaceError(e: number[]): void;
         function updateQuality(e?: number): void;
-        function addTrees3DTiles(e?: any): Promise<void>;
+        function addTrees3DTiles(e?: Record<string, unknown>): Promise<void>;
         function makeTextureURL(): string;
         function updateSeasonTextures(season: string): void;
         function update(e: number[]): void;
@@ -1408,13 +1555,13 @@ declare namespace geofs {
 
     namespace buildings {
         let GLSLReflection: boolean;
-        let qualityLevels: any;
-        let screenSpaceErrorLevels: any;
-        let maxLevels: any;
-        let tileset: any;
+        let qualityLevels: number[];
+        let screenSpaceErrorLevels: number[];
+        let maxLevels: number;
+        let tileset: Cesium.Cesium3DTileset;
         let loadId: number;
-        let buildingsShader: any;
-        let simple3DTileProvider: any;
+        let buildingsShader: unknown;
+        let simple3DTileProvider: simple3DTileProvider;
         function init(): void;
         function update(e: number[]): void;
         function makeTextureURL(): string;
@@ -1427,9 +1574,11 @@ declare namespace geofs {
     }
 
     namespace runways {
-        let nearRunways: Record<string, any>;
-        let runwaysCheckTimeout: any;
-        let tempRunways: Record<string, any>;
+        let nearRunways: Record<string, runway>;
+        let runwaysCheckTimeout: number;
+        let tempRunways: Record<string, runway>;
+        /** Full runway collection: keyed by id, or a plain array of records. */
+        let runways: Record<string, runway> | runway[];
         let lastRunwayTestLocation: number[];
         let runwayNumberLimit: number;
         let refreshRate: number;
@@ -1443,25 +1592,25 @@ declare namespace geofs {
         let thresholdToAimingPoint: number;
         let thresholdLength: number;
         let modelVerticalOffset: number;
-        let imageryLayers: any[];
+        let imageryLayers: Cesium.ImageryLayer[];
         let imageryOpacity: number;
         function init(): void;
         function redraw(): void;
         function refresh(): void;
         function reset(): void;
-        function getNearestRunway(e: number[]): any;
-        function getNearRunways(e: number[], t?: number, a?: number): any[];
-        function setRunwayDistance(e: number[], t: any[]): void;
+        function getNearestRunway(e: number[]): runway | null;
+        function getNearRunways(e: number[], t?: number, a?: number): runway[];
+        function setRunwayDistance(e: number[], t: unknown[]): void;
         function setRunwayModelVisibility(e: boolean): void;
         function toggleRunwayCircuit(e: string): void;
         function setCircuitVisibility(e: boolean): void;
-        function generateRunwayId(e: any[]): string;
+        function generateRunwayId(e: string[]): string;
         function newRunwayFromNavaidId(e: string): runway;
-        function newRunwayFromNavaidObject(e: any, t?: string): runway;
-        function newRunwayFromGridRecord(e: any[], t: string): runway;
+        function newRunwayFromNavaidObject(e: Record<string, unknown>, t?: string): runway;
+        function newRunwayFromGridRecord(e: number[], t: string): runway;
 
         class runway {
-            constructor(e: any[], t?: string, a?: boolean);
+            constructor(e: number[], t?: string, a?: boolean);
             id: string;
             icao: string;
             location: number[];
@@ -1484,8 +1633,8 @@ declare namespace geofs {
             aimingPointLla1: number[];
             aimingPointLla2: number[];
             lightsOn: boolean;
-            lights: any[];
-            PAPIs: any[];
+            lights: FxLight[];
+            PAPIs: unknown[];
             localStepXm: number;
             localStepYm: number;
             stepX: number[];
@@ -1495,7 +1644,7 @@ declare namespace geofs {
             destroyCircuit(): void;
             hideCircuit(): void;
             turnLightsOn(): void;
-            addLightRow(e: number[], t: any[], a: number): void;
+            addLightRow(e: number[], t: number[][], a: number): void;
             turnLightsOff(): void;
             addPAPIs(): void;
             generateRunwayModel(): void;
@@ -1507,10 +1656,10 @@ declare namespace geofs {
     }
 
     namespace runwaysLights {
-        let lightBillboardOptions: any;
-        let papiBillboardOptions: any;
+        let lightBillboardOptions: Record<string, unknown>;
+        let papiBillboardOptions: Record<string, unknown>;
         let lightElevation: number;
-        let thresholdLightTemplate: any[];
+        let thresholdLightTemplate: [number[], number | "length"][];
         let templateCenter: number[];
         function turnAllOff(): void;
         function turnAllOn(): void;
@@ -1518,7 +1667,7 @@ declare namespace geofs {
 
         class PAPI {
             constructor(e: number[], t: number[]);
-            lights: any[];
+            lights: FxLight[];
             heightAboveGround: number;
             location: number[];
             refresh(): void;
@@ -1527,30 +1676,30 @@ declare namespace geofs {
     }
 
     namespace animation {
-        let values: Record<string, any>;
-        function getRampRatio(e: any, t: number): number;
-        function getRampValue(e: any, t: number): number;
-        function resetValues(e: Record<string, any>): void;
-        function getValue(e: string): any;
-        function setValue(e: string, t: any): any;
-        function filter(e: any, t?: number): number;
+        let values: Record<string, number>;
+        function getRampRatio(e: number[], t: number): number;
+        function getRampValue(e: number[], t: number): number;
+        function resetValues(e: Record<string, number>): void;
+        function getValue(e: string): number;
+        function setValue(e: string, t: number): number;
+        function filter(e: number[], t?: number): number;
     }
 
     namespace utils {
-        let timeProvider: any;
+        let timeProvider: Performance | DateConstructor;
         let lastNow: number;
-        let functionsMap: Record<string, any>;
+        let functionsMap: Record<string, Function>;
         let morseMap: Record<string, string>;
         let easingFunctions: Record<string, Function>;
         function fastNow(): number;
         function now(): number;
-        function updateTime(e: any, t: number): boolean;
+        function updateTime(e: number, t: number): boolean;
         function hourStamp(): number;
         function llaDistanceInMeters(e: number[], t: number[], a?: number[]): number;
         function llaDistanceInMeters3D(e: number[], t: number[], a?: number[]): number;
         function executeOnceWithinTime(e: Function, t: number): void;
-        function throttleWithDefault(e: Function, t: any, a: number, o: any): any;
-        function pivotArray(e: any[]): Record<string, number>;
+        function throttleWithDefault(e: Function, t: unknown, a: number, o: unknown): unknown;
+        function pivotArray(e: number[]): Record<string, number>;
         function htrFromHeadingNormal(e: number, t: number[]): number[];
         function hash(e: string): number;
         function hashCode(e: string): string;
@@ -1565,13 +1714,13 @@ declare namespace geofs {
         function IAStoMach(ias: number, altitude?: number): number;
         function IASToTAS(ias: number, altitude?: number): number;
         function TASToIAS(tas: number, altitude?: number): number;
-        function sortLocationByDistance(e: number[], t: any[]): any[];
+        function sortLocationByDistance(e: number[], t: number[]): number[][];
         function distanceBetweenLocations(e: number[], t: number[]): number;
         function bearingBetweenLocations(e: number[], t: number[]): number;
-        function lookAt(e: number[], t: number[], a?: any): number[];
+        function lookAt(e: number[], t: number[], a?: unknown): number[];
         function limitRate(e: number, t: number, a: number, o: number): number;
         function textToMorse(e: string): string;
-        function isWebglSupported(): any;
+        function isWebglSupported(): WebGLRenderingContext | false;
         function getFunctionFromString(e: string): Function | undefined;
         function booleanToBinary(e: boolean): number;
         function toFixedFloat(e: number, t: number): number;
@@ -1581,27 +1730,59 @@ declare namespace geofs {
     }
 
     namespace ajax {
-        function post(e: string, t: any, a: Function, o?: Function): any;
+        function post(e: string, t: unknown, a: Function, o?: Function): unknown;
     }
 
     namespace perlin {
         let size: number;
-        let gradient: any[];
+        let gradient: number[][];
         let normalizationRatio: number;
         function lerp(e: number, t: number, a: number): number;
         function dotGridGradient(e: number, t: number, a: number, o: number): number;
         function get(e: number, t: number, a: number): number;
     }
 
+    /** An engine part object as exposed on the aircraft instance. */
+    interface EngineObject {
+        rpm: number;
+        on: boolean;
+        startup?: boolean;
+        shutdown?: boolean;
+        invRPMRange?: number;
+        N1?: number;
+        N2?: number;
+        EGT?: number;
+        thrust?: number;
+        throttle?: number;
+        propPitch?: number;
+        mixture?: number;
+        engineType?: string;
+        [key: string]: unknown;
+    }
+    /** A catalogue entry for an aircraft definition. */
+    interface AircraftListEntry {
+        id: string;
+        name: string;
+        dir?: string;
+        path?: string;
+        multiplayerFiles?: string;
+        local?: boolean;
+        community?: boolean;
+    }
+
     namespace aircraft {
         let _default: number;
-        let defaultDefinition: any;
+        let defaultDefinition: Record<string, unknown>;
         let instance: Aircraft;
+        /** Aircraft catalogue: keyed by id, or a plain array of records. */
+        let list: Record<string, AircraftListEntry> | AircraftListEntry[];
+        /** Loads another aircraft by id; returns false when GeoFS rejects it. */
+        function loadAircraft(e: number | string): boolean;
 
         namespace engine {
-            function init(engineObj: any): void;
-            function update(engineObj: any, dt: number): void;
-            function getThrustFromPropeller(engineObj: any): number;
+            function init(engineObj: EngineObject): void;
+            function update(engineObj: EngineObject, dt: number): void;
+            function getThrustFromPropeller(engineObj: EngineObject): number;
             function turnOn(): void;
             function turnOff(): void;
         }
@@ -1609,44 +1790,35 @@ declare namespace geofs {
         class Aircraft {
             constructor(e: number[]);
             id: string;
-            aircraftRecord: any;
-            engine: {
-                rpm: number;
-                on: boolean;
-                startup?: boolean;
-                shutdown?: boolean;
-                invRPMRange?: number;
-                N1?: number;
-                N2?: number;
-                EGT?: number;
-                thrust?: number;
-                throttle?: number;
-                propPitch?: number;
-                mixture?: number;
-                engineType?: string;
-            };
-            engines: any[];
+            aircraftRecord: { fullPath: string } | null;
+            engine: EngineObject;
+            engines: EngineObject[];
             brakesOn: boolean;
+            /**
+             * Named animation values updated by the flight model.
+             * `parkingBrake` mirrors `brakesOn` (1 when the parking brake is engaged).
+             */
+            animationValue: Record<string, number>;
             groundContact: boolean;
             llaLocation: number[];
             lastLlaLocation: number[];
-            collResult: any;
+            collResult: CollisionResult;
             relativeAltitude: number;
             htr: number[];
             htrAngularSpeed: number[];
             airVelocityDirection: number[];
             trueAirSpeed: number;
-            definition: any;
-            setup: any;
-            controllers: any;
-            parts: Record<string, any>;
-            models: any[];
-            airfoils: any[];
-            balloons: any[];
-            wheels: any[];
-            collisionPoints: any[];
-            lights: any[];
-            suspensions: any[];
+            definition: Record<string, unknown>;
+            setup: Record<string, unknown>;
+            controllers: Record<string, { recenter: boolean; sensitivity: number; ratio: number }>;
+            parts: Record<string, unknown>;
+            models: Cesium.Model[];
+            airfoils: unknown[];
+            balloons: unknown[];
+            wheels: unknown[];
+            collisionPoints: Object3DCollisionPoint[];
+            lights: unknown[];
+            suspensions: unknown[];
             manipulators: Record<string, Function>;
             object3d: Object3D;
             boundingSphereRadius: number;
@@ -1656,8 +1828,8 @@ declare namespace geofs {
             fullPath: string;
             crashed: boolean;
             crashNotified: boolean;
-            arrestingCableContact: any;
-            launchBarContact: any;
+            arrestingCableContact: { collisionPoint: number[]; normal: number[]; type: string; object: unknown } | null;
+            launchBarContact: unknown;
             onCatapult: boolean;
             stalling: boolean;
             angleOfAttackDeg: number;
@@ -1671,18 +1843,18 @@ declare namespace geofs {
             addShadow(): boolean;
             removeShadow(): void;
             loadDefault(e?: string): void;
-            parseRecord(e: string): any;
-            change(e?: string, t?: string, a?: boolean, o?: any): Promise<void>;
+            parseRecord(e: string): unknown;
+            change(e?: string, t?: string, a?: boolean, o?: unknown): Promise<void>;
             loadLivery(e: string | null): void;
             loadWithLivery(e: string, t: number[] | null, a?: string): Promise<void>;
-            load(e: string, t: number[] | null, a?: boolean, o?: any): Promise<void>;
-            init(e: any, t?: number[], a?: boolean, o?: any): void;
+            load(e: string, t: number[] | null, a?: boolean, o?: unknown): Promise<void>;
+            init(e: Record<string, unknown>, t?: number[], a?: boolean, o?: unknown): void;
             setVisibility(e: boolean): void;
             unloadAircraft(): void;
             reset(e?: boolean): void;
             place(e: number[], t?: number[]): void;
-            placeParts(e?: any): void;
-            placePart(e: any): void;
+            placeParts(e?: unknown): void;
+            placePart(e: unknown): void;
             render(): void;
             startEngines(engineIndex?: number, side?: string): void;
             stopEngines(engineIndex?: number, side?: string): void;
@@ -1691,7 +1863,7 @@ declare namespace geofs {
             updateEmission(): void;
             startEngine(): void;
             stopEngine(): void;
-            addOffsets(e: any, t: number): void;
+            addOffsets(e: number[], t: number): void;
             fixCockpitScale(e: number): void;
             crash(): void;
         }
@@ -1699,10 +1871,10 @@ declare namespace geofs {
 
     namespace objects {
         let on: boolean;
-        let currentTileCoords: any;
+        let currentTileCoords: { x: number; y: number };
         let zoomLevel: number;
-        let objectList: any[];
-        let collidableObjectList: any[];
+        let objectList: unknown[];
+        let collidableObjectList: unknown[];
         let collidableObject: boolean;
         let collidableInterval: number;
         function init(): void;
@@ -1710,11 +1882,11 @@ declare namespace geofs {
         function destroy(): void;
         function preProcessObjects(): void;
         function unloadModels(): void;
-        function loadModels(e?: any): void;
+        function loadModels(e?: unknown): void;
         function updateDayNightTextures(e: boolean): void;
         function updateCollidables(): void;
-        function areCollidableObjectAtLocation(e: number[], t?: any): boolean;
-        function getAltitudeAtLocation(lla: number[], ignoreThickness?: boolean): any;
+        function areCollidableObjectAtLocation(e: number[], t?: unknown): boolean;
+        function getAltitudeAtLocation(lla: number[], ignoreThickness?: boolean): number;
         function move(e: number, t?: number, a?: number, o?: number): void;
         function rotate(e: number, t?: number): void;
         function scale(e: number, t?: number): void;
@@ -1724,11 +1896,11 @@ declare namespace geofs {
     }
 
     namespace camera {
-        let cam: any;
-        let animations: Record<string, { active: boolean; [key: string]: any }>;
+        let cam: Cesium.Camera;
+        let animations: Record<string, { active: boolean; [key: string]: unknown }>;
         let stationModes: string[];
-        let modes: any[];
-        let definitions: Record<string, any>;
+        let modes: unknown[];
+        let definitions: Record<string, unknown>;
         let minFOV: number;
         let maxFOV: number;
         let FOVIncrement: number;
@@ -1738,7 +1910,7 @@ declare namespace geofs {
         let hasMoved: boolean;
         let currentMode: number;
         let currentModeName: string;
-        let currentDefinition: any;
+        let currentDefinition: unknown;
         let currentView: string;
         let worldPosition: number[];
         let openSlave: boolean;
@@ -1749,7 +1921,11 @@ declare namespace geofs {
         let groundAltitude: number;
         let radianRoll: number;
         let dotAircraftForward: number;
-        function init(e?: any): void;
+        function init(e?: unknown): void;
+        /** Switches the active camera view by index. */
+        function setCurrentView(e: number): void;
+        /** Points the camera at another object (e.g. a freshly loaded plane). */
+        function setTarget(e: unknown): void;
         function setFOV(e: number): void;
         function increaseFOV(e?: number): void;
         function decreaseFOV(e?: number): void;
@@ -1768,7 +1944,7 @@ declare namespace geofs {
         function setToNeutral(): void;
         function setGroundAltitude(): void;
         function avoidGround(): void;
-        function getFlytToCoordinates(): any[];
+        function getFlytToCoordinates(): number[][];
         function update(e: number): void;
         function openSlaveWindow(e: number): void;
         function updateSlaveData(): void;
@@ -1778,11 +1954,11 @@ declare namespace geofs {
         let on: boolean;
         let mode: string;
         let speedMode: string;
-        let PIDs: Record<string, any>;
+        let PIDs: Record<string, unknown>;
         let values: { course: number; altitude: number; speed: number; IAS: number; verticalSpeed: number };
-        let defaults: any;
-        let definition: any;
-        let currentNAVUnit: any;
+        let defaults: Record<string, unknown>;
+        let definition: Record<string, unknown>;
+        let currentNAVUnit: unknown;
         let VNAV: boolean;
         let targetVerticalSpeed: number;
         function init(): void;
@@ -1805,13 +1981,13 @@ declare namespace geofs {
     }
 
     let flightPlan: {
-        mapPath: any[];
-        waypointArray: any[];
+        mapPath: number[][];
+        waypointArray: unknown[];
         isInitialized: boolean;
         isOpen: boolean;
-        trackedWaypoint: any;
-        departure: any;
-        destination: any;
+        trackedWaypoint: unknown;
+        departure: unknown;
+        destination: unknown;
         totalDistance: number;
         totalTime: number;
         DMEMargin: number;
@@ -1826,20 +2002,20 @@ declare namespace geofs {
         moveWaypoint(e: number, t: number): void;
         deleteWaypoint(e: number): void;
         refreshWaypoints(): void;
-        searchWaypoint(e: any): void;
+        searchWaypoint(e: unknown): void;
         closeWaypointDropdown(): void;
-        generateWaypointDropdown(e: string, t: any[], a?: string): void;
-        createWaypointHTML(e: any): void;
-        setWaypointAltitude(e: any, t: number): void;
-        setWaypointSpeed(e: any, t: number): void;
-        setFixDistance(e: number, t: any[]): void;
-        addNavaidAsWaypoint(e: any, t: string, a?: any): void;
+        generateWaypointDropdown(e: string, t: unknown[], a?: string): void;
+        createWaypointHTML(e: unknown): void;
+        setWaypointAltitude(e: unknown, t: number): void;
+        setWaypointSpeed(e: unknown, t: number): void;
+        setFixDistance(e: number, t: unknown[]): void;
+        addNavaidAsWaypoint(e: unknown, t: string, a?: unknown): void;
         addFixAsWaypoint(e: string, t: number[], a?: string): void;
         update(e: number): void;
-        paste(e?: any): Promise<void>;
+        paste(e?: unknown): Promise<void>;
         copy(): Promise<void>;
         importSimBrief(): void;
-        "import"(e: any): void;
+        "import"(e: unknown): void;
         "export"(): string;
         upload(e: HTMLInputElement): void;
         download(e: HTMLAnchorElement): void;
@@ -1850,58 +2026,58 @@ declare namespace geofs {
         let navaidsAndRunwaysLoaded: boolean;
         let fixesLoaded: boolean;
         let FixesLoaded: boolean;
-        let fixes: Record<string, any>;
-        let allRunways: any[];
-        let navaids: any[];
-        let navaidsICAOMap: Record<string, any[]>;
-        let frequencies: any[];
-        let units: Record<string, any>;
-        let currentNAVUnit: any;
+        let fixes: Record<string, unknown>;
+        let allRunways: unknown[];
+        let navaids: unknown[];
+        let navaidsICAOMap: Record<string, unknown[]>;
+        let frequencies: unknown[];
+        let units: Record<string, unknown>;
+        let currentNAVUnit: unknown;
         let currentNAVUnitName: string | null;
         let HDG: number;
         let ADFManCourse: number;
-        let types: Record<string, any>;
+        let types: Record<string, unknown>;
         function init(): void;
         function loadFixes(): void;
         function loadNavaidsAndRunways(): void;
-        function addNavaid(e: any): any;
-        function getNavaid(e: number | string): any;
+        function addNavaid(e: unknown): unknown;
+        function getNavaid(e: number | string): unknown;
         function removeNavaid(e: number): void;
-        function addWaypoint(e: number[], t: string, a?: string): any;
-        function addGPSFIX(e: number[], t: string): any;
-        function generateGPSFIXNavaid(e: number[], t: string, a?: string, o?: string): any;
+        function addWaypoint(e: number[], t: string, a?: string): unknown;
+        function addGPSFIX(e: number[], t: string): unknown;
+        function generateGPSFIXNavaid(e: number[], t: string, a?: string, o?: string): unknown;
         function selectNavaid(e: number, t?: boolean): void;
         function setNAVMode(e: string | null, t?: string, a?: boolean): void;
-        function setNavaid(e: any, t?: string): void;
+        function setNavaid(e: unknown, t?: string): void;
         function setOBS(e: string | null, t: number | string, a?: number | null, o?: boolean): void;
         function setHDG(e: number | null, t: number, a?: boolean): void;
         function setADFManCourse(e: number | null, t: number): void;
         function clear(e?: string): void;
-        function isNavaidInRange(e: any): boolean;
+        function isNavaidInRange(e: unknown): boolean;
         function update(e: number): void;
-        function computeBearingToNavaid(e: any): number;
+        function computeBearingToNavaid(e: unknown): number;
         function updateUnit(e: number, t: string): void;
-        function setUnitAnimationValue(e: any, t: string): void;
+        function setUnitAnimationValue(e: unknown, t: string): void;
     }
 
     namespace radio {
         let visible: boolean;
         let pushToTalk: boolean;
-        let units: Record<string, any>;
+        let units: Record<string, unknown>;
         let frequencyScanInterval: number;
         let COMFrequencyRange: number[];
         let NAVFrequencyRange: number[];
         let ADFFrequencyRange: number[];
-        let tunableCOMFrequencies: any[];
-        let activeCOMFrequency: any;
-        let identSequencer: any;
-        let navKnob: any;
-        let adfKnob: any;
-        let OBSKnob: any;
-        let comKnob: any;
+        let tunableCOMFrequencies: unknown[];
+        let activeCOMFrequency: unknown;
+        let identSequencer: unknown;
+        let navKnob: unknown;
+        let adfKnob: unknown;
+        let OBSKnob: unknown;
+        let comKnob: unknown;
         function init(): void;
         function loadCOMFrequencies(): void;
-        function scanUnitFrequency(e: string): any;
+        function scanUnitFrequency(e: string): unknown;
         function scanFrequenciesAround(): void;
         function tuneCOMFrequency(e: number | null, t: number | null, a?: string): void;
         function tuneNAVFrequency(e: number | null, t: number | null, a: string): void;
@@ -1923,7 +2099,7 @@ declare namespace geofs {
         function hide(): void;
 
         namespace atc {
-            let ATCMessages: any[];
+            let ATCMessages: unknown[];
             let ATCMessagesLength: number;
             function init(): void;
             function callAI(e: string): void;
@@ -1933,31 +2109,31 @@ declare namespace geofs {
     namespace map {
         let dontMoveTimeoutValue: number;
         let dontMove: boolean;
-        let dontMoveTimeout: any;
+        let dontMoveTimeout: number;
         let lastMapUpdate: number;
         let standalone: boolean;
         let exported: boolean;
-        let externalWindow: any;
+        let externalWindow: unknown;
         let ownerDocument: Document;
         let tooltipVisibility: boolean;
-        let weatherOverlay: any;
+        let weatherOverlay: unknown;
         let mapUpdateInterval: number;
         let minimumPanRatio: number;
         let cloudLayerUpdatePeriod: number;
-        let navaidsLayer: any;
-        let planeMarker: any;
+        let navaidsLayer: unknown;
+        let planeMarker: unknown;
         let mapActive: boolean;
         let ATCMode: boolean;
         let runwayMarkerRadius: number;
-        let icons: Record<string, any>;
-        function init(e?: any, t?: number, a?: number): void;
-        function runwayMarkerPopup(e: any): string;
-        function navaidMarkerPopup(e: any): string;
+        let icons: Record<string, unknown>;
+        function init(e?: unknown, t?: number, a?: number): void;
+        function runwayMarkerPopup(e: unknown): string;
+        function navaidMarkerPopup(e: unknown): string;
         function resize(): void;
-        function addRunwayMarker(e: any): void;
-        function addNavaidMarker(e: any): any;
+        function addRunwayMarker(e: unknown): void;
+        function addNavaidMarker(e: unknown): unknown;
         function getLocationPopupContent(e: number[]): string;
-        function mapClickHandler(e: any): void;
+        function mapClickHandler(e: unknown): void;
         function setMouseClickBehavior(): void;
         function stopMap(): void;
         function startMap(): void;
@@ -1965,12 +2141,12 @@ declare namespace geofs {
         function setMapSize(): void;
         function exportMap(): void;
         function reImportMap(): void;
-        function openExternalWindow(e: Function, t: Function): any;
+        function openExternalWindow(e: Function, t: Function): unknown;
         function closeExternalWindow(): void;
         function updateMap(e: number[], t?: number, a?: boolean): void;
-        function moveTo(e: number[], t: number, a?: any, o?: any): void;
+        function moveTo(e: number[], t: number, a?: unknown, o?: unknown): void;
         function updatePlaneMarker(e: number, t: number, a: number): void;
-        function addPlayerMarker(e: string, t: string, a: string): any;
+        function addPlayerMarker(e: string, t: string, a: string): unknown;
         function updatePlayerMarker(e: string, t: number[], a: string, o: string, n: string, r: string | number): void;
         function deletePlayerMarker(e: string): void;
         function toggleATCMode(): void;
@@ -1987,12 +2163,12 @@ declare namespace geofs {
         let texture2url: Record<string, string>;
         let particleEmitters: Record<string, ParticleEmitter>;
         let particles: Record<string, Particle>;
-        function setParticlesColor(color: any): void;
+        function setParticlesColor(color: Cesium.Color): void;
 
         namespace atmosphere {
-            let color: any;
-            let dayColor: any;
-            let nightColor: any;
+            let color: Cesium.Color;
+            let dayColor: Cesium.Color;
+            let nightColor: Cesium.Color;
             let brightness: number;
             let postProcessingStageSet: boolean;
             let realPlanetRadius: number;
@@ -2012,7 +2188,7 @@ declare namespace geofs {
         }
 
         namespace cloudManager {
-            let instance: any;
+            let instance: unknown;
             let cloudCoverToCloudNumber: number;
             let clouds: Record<string, Cloud>;
             let numberOfClouds: number;
@@ -2024,7 +2200,7 @@ declare namespace geofs {
             function triggerUpdate(): void;
             function update(e: number[], t: number): void;
             function setCloudsBrightness(e: number): void;
-            function setCloudColors(e: number | null, t: number | null, a: number | null, o?: number, n?: any): void;
+            function setCloudColors(e: number | null, t: number | null, a: number | null, o?: number, n?: unknown): void;
             function setCloudCover(e: number): void;
             function setNumberOfClouds(e: number): void;
             function setCeiling(e: number): void;
@@ -2034,14 +2210,14 @@ declare namespace geofs {
         }
 
         class Cloud {
-            constructor(e?: number[], t?: any);
+            constructor(e?: number[], t?: Record<string, unknown>);
             _id: number;
-            _type: any;
+            _type: Record<string, unknown>;
             _location: number[];
-            _entity: any;
+            _entity: Cesium.Entity;
             create(e?: number[]): void;
             setCeiling(e: number): void;
-            setColor(e: any): void;
+            setColor(e: Cesium.Color): void;
             move(e: number[]): void;
             setLocation(e: number[]): void;
             update(): void;
@@ -2052,7 +2228,7 @@ declare namespace geofs {
             constructor(e: number[]);
             entity: api.Model | null;
             create(e: number[]): void;
-            setColor(e: any): void;
+            setColor(e: Cesium.Color): void;
             setLocation(e: number[]): void;
             update(): void;
             destroy(): void;
@@ -2064,7 +2240,7 @@ declare namespace geofs {
             let speed: number;
             let visible: boolean;
             let model: string;
-            let customShader: any;
+            let customShader: unknown;
             let apiModel: api.Model | null;
             let motionOffset: number;
             function init(): void;
@@ -2076,29 +2252,29 @@ declare namespace geofs {
         }
 
         namespace globe {
-            let material: any;
-            let postProcessingStage: any;
+            let material: Cesium.Material;
+            let postProcessingStage: Cesium.PostProcessStage;
             let waterFX: boolean;
             let waterSSR: boolean;
             let cityLights: boolean;
             let quality: number;
-            let dayHorizonColors: any[];
-            let dayAzimutColors: any[];
+            let dayHorizonColors: number[][];
+            let dayAzimutColors: number[][];
             let timeRatio: number;
             function create(e?: boolean, t?: boolean, a?: boolean, o?: boolean): void;
             function loadWaterTexture(e: string, t: string): void;
-            function setConditions(e: number, t?: any): void;
-            function setColours(e: any, t: any): void;
+            function setConditions(e: number, t?: unknown): void;
+            function setColours(e: Cesium.Color, t: Cesium.Color): void;
             function update(e: number[]): void;
             function destroy(): void;
         }
 
         namespace water {
-            let material: any;
-            let postProcessingStage: any;
+            let material: Cesium.Material;
+            let postProcessingStage: Cesium.PostProcessStage;
             function create(): void;
             function setConditions(e: number): void;
-            function setColours(e: any, t: any): void;
+            function setColours(e: Cesium.Color, t: Cesium.Color): void;
             function update(e: number[]): void;
             function getWaveHeight(e: number, t: number, a: number): number;
             function destroy(): void;
@@ -2112,26 +2288,26 @@ declare namespace geofs {
         }
 
         class ParticleEmitter {
-            constructor(options: any);
+            constructor(options: Record<string, unknown>);
             turnOn(): void;
             turnOff(): void;
             destroy(): void;
         }
 
         class Particle {
-            constructor(e: any, t?: any);
+            constructor(e: Record<string, unknown>, t?: ParticleEmitter);
             currentLocation: number[];
             destroy(): void;
         }
 
         class light {
-            constructor(location: number[], type: string, options: any);
+            constructor(location: number[], type: string, options: Record<string, unknown>);
             lightBillboard: api.billboard;
             destroy(): void;
         }
 
         namespace dayNightManager {
-            let sunColor: any;
+            let sunColor: Cesium.Color;
             function init(): void;
             function update(e?: number[], t?: number): void;
         }
@@ -2148,12 +2324,12 @@ declare namespace geofs {
         turnOn(): void;
         afterWorldInit(): void;
         turnOff(): void;
-        watch(e: string, t: any): void;
-        error(e: any, t?: string): void;
+        watch(e: string, t: unknown): void;
+        error(e: unknown, t?: string): void;
         log(e: string): void;
         "debugger"(): void;
-        "throw"(e: any): void;
-        alert(e: string, t?: any): void;
+        "throw"(e: unknown): void;
+        alert(e: string, t?: unknown): void;
         stackLog(e: string): void;
         update(e: number): void;
         loadAxis(): void;
@@ -2166,7 +2342,7 @@ declare namespace geofs {
 
     namespace mobile {
         let on: boolean;
-        let configuration: any;
+        let configuration: Record<string, unknown>;
         function init(): void;
         function configure(): void;
         function turnOn(): void;
@@ -2179,21 +2355,21 @@ declare namespace geofs {
         let synthesis: SpeechSynthesis;
         let recognitionListeners: Function[];
         let availableVoices: SpeechSynthesisVoice[];
-        let selectedVoice: any;
+        let selectedVoice: SpeechSynthesisVoice | null;
         let pitch: number;
         let rate: number;
         let volume: number;
-        let recognition: any;
+        let recognition: unknown;
         let textSpoken: string | null;
         let wordsSpoken: string[] | null;
         let commandSpoken: string | null;
         let valueSpoken: string | null;
-        function init(e?: any): void;
+        function init(e?: unknown): void;
         function getVoices(): SpeechSynthesisVoice[];
         function setLanguage(e: string): void;
         function setVoice(e: number | null, t: string): void;
         function getVoice(e: number, t?: string): SpeechSynthesisVoice;
-        function speak(e: string, t?: any): void;
+        function speak(e: string, t?: unknown): void;
         function cancel(): void;
         function startRecognition(): void;
         function stopRecognition(): void;
@@ -2202,9 +2378,9 @@ declare namespace geofs {
     }
 }
 
-declare namespace flight {
-    let currentAltitudeTestContext: any;
-    let pastAltitudeTestContext: any;
+namespace flight {
+    let currentAltitudeTestContext: unknown;
+    let pastAltitudeTestContext: unknown;
     let elevationAtPreviousLocation: number;
     let skipCollisionResponse: boolean;
     let arrestingHookDiscardVelocity: number;
@@ -2216,22 +2392,22 @@ declare namespace flight {
     function tick(a: number, t: number, e: number): void;
 
     let recorder: {
-        tape: any[];
+        tape: unknown[];
         rate: number;
         maxLength: number;
         playing: boolean;
         currentStep: number;
         lastRecordTime: number;
         pathDrawDistanceThreshold: number;
-        mapPath: any[];
-        pathColors: any[];
+        mapPath: unknown[];
+        pathColors: unknown[];
         lastDrawnLla: number[] | null;
-        liveRecord: any;
-        deltaRecord: any;
+        liveRecord: unknown;
+        deltaRecord: unknown;
         paused: boolean;
         init(): void;
         record(): void;
-        makeRecord(e?: number, t?: number[], a?: number[]): any;
+        makeRecord(e?: number, t?: number[], a?: number[]): unknown;
         setRecorderDuration(): void;
         setTapeLength(e?: number): void;
         clear(): void;
@@ -2254,30 +2430,48 @@ declare namespace flight {
     namespace sharing {
         let targetDT: number;
         let on: boolean;
-        let lastRecord: any;
-        let liveRecord: any;
-        let deltaRecord: any;
+        let lastRecord: unknown;
+        let liveRecord: unknown;
+        let deltaRecord: unknown;
         let now: number;
-        function start(e?: any): void;
+        function start(e?: unknown): void;
         function stop(): void;
-        function reset(e?: any): void;
-        function peerUpdate(e: any, t: any): void;
+        function reset(e?: unknown): void;
+        function peerUpdate(e: unknown, t: unknown): void;
         function update(e: number): void;
     }
 
     namespace interpolator {
-        function computeDeltaRecord(e: any, t: any, a: number, o?: number): any;
-        function increment(e: any, t: any, a: number): void;
-        function setAircraft(e: any): void;
+        function computeDeltaRecord(e: unknown, t: unknown, a: number, o?: number): unknown;
+        function increment(e: unknown, t: unknown, a: number): void;
+        function setAircraft(e: unknown): void;
     }
 }
 
-declare namespace controls {
+namespace controls {
     let states: Record<string, boolean>;
-    let mouse: any;
-    let keyboard: any;
-    let touch: any;
-    let multiplier: any;
+    let mouse: {
+        originalX: number;
+        originalY: number;
+        clickedNode: Cesium.Model;
+    };
+    let keyboard: {
+        rollIncrement: number;
+        pitchIncrement: number;
+        yawIncrement: number;
+        throttleIncrement: number;
+        recenterRatio: number;
+        override: boolean;
+        overrideRudder: boolean;
+        exponential: number;
+    };
+    let touch: { pitch: number; roll: number; yaw: number; throttle: number };
+    let multiplier: {
+        pitch: number;
+        roll: number;
+        yaw: number;
+        throttle?: number;
+    };
     let mixYawRoll: boolean;
     let exponential: number;
     let steerWithRoll: boolean;
@@ -2311,7 +2505,6 @@ declare namespace controls {
     let reverseRight: number | undefined;
     let lowerThrottleReverse: number | undefined;
     let brakes: number;
-    let parkingBrake: number | boolean | undefined;
     let master: boolean | number | undefined;
     let master1: boolean | number | undefined;
     let master2: boolean | number | undefined;
@@ -2322,21 +2515,21 @@ declare namespace controls {
     let magneto: number | undefined;
     let magnetoLeft: number | undefined;
     let magnetoRight: number | undefined;
-    let engine: any;
+    let engine: { on: boolean };
     let elevatorTrim: number;
     let elevatorTrimMin: number;
     let elevatorTrimMax: number;
     let elevatorTrimStep: number;
     let DIRAdjust: number;
     let QNHAdjust: number;
-    let gear: any;
-    let flaps: any;
+    let gear: { position: number; target: number; delta?: number; positionTarget?: number };
+    let flaps: { position: number; target: number; maxPosition: number; delta?: number; positionTarget?: number };
     let flapsPositionTarget: number | undefined;
     let lastFlapsPositionTarget: number | undefined;
-    let airbrakes: any;
+    let airbrakes: { position: number; target: number; delta?: number; positionTarget?: number };
     let airbrakesPositionTarget: number | undefined;
-    let optionalAnimatedPart: any;
-    let accessories: any;
+    let optionalAnimatedPart: { position: number; target: number; delta?: number; positionTarget?: number };
+    let accessories: Record<string, unknown>;
     let wipers: number | undefined;
     let wipersSpeed: number | undefined;
     let steering: number;
@@ -2346,22 +2539,68 @@ declare namespace controls {
     let controlKeyPressed: boolean;
     let altKeyPressed: boolean;
     let mouseOnHold: boolean;
-    let manipulator: any;
-    let wheelManipulator: any;
-    let axisSetters: Record<string, any>;
-    let setters: Record<string, any>;
-    let manipulatorSetters: Record<string, any>;
-    let manipulators: Record<string, any>;
+    let manipulator: Record<string, unknown>;
+    let wheelManipulator: Record<string, unknown>;
+    let axisSetters: {
+        none: { label: string; value: null };
+        pitch: { label: string; process(a: number): number };
+        roll: { label: string; process(a: number): number };
+        yaw: { label: string; process(a: number): number };
+        throttle: { label: string; process(a: number): number };
+        reverse: { label: string; process(a: number): number };
+        throttlereverse: { label: string; process(a: number): number };
+        brakes: { label: string; process(a: number): number };
+        airbrakesPosition: { label: string; process(a: number): void };
+        hatView: { label: string; max: number; process(a: number, b: number): void };
+        lookAround: { label: string; process(a: number): void };
+        lookUpDown: { label: string; process(a: number): void };
+        [key: string]: {
+            label: string;
+            process?: (...args: number[]) => number | void;
+            value?: number | null;
+            max?: number;
+        };
+    };
+    /** GeoFS control setter: a labelled, callable control action. */
+    interface Setter {
+      label: string;
+      set(): void;
+      unset?(): void;
+    }
+    let setters: {
+      none: Setter;
+      setBrakes: Setter;
+      toggleAutoPilot: Setter;
+      toggleParkingBrake: Setter;
+      setAirbrakes: Setter;
+      setOptionalAnimatedPart: Setter;
+      setFlapsUp: Setter;
+      setFlapsDown: Setter;
+      cycleFlaps: Setter;
+      setGear: Setter;
+      increaseThrottle: Setter;
+      decreaseThrottle: Setter;
+      setReverseNone: Setter;
+      setReverseFull: Setter;
+      toggleReverse: Setter;
+      setReverseOnThrottleAxis: Setter;
+      setElevatorTrimUp: Setter;
+      setElevatorTrimDown: Setter;
+      setElevatorTrimNeutral: Setter;
+      [key: string]: Setter;
+    };
+    let manipulatorSetters: Record<string, unknown>;
+    let manipulators: Record<string, unknown>;
     let nodeClickHandlers: Record<string, Function>;
 
     function init(): void;
     function resetWithAircraftDefinition(): void;
     function reset(): void;
     function setMode(e: string): void;
-    function trimUp(e?: any): void;
-    function trimDown(e?: any): void;
+    function trimUp(e?: number): void;
+    function trimDown(e?: number): void;
     function update(e: number): void;
-    function setPartAnimationDelta(e: any): void;
+    function setPartAnimationDelta(e: number): void;
     function animatePart(e: string, t: number): void;
     function updateMouse(e: number): void;
     function updateKeyboard(e: number): void;
@@ -2369,14 +2608,14 @@ declare namespace controls {
     function updateOrientation(e: number): void;
     function updateTouch(e: number): void;
     function setEngineThrottles(e?: number, t?: number): void;
-    function mouseDownHandler(e: any): void;
+    function mouseDownHandler(e: unknown): void;
     function recenter(): void;
-    function keyDown(e: any): void;
-    function keyUp(e: any): void;
+    function keyDown(e: unknown): void;
+    function keyUp(e: unknown): void;
     function initViewportDimensions(): void;
-    function applyManipulator(e: any): void;
-    function updateManipulator(e: any, t: any): void;
-    function releaseManipulator(e: any): void;
+    function applyManipulator(e: unknown): void;
+    function updateManipulator(e: unknown, t: unknown): void;
+    function releaseManipulator(e: unknown): void;
     function addNodeClickHandler(e: string, t: Function): void;
     function runNodeClickHandlers(e: string): void;
     function removeNodeClickHandler(e: string): void;
@@ -2403,15 +2642,32 @@ declare namespace controls {
         let ready: boolean;
         let sticksNumber: number;
         let calibrationDurationSeconds: number;
-        let sticks: any[];
-        let api: any;
+        let sticks: Gamepad[];
+        let api: typeof navigator.getGamepads;
         let calibrating: boolean;
         let calibratingTime: number;
         let calibrationInterval: number;
         let oldButtonsValue: number;
-        let buttons: Record<string, any>;
-        let axes: Record<string, any>;
-        let buttonHandlers: any;
+        let buttons: {
+            [key: string]: {
+                stick: Gamepad;
+                globalId: number;
+                id: string;
+            };
+        };
+        let axes: {
+            [key: string]: {
+                stick: Gamepad;
+                globalId: number;
+                id: string;
+                enabled: boolean;
+            };
+        };
+        let buttonHandlers: [] & {
+            [key: string]: [] & {
+                [key: string]: () => void;
+            };
+        };
         function poll(): boolean;
         function init(): void;
         function configure(): void;
@@ -2443,36 +2699,36 @@ declare namespace controls {
     }
 }
 
-declare namespace geofs {
+namespace geofs {
     namespace ATC {
         let initialized: boolean;
         let enabled: boolean;
-        let dataProvider: any;
-        let f: any;
-        let plan: any;
+        let dataProvider: Record<string, unknown> | null;
+        let f: Record<string, unknown>;
+        let plan: Record<string, unknown> | null;
         let planKey: string | null;
         let arrivedKey: string | null;
-        let ac: any;
-        let cat: any;
+        let ac: Record<string, unknown> | null;
+        let cat: Record<string, unknown> | null;
         let wind: { direction: number; speed: number; gust?: number };
-        let traffic: any[];
-        let queue: any[];
-        let lastMessage: any;
+        let traffic: unknown[];
+        let queue: unknown[];
+        let lastMessage: unknown;
         let busyUntil: number;
         let lastSpokeAt: number;
         let lastTick: number;
         let now: number;
         let maxIas: number;
         let paused: boolean;
-        let pauseWatch: any;
-        let resumeMessage: any;
+        let pauseWatch: number | null;
+        let resumeMessage: unknown;
         let lastOnLevel: number;
-        let atis: any;
+        let atis: Record<string, unknown> | null;
         let atisKey: string | null;
         let atisOnly: boolean;
         let terrainSampler: ((lat: number, lon: number) => number | null) | null;
         let terrainCells: Record<string, number | null>;
-        let terrainQueue: any[] | undefined;
+        let terrainQueue: unknown[] | undefined;
         let terrainBusy: boolean;
         let terrainDeferred: number;
         let terrainMissing: number;
@@ -2481,95 +2737,95 @@ declare namespace geofs {
         let LEVEL: { OFF: number; VECTORS: number; ALARMS: number; TRAFFIC: number; ALL: number };
         let messageLevels: Record<string, number>;
         let preferenceDefaults: { level: number; volume: number };
-        let categories: Record<string, any>;
+        let categories: Record<string, unknown>;
         let tickMS: number;
         let routineGapMS: number;
         let callsignSpeech: string;
         let debug: boolean;
         let autoStart: boolean;
-        function init(e?: any): any;
-        function start(): any;
-        function stop(): any;
-        function toggle(): any;
-        function setEnabled(e: boolean): any;
+        function init(e?: unknown): unknown;
+        function start(): unknown;
+        function stop(): unknown;
+        function toggle(): unknown;
+        function setEnabled(e: boolean): unknown;
         function level(): number;
         function setLevel(e: number): number;
-        function prefs(): any;
-        function savePreference(e: string, a: any): void;
+        function prefs(): Record<string, unknown>;
+        function savePreference(e: string, a: unknown): void;
         function setupPreferences(): void;
-        function setDataProvider(e: any): any;
-        function defaultProvider(): any;
+        function setDataProvider(e: unknown): unknown;
+        function defaultProvider(): unknown;
         function reset(): void;
         function onRelocate(): void;
-        function newFlight(e?: any): void;
+        function newFlight(e?: unknown): void;
         function update(e: number): void;
-        function tick(e: any, a: number): void;
-        function surfaceWind(): any;
-        function normalize(e: any): any;
+        function tick(e: unknown, a: number): void;
+        function surfaceWind(): { direction: number; speed: number; gust?: number };
+        function normalize(e: unknown): unknown;
         function loadRunwayDatabase(): void;
-        function frequencyData(): Record<string, any> | null;
-        function statusItems(): any;
-        function getSpeechInventory(): any;
+        function frequencyData(): Record<string, unknown> | null;
+        function statusItems(): unknown;
+        function getSpeechInventory(): unknown;
         function sayAgain(): void;
         function canTalk(e?: boolean): boolean;
-        function send(e: string, a: any[], n?: any): any;
-        function compose(e: string, a: any): any[];
-        function buildMessage(e: any[]): any;
-        function fAlt(e: number): any;
-        function fHeading(e: number): any;
-        function fSpeed(e: number): any;
-        function fRunway(e: string): any;
-        function fFrequency(e: number): any;
-        function fWind(e?: any): any;
-        function fCallsign(e?: boolean): any;
+        function send(e: string, a: unknown[], n?: unknown): unknown;
+        function compose(e: string, a: unknown): unknown[];
+        function buildMessage(e: unknown[]): unknown;
+        function fAlt(e: number): unknown;
+        function fHeading(e: number): unknown;
+        function fSpeed(e: number): unknown;
+        function fRunway(e: string): unknown;
+        function fFrequency(e: number): unknown;
+        function fWind(e?: unknown): unknown;
+        function fCallsign(e?: boolean): unknown;
         function sampleHeight(e: number, t: number): number | null;
         function terrainAt(e: number, t: number): number | null;
-        function minimumAltitude(e: any, t: number, a: number, o?: number): number;
-        function checkTerrain(e: any, a: number): boolean;
-        function checkTerrainClearance(e: any, a: number): boolean;
+        function minimumAltitude(e: unknown, t: number, a: number, o?: number): number;
+        function checkTerrain(e: unknown, a: number): boolean;
+        function checkTerrainClearance(e: unknown, a: number): boolean;
         function prefetchTerrain(e: number): void;
 
         namespace ui {
-            let views: any[];
+            let views: unknown[];
             let mapList: HTMLElement | null;
             let subtitle: HTMLElement | null;
             let showMapPanel: boolean;
             let maxSubtitles: number;
             let subtitleMS: number;
-            function init(e?: any): void;
+            function init(e?: unknown): void;
             function initMap(): void;
-            function createView(e: string, t?: number): any;
+            function createView(e: string, t?: number): unknown;
             function ensureStyles(): void;
             function injectPreferences(): void;
             function syncPreferences(e?: boolean): void;
             function levelLabel(): void;
             function setEnabled(e: boolean): void;
-            function message(e: any): void;
-            function showSubtitle(e: any): void;
-            function status(e: any): void;
+            function message(e: unknown): void;
+            function showSubtitle(e: unknown): void;
+            function status(e: unknown): void;
         }
     }
 
     let ATCAudio: {
-        current: any;
+        current: unknown;
         token: number;
-        sources: any[];
-        timer: any;
+        sources: unknown[];
+        timer: number | null;
         clipGap: number;
         pauseGap: number;
         radioEffect: boolean;
         install(): void;
-        speak(e: any): Promise<void>;
+        speak(e: unknown): Promise<void>;
         willPlay(): boolean;
         stop(): void;
-        loadClip(e: any, t: string): Promise<any>;
-        playClips(e: any[], t?: any): Promise<void>;
+        loadClip(e: unknown, t: string): Promise<unknown>;
+        playClips(e: unknown[], t?: unknown): Promise<void>;
         outputVolume(): number;
-        context(): any;
+        context(): AudioContext;
     };
 }
 
-declare namespace weather {
+namespace weather {
     let METARProxy: string;
     let realTimeCloudTexture: string;
     let realTimeCloudMap: string;
@@ -2581,11 +2837,46 @@ declare namespace weather {
     let contrailAltitude: number;
     let atmosphericDisturbance: number;
     let atmosphericDisturbanceScale: number;
-    let defaults: any;
-    let definition: any;
-    let definitionBounds: Record<string, number[]>;
+    let defaults: {
+        cloudCover: number;
+        ceiling: number;
+        cloudCoverThickness: number;
+        fogDensity: number;
+        fogCeiling: number;
+        fogBottom: number;
+        precipitationType: "none" | "snow" | "rain";
+        precipitationAmount: number;
+        thunderstorm: number;
+        visibility: number;
+        windDirection: number;
+        windSpeedMS: number;
+        windGustMS: number;
+        windLayerHeight: number;
+        windLayerNb: number;
+        turbulences: number;
+        thermals: number;
+        airPressureSL: number;
+        airTemperatureSL: number;
+    };
+    let definition: typeof defaults & {
+        fog: number;
+        backgroundFogDensity: number;
+        coverHalfThickness: number;
+    };
+    let definitionBounds: {
+        cloudCover: number[];
+        ceiling: number[];
+        fogDensity: number[];
+        precipitationAmount: number[];
+        thunderstorm: number[];
+        windDirection: number[];
+        windSpeedMS: number[];
+        windGustMS: number[];
+        turbulences: number[];
+        thermals: number[];
+    };
     let currentWindVector: number[];
-    let currentWindVectorWC: any;
+    let currentWindVectorWC: number[];
     let currentWindVectorLla: number[];
     let currentWindDirection: number;
     let currentWindSpeed: number;
@@ -2595,42 +2886,68 @@ declare namespace weather {
     let animationRate: number;
     let animate: boolean;
     let thermalsFollowSun: boolean;
-    let thermals: any;
-    let sunOcclusion: { value: number; [key: string]: any };
+    let thermals: {
+        currentVector: number[];
+        minradius: number;
+        maxradius: number;
+        minspeed: number;
+        maxspeed: number;
+        invertionRange: number;
+    };
+    let sunOcclusion: { value: number };
     let belowCloudsBrightness: number;
     let roundedLatitude: number;
     let manualQuality: number;
     let manualSeason: number;
     let manualTimeOfDay: number;
-    let manualDefinition: any;
+    let manualDefinition: {
+        cloudCover: number;
+        ceiling: number;
+        fogDensity: number;
+        fogBottom: number;
+        fogCeiling: number;
+        precipitationAmount: number;
+        precipitationType: "snow" | "rain" | "none";
+        thunderstorm: number;
+        visibility: number;
+        windDirection: number;
+        windSpeedMS: number;
+        windGustMS: number;
+        windLayerHeight: number;
+        windLayerNb: number;
+        turbulences: number;
+        thermals: number;
+        airTemperatureSL: number;
+        timestamp: number;
+    };
     let localTime: number;
     let localSeason: number;
     let windLayers: Wind[];
     let isSnowable: boolean;
     let windActive: boolean;
-    let interval: any;
-    let manualWeatherUIContainer: any;
+    let interval: number;
+    let manualWeatherUIContainer: JQuery;
 
-    function init(e?: any): void;
-    function reset(e?: any): void;
-    function refresh(e?: any): void;
-    function adaptMETAR(e: any): any;
-    function METARThermalPotential(e: any, t: string): number;
-    function sanitizedDefinition(e: any): any;
+    function init(e?: number[]): void;
+    function reset(e?: number[]): void;
+    function refresh(e?: number[]): void;
+    function adaptMETAR(e: unknown): unknown;
+    function METARThermalPotential(e: unknown, t: string): number;
+    function sanitizedDefinition(e: typeof defaults | Record<string, unknown>): typeof defaults | Record<string, unknown>;
     function setManual(): void;
-    function manualClimate(e: number, t: number, a: number, o: any): any;
-    function generateDefinition(e?: any, t?: any): any;
+    function manualClimate(e: number, t: number, a: number, o: unknown): unknown;
+    function generateDefinition(e?: number[] | null, t?: boolean): typeof manualDefinition;
     function setAdvanced(): void;
-    function set(e: any, t?: any): void;
-    function update(e: number): void;
+    function set(e?: typeof defaults | Record<string, unknown>, t?: boolean): void;
+    function update(e: number[]): void;
     function setWindIndicatorVisibility(e: boolean): void;
-    function setDateAndTime(e?: any): void;
-    function getLocalTurbulence(e: any): number[];
-    function setThermals(e: any): void;
-    function getLocalThermal(e: any, t?: number): number[];
-    function getThermalColumn(e: number, t: number, a: number, o: any): any;
+    function setDateAndTime(e?: number[] | null): void;
+    function getLocalTurbulence(e: number[]): number[];
+    function setThermals(e: number[]): void;
+    function getLocalThermal(e: number[], t?: number): number[];
+    function getThermalColumn(e: number, t: number, a: number, o: unknown): unknown;
     function getThermalStrength(): number;
-    function getSunOcclusion(e: any): number;
+    function getSunOcclusion(e: unknown): number;
     function initWind(e: number, t: number): void;
     function windOff(): void;
 
@@ -2646,10 +2963,10 @@ declare namespace weather {
         ceiling: number;
         direction: number;
         speed: number;
-        vectorWC: any;
+        vectorWC: number[];
         randomize(): void;
-        computeAndSet(e?: any): void;
-        computeTerrainLift(e?: any): any;
+        computeAndSet(e?: number[] | null): void;
+        computeTerrainLift(e?: number[] | null): number[] & { origin: number[] };
     }
 
     namespace clouds {
@@ -2659,13 +2976,13 @@ declare namespace weather {
         let TOWER_MAX_TOP: number;
         let TOWER_CEILING_KNEE: number;
         let TOWER_VERTICAL: number;
-        let windOffset: any;
+        let windOffset: number;
         let r: Float32Array | null;
         let g: Float32Array | null;
         function init(): void;
         function smoothstep(e: number, t: number, a: number): number;
         function noise(e: number, t: number, a: number): number;
-        function sample(e: any, t?: any): any;
+        function sample(e: number[], t?: number): number[];
     }
 
     namespace atmosphere {
@@ -2674,12 +2991,12 @@ declare namespace weather {
         let airPressureAtAltitude: number;
         let airDensityAtAltitude: number;
         function init(): void;
-        function update(e?: number): void;
+        function update(e?: number | null): void;
         function computeAirPressureAtAltitude(altitude: number): number;
     }
 }
 
-declare namespace instruments {
+namespace instruments {
     let stackPosition: { x: number, y: number };
     let margins: number[];
     let defaultMargin: number;
@@ -2694,7 +3011,7 @@ declare namespace instruments {
     let closedExternalWindow: boolean | undefined;
     let php: boolean | undefined;
 
-    function init(e?: any): void;
+    function init(e?: unknown): void;
     function reset(): void;
     function toggle(): void;
     function add(e: Indicator, t: string): void;
@@ -2705,28 +3022,29 @@ declare namespace instruments {
     function update(e?: boolean): void;
     function updateCockpitPositions(): void;
     function updateScreenPositions(): void;
-    function openExternalWindow(t?: any, a?: any): Window | null;
+    function openExternalWindow(t?: unknown, a?: unknown): Window | null;
     function closeExternalWindow(): void;
 
     class Renderer {
-        constructor(e: any);
+        constructor(e: InstrumentDef);
         definition: InstrumentDef;
         canvasAPI: geofs.api.Canvas;
         images: Record<string, HTMLImageElement>;
         reuseExistingRenderer?: Renderer;
         loadImages(): void;
-        update(e: any, t?: any): void;
+        update(e: number, t?: number): void;
         destroy(): void;
-        drawGrads(e: any, t: any): void;
+        drawGrads(e: CanvasRenderingContext2D, t: CanvasRenderingContext2D): void;
     }
 }
 
-declare namespace multiplayer {
+namespace multiplayer {
     let nbUsers: number;
     let users: Record<string, User>;
     let visibleUsers: Record<string, User>;
     let minUpdateDelay: number;
     let mapUpdatePeriod: number;
+    let mapInterval: number;
     let myId: string | null;
     let chatMessage: string;
     let chatMessageId: number;
@@ -2735,68 +3053,98 @@ declare namespace multiplayer {
     let avgPing: number;
     let minPing: number;
     let serverTimeOffset: number | null;
+    let callsignPlacemarkAltitude: number;
+    let captainIconUrl: string;
+    let premiumIconUrl: string;
+    let iconOptions: Record<string, unknown>;
+    let labelOptions: Record<string, unknown>;
+    let labelVisibilityRange: number;
+    let nearVisibilityRange: number;
+    let farVisibilityRange: number;
+    let lowVisibilityRange: number;
+    let numberOfLOD: number;
+    let contrailEmitters: unknown;
+    let glb: string;
+    let gltf: string;
+    let hearbeatLife: number;
+    let hearbeatTimeout: number;
+    let trafficHalfLife: number;
+    let trafficHeartBeatPeriod: number;
+    let trafficLife: number;
+    let userHalfLife: number;
+    let userHeartBeatPeriod: number;
+    let userLife: number;
+    let lastJoinedCoordinates: number[] | null;
+    let lastRequest: unknown;
+    let lastRequestTime: number;
+    let lastResponse: unknown;
+    let nextUpdateTime: number;
+    let errorCallback: unknown;
+    let updateCallback: unknown;
+    let updateFunctions: unknown;
 
     function init(): void;
     function stop(): void;
     function start(): void;
     function startUpdates(): void;
-    function stopUpdates(e?: any): void;
+    function stopUpdates(e?: boolean): void;
     function getServerTime(): number;
     function getUser(e: string): User;
-    function updateUsers(e: any[]): void;
+    function updateUsers(e: User[]): void;
     function startMapUpdate(): void;
     function update(e: number): void;
     function sendUpdate(): void;
     function blockUser(e: string): void;
     function banUser(e: string): void;
-    function loadModels(e: string): any[];
+    function loadModels(e: string): Cesium.Model[];
     function setNbUsers(e: number): void;
     function setChatMessage(e: string): void;
 
     namespace flightSharing {
         let status: string | null;
-        let peer: any;
-        let willpeer: any;
-        let waspeer: any;
+        let peer: User | null;
+        let willpeer: User | null;
+        let waspeer: User | null;
         let control: boolean;
         let host: boolean;
         let timeout: number;
+        let requestTimeout: number;
         function init(): void;
-        function request(e: any): void;
-        function incoming(e: any): void;
-        function accept(e: any): void;
-        function accepted(e: any): void;
-        function peerUpdate(e: any, t?: any): void;
+        function request(e: User): void;
+        function incoming(e: User): void;
+        function accept(e: User): void;
+        function accepted(e: User): void;
+        function peerUpdate(e: User, t?: unknown): void;
         function swapControl(e?: boolean): void;
-        function refuse(e: any): void;
+        function refuse(e: User): void;
         function stop(): void;
     }
 
     class User {
-        constructor(e: any);
+        constructor(e: unknown);
         id: string;
         acid: string;
         callsign: string;
         aircraft: string | null;
         aircraftName: string | null;
         lod: number | null;
-        lastUpdate: any;
-        model: any;
+        lastUpdate: number;
+        model: Cesium.Model | null;
         visibleGear: boolean;
-        referencePoint: any;
+        referencePoint: number[];
         currentServerTime: number;
         isTraffic: boolean;
         updated: boolean;
         isPeer: boolean;
         currentLivery: string | null;
-        label: any;
+        label: Cesium.LabelCollection | null;
         icon: geofs.api.billboard | null;
         heartBeat(): void;
-        update(e: any, t?: boolean): void;
-        getLOD(e: any): number;
-        updateAircraft(e: any): void;
+        update(e: number, t?: boolean): void;
+        getLOD(e: number): number;
+        updateAircraft(e: unknown): void;
         updateContrails(): void;
-        updateModel(e: any): void;
+        updateModel(e: unknown): void;
         addCallsign(e: string, t: string): void;
         removeCallsign(): void;
         removeFromWorld(): void;
@@ -2807,27 +3155,27 @@ declare namespace multiplayer {
     }
 }
 
-declare namespace ui {
+namespace ui {
     let playerMarkers: Record<string, geofs.api.map.marker>;
     let mouseUpHandlers: Function[];
     let isFullscreen: boolean;
-    let $viewport: any;
+    let $viewport: JQuery;
     function init(): void;
     function expandLeft(e?: string): void;
-    function collapseLeft(e?: any): void;
+    function collapseLeft(e?: unknown): void;
     function notify(e: string, t?: number): void;
     function toggleFullscreen(): void;
     function applyPreferences(): void;
     function showManipulatorCursor(): void;
     function hideManipulatorCursor(): void;
-    function openMap(e?: any): void;
+    function openMap(e?: string): void;
     function closeMap(): void;
     function clearPlayerList(): void;
     function initPlayerList(): void;
-    function runMouseUpHandlers(e?: any): void;
+    function runMouseUpHandlers(e?: Event): void;
 
     class Text {
-        constructor(e: string, t?: any);
+        constructor(e: string, t?: HTMLElement);
         show(): void;
         hide(): void;
         setText(e: string): void;
@@ -2836,7 +3184,7 @@ declare namespace ui {
 
     namespace userDialog {
         function init(): void;
-        function open(e: any): void;
+        function open(e: HTMLElement): void;
         function close(): void;
     }
 
@@ -2851,11 +3199,11 @@ declare namespace ui {
 
     namespace panel {
         function init(): void;
-        function toggle(selector: any, a?: boolean): void;
-        function toggleItem(e: any, t?: any): void;
-        function expendItem(e: any, t?: any): void;
-        function show(selector: any): void;
-        function hide(selector?: any, a?: boolean): boolean;
+        function toggle(selector: string, a?: boolean): void;
+        function toggleItem(e: HTMLElement, t?: boolean): void;
+        function expendItem(e: HTMLElement, t?: boolean): void;
+        function show(selector: string): void;
+        function hide(selector?: string, a?: boolean): boolean;
     }
 
     namespace hud {
@@ -2869,31 +3217,31 @@ declare namespace ui {
 
     namespace chat {
         let maxNumberMessages: number;
-        let $container: any;
+        let $container: HTMLElement;
         function init(): void;
         function showInput(): void;
         function hideInput(e?: boolean): void;
         function visibility(): void;
-        function publish(msg: any): void;
+        function publish(msg: string): void;
         function removeUserMessages(userId: string): void;
     }
 }
 
-declare namespace audio {
+namespace audio {
     let on: boolean;
     let maxFilterFreq: number;
-    let sounds: Record<string, any>;
-    let soundplayer: any;
+    let sounds: Record<string, unknown>;
+    let soundplayer: unknown;
 
-    function init(e: any): void;
-    function addSounds(soundsArray: any[]): void;
+    function init(e: number[]): void;
+    function addSounds(soundsArray: unknown[]): void;
     function update(): void;
     function toggleMute(): void;
     function stop(): void;
     function mute(): void;
     function unmute(): void;
-    function playStartup(e?: any): void;
-    function playShutdown(e?: any): void;
+    function playStartup(e?: unknown): void;
+    function playShutdown(e?: unknown): void;
     function playSound(soundId: string, loop?: boolean, onEnded?: Function, onStarted?: Function): void;
     function playSoundLoop(e: string, t?: boolean, onEnded?: Function, onStarted?: Function): void;
     function stopSoundLoop(e: string): void;
@@ -2902,30 +3250,30 @@ declare namespace audio {
 
     namespace impl {
         namespace webAudio {
-            let context: any;
-            let decodingStack: any[];
-            function createPlayer(): any;
+            let context: AudioContext;
+            let decodingStack: Function[];
+            function createPlayer(): unknown;
             function stackDecoding(e: Function): void;
-            function setupSoundNodes(e: any): void;
-            function loadSound(e: any, t?: Function): void;
-            function playSound(e: any, t?: boolean, a?: Function): void;
-            function startSound(e: any, t?: boolean, a?: Function): void;
-            function stopSound(e: any): void;
-            function setVolume(e: any, t: number): void;
-            function setRate(e: any, t: number): void;
-            function setFilter(e: any, t?: number, a?: number, o?: number): void;
-            function setHPFilter(e: any, t?: number, a?: number): void;
-            function unsetFilter(e: any): void;
-            function destroySound(e: any): void;
+            function setupSoundNodes(e: unknown): void;
+            function loadSound(e: string, t?: Function): void;
+            function playSound(e: string, t?: boolean, a?: Function): void;
+            function startSound(e: string, t?: boolean, a?: Function): void;
+            function stopSound(e: string): void;
+            function setVolume(e: string, t: number): void;
+            function setRate(e: string, t: number): void;
+            function setFilter(e: string, t?: number, a?: number, o?: number): void;
+            function setHPFilter(e: string, t?: number, a?: number): void;
+            function unsetFilter(e: string): void;
+            function destroySound(e: string): void;
             function destroyPlayer(): void;
             function setMasterVolume(): void;
         }
         namespace html5 {
-            let player: any;
-            function createPlayer(): any;
-            function loadMP3(e: string, t: string, a?: boolean): any;
-            function playFile(e: string, t?: boolean, a?: Function): any;
-            function playSequence(e: string[], t?: number): any;
+            let player: HTMLAudioElement;
+            function createPlayer(): HTMLAudioElement;
+            function loadMP3(e: string, t: string, a?: boolean): unknown;
+            function playFile(e: string, t?: boolean, a?: Function): unknown;
+            function playSequence(e: string[], t?: number): unknown;
             function playSound(e: string): void;
             function stopSound(e: string): void;
             function setVolume(e: string, t: number): void;
@@ -2936,45 +3284,19 @@ declare namespace audio {
     }
 }
 
-declare namespace L {
-    namespace Polyline {
-        function Arc(start: any, end: any, options?: any): any;
-
-        class plotter {
-            constructor(latlngs: any[], options?: any);
-            _lineMarkers: any[];
-            _halfwayPointMarkers: any[];
-            _existingLatLngs: any[];
-            options: any;
-            onAdd(map: any): void;
-            onRemove(map: any): void;
-            setLatLngs(latlngs: any[]): void;
-            setReadOnly(readOnly: boolean): void;
-            _bindMapClick(): void;
-            _unbindMapClick(): void;
-            _setExistingLatLngs(latlngs: any[]): void;
-            _replot(): void;
-            _getNewMarker(latlng: any, options: any): any;
-            _unbindMarkerEvents(marker: any): void;
-            _bindMarkerEvents(marker: any): void;
-            _bindHalfwayMarker(marker: any): void;
-            _unbindHalfwayMarker(marker: any): void;
-            _addToMapAndBindMarker(marker: any): void;
-            _removePoint(e: any): void;
-            _onMapClick(e: any): void;
-            _addNewMarker(e: any): void;
-            _redrawHalfwayPoints(): void;
-            _addHalfwayPoint(e: any): void;
-            _plotExisting(): void;
-            _redraw(): void;
-        }
-
-        function Plotter(latlngs: any[], options?: any): plotter;
-    }
+// GeoFS extends the bundled Leaflet (global `L`, provided by @types/leaflet)
+// with a custom canvas marker and a tile-layer fallback constructor. These
+// additions are declared here as a namespace merge on top of Leaflet's `L`.
+namespace L {
+    /** GeoFS canvas-based marker; returns a Leaflet Marker. */
+    function canvasMarker(latlng: L.LatLngExpression, options?: L.MarkerOptions): L.Marker;
 
     namespace tileLayer {
-        function fallback(url: string, options?: any): any;
+        /** GeoFS fallback tile layer; returns a Leaflet TileLayer. */
+        function fallback(url: string, options?: L.TileLayerOptions): L.TileLayer;
     }
-
-    function canvasMarker(latlng: any, options?: any): any;
 }
+
+}
+
+export {};
