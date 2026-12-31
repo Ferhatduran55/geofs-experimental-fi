@@ -1,14 +1,32 @@
 /// <reference path="./geofs.d.ts" />
-import type { Signal } from "solid-js";
+
+import type { ICoreEngine } from "../core/types";
+import type { Storage } from "../shared/Storage";
+import FrameCapture from "../shared/FrameCapture";
+import type {
+  FrameCaptureOptions,
+  FrameCaptureResult,
+} from "../shared/FrameCapture";
+
+/**
+ * Ambient declarations for the extension.
+ *
+ * Only two kinds of type belong here:
+ *   1. GeoFS page globals the extension reads directly (`geofs.*`, declared
+ *      in ./geofs.d.ts).
+ *   2. Types that are genuinely ambient — used by more than one module and
+ *      not owned by any single file (the shared component contracts below,
+ *      the airport registry record, the flight-state machine contract).
+ *
+ * Types owned by a module (StorageOptions, LogLevel, ModalProps, the
+ * TransportMission record, …) are exported from that module and imported
+ * where they are needed — do not duplicate them here.
+ */
 
 declare global {
 
-  interface Observer<T = any> {
-    update(data: T): void;
-  }
-
   interface AircraftMarkers {
-    [key: string]: Marker;
+    [key: string]: unknown;
   }
 
   interface AircraftGroups {
@@ -21,92 +39,7 @@ declare global {
     size: number[];
   }
 
-  class Aircraft {
-    static get instance(): geofs.aircraft.Aircraft | undefined;
-    static refresh(): void;
-    static getAllowed(group: string): any[];
-    static isAllowed(group: string, itemName: string): any;
-    static definitions(): any[];
-    static engines(): any[];
-  }
-
-  class Marker {
-    props: any;
-    plane: any;
-    constructor(props: any);
-    hasChildren(): boolean;
-    render(options: any): this;
-    template(elementType: any, attributes?: {}): any;
-    defs(indexes: any): any;
-    clear(): void;
-    toBase64(): string;
-  }
-
-  interface PropOptions {
-    allowed: any[];
-    ignored: any[];
-    reset: boolean;
-  }
-
-  class Props {
-    static _reactive: typeof Reactive;
-    static _data: Record<string, PropOptions>;
-    static reactive: typeof Reactive;
-    static load(...arr: any[]): Promise<boolean>;
-    static cleanup(): void;
-    [key: string]: PropOptions;
-  }
-
-  type ReactiveCache = {
-    [key: string]: boolean;
-  };
-
-  class Reactive {
-    static _cache: ReactiveCache;
-    static cache: ReactiveCache;
-    static parse<T extends object, K extends keyof T & string>(obj: T, propName: K): Signal<T[K]>;
-    static smartParse<T extends object, K extends keyof T & string>(target: T, propName: K): Signal<T[K]>;
-    static smartParse(target: string, propName: string): Signal<unknown>;
-    static cleanup(): void;
-  }
-
-  class FlightStorage {
-    static _version: string;
-    static _options: {
-      prefix: string;
-    };
-    static get version(): string;
-    static set version(value: string);
-    static get options(): any;
-    static set options(value: any);
-    static config(version: string, options: any): void;
-    static read(key: string, defaultValue: any): any;
-    static write(key: string, value: any): boolean;
-    static delete(key: string): boolean;
-    static readKeys(): any;
-    static set(key: string, value: any): boolean;
-    static add(key: string, value: any): boolean;
-    static replace(key: string, itemFind: any, itemReplacement: any): boolean;
-    static remove(key: string, value: any): boolean;
-    static get(key: string, defaultValue: any): any;
-    static getAll(): any;
-    static getKeys(): any;
-    static getPrefix(): string;
-    static empty(): void;
-    static has(key: string): boolean;
-    static forEach(callbackFunc: any): void;
-    static _parse(value: any): any;
-    static _stringify(value: any): any;
-    static _listKeys(usePrefix: boolean): any;
-    static _prefix(key: string): string;
-    static _unprefix(key: string): string;
-    static _isJson(value: any): boolean;
-    static _isUndefined(value: any): boolean;
-    static _isNull(value: any): boolean;
-    static _is(object: any, type: any): boolean;
-  }
-
-
+  /** The extension's own namespace, exposed on `unsafeWindow` at boot. */
   var flightAssistant: ExperimentalFlightInterface.APP;
 
   interface UserInterface {
@@ -114,17 +47,9 @@ declare global {
     bottom: HTMLElement | null;
   }
 
-  type ServiceItem = [string, any];
-  interface ServiceItemInputAttributes {
-    placeholder?: string;
-    min?: string;
-    max?: number;
-    step?: string;
-  }
-
   interface Window {
     flightAssistant: ExperimentalFlightInterface.APP;
-    [key: string]: any;
+    [key: string]: unknown;
   }
 
   // FuelSystem types
@@ -134,41 +59,6 @@ declare global {
     currentGal: number;
     capacityGal: number;
     consumptionRateGalPerSec: number;
-  }
-
-  // Storage types
-  interface StorageOptions {
-    prefix: string;
-  }
-
-  interface StorageExport {
-    version: string;
-    timestamp: string;
-    data: Record<string, any>;
-  }
-
-  interface StorageStats {
-    totalKeys: number;
-    totalSize: number;
-    prefix: string;
-    version: string;
-    cacheEnabled: boolean;
-    cacheSize: number;
-  }
-
-  // Notify types
-  type NotificationType = "success" | "error" | "info" | "warning";
-
-  interface NotificationItem {
-    type: NotificationType;
-    message: string;
-    timestamp: number;
-  }
-
-  interface NotifyConfig {
-    batchDelay?: number;
-    maxBatchSize?: number;
-    maxDisplayItems?: number;
   }
 
   // Input component shared types
@@ -197,10 +87,13 @@ declare global {
     duration?: number; // Auto close after ms
   }
 
+  /** A value accepted by an Input control (number, string, or boolean). */
+  type InputValue = number | string | boolean;
+
   interface InputRef {
-    reset(overrideValue?: any): void;
-    resetToDefault(overrideValue?: any): void;
-    setValue?(val: any): void;
+    reset(overrideValue?: InputValue): void;
+    resetToDefault(overrideValue?: InputValue): void;
+    setValue?(val: InputValue): void;
   }
 
   interface InputProps {
@@ -209,9 +102,9 @@ declare global {
     comment?: string;
     type?: InputType;
     resource?: string | object;
-    value?: number | string | boolean;
-    onChange?: (value: any) => void;
-    onApply?: (value: any) => void;
+    value?: InputValue;
+    onChange?(value: InputValue): void;
+    onApply?(value: InputValue): void;
     debounceApply?: number; // ms
     notifyMode?: InputNotifyMode;
     notifyCategory?: string;
@@ -230,35 +123,65 @@ declare global {
     ariaLabel?: string;
   }
 
-  // Logger types
-  type LogLevel = "debug" | "info" | "warn" | "error";
-
-  interface LoggerConfig {
-    enabled: boolean;
-    minLevel: LogLevel;
-    prefix: string;
-    showTimestamp: boolean;
-    devMode: boolean;
+  // ---------------------------------------------------------------------
+  // Airport registry (src/modules/career/AirportDatabase.ts)
+  // ---------------------------------------------------------------------
+  interface AirportInfo {
+    icao: string;
+    name?: string;
+    lat: number;
+    lon: number;
+    /** Field elevation in feet MSL. */
+    elevationFt: number;
+    heading?: number;
+    runwayHeading?: string;
+    lengthFeet?: number;
+    widthFeet?: number;
+    country?: string;
+    city?: string;
+    /**
+     * True for registry rows that carry a position but no airport identity
+     * (GeoFS numeric runway rows). Usable as a position, never as a
+     * contract destination.
+     */
+    synthetic?: boolean;
   }
 
-  // SaveManager types
-  interface AircraftSaveData {
-    aircraftId: number;
-    aircraftName: string;
-    timestamp: number;
-    version: string;
-    definition: Record<string, any>;
-    engines: EngineData[];
+  // ---------------------------------------------------------------------
+  // Flight state machine (src/modules/career/FlightStateMachine.ts)
+  // ---------------------------------------------------------------------
+  type FlightState =
+    | "PARKED"
+    | "TAXI"
+    | "TAKEOFF_ROLL"
+    | "LIFTOFF_PENDING"
+    | "AIRBORNE_CONFIRMED"
+    | "IN_FLIGHT"
+    | "TOUCHDOWN_PENDING"
+    | "LANDING_CONFIRMED";
+
+  interface FlightTrackingData {
+    departureIcao: string;
+    departureCoords: [number, number, number];
+    takeoffTimestamp: number;
+    maxGForce: number;
+    lastVerticalSpeedFpm: number;
+    touchdownVsfpm: number;
+    flownDistanceNm: number;
   }
 
-  interface EngineData {
-    index: number;
-    name: string;
-    data: Record<string, any>;
-  }
-
-  // Transport and Career types
+  // ---------------------------------------------------------------------
+  // Transport and career types
+  // ---------------------------------------------------------------------
   type TransportType = "passenger" | "cargo";
+  type TransportCategory = "Bush / GA" | "Regional" | "Airliner" | "Cargo" | "VIP";
+  type AircraftSilhouette =
+    | "airliner"
+    | "regional"
+    | "turboprop"
+    | "ga"
+    | "heavy"
+    | "business";
 
   interface TransportPayload {
     type: TransportType;
@@ -266,26 +189,90 @@ declare global {
     maxCapacity: number;
   }
 
-  interface FlightScore {
-    baseIncome: number;
-    flightTimeBonus: number;
-    smoothnessBonus: number;
-    landingPenalty: number;
-    totalIncome: number;
-    rating: string;
+  interface AircraftInfoPreset {
+    aircraftId: string;
+    model: string;
+    silhouette: AircraftSilhouette;
   }
 
   interface TransportMission {
     id: string;
-    destination: string;
-    distanceNm: number;
+    category: TransportCategory;
+    /** GeoFS aircraft id the contract is bound to. */
+    aircraftId: string;
+    aircraftModel: string;
+    silhouette: AircraftSilhouette;
+    originIcao: string;
+    originAirport: AirportInfo;
+    destinationIcao: string;
+    destinationAirport: AirportInfo;
+    /** Great-circle distance of the route (NM). */
+    fixedDistanceNm: number;
+    initialBearingDeg: number;
+    initialBearingFormatted: string;
     payload: TransportPayload;
-    totalReward: number;
+    /** Fixed customer contract amount ($). */
+    grossRevenue: number;
+    ratePerUnitNm: number;
+    baseHandlingFee: number;
+    expectedDurationMs: number;
     timeLimitMs: number;
+    fuelRequiredPercent: number;
+    recommendedAircraft: string;
     isAccepted: boolean;
+    acceptedAt?: number;
+    /** 30-minute dispatch slot index. */
+    timeSlotIndex: number;
+    /** Distance flown so far (NM) — survives reloads and multi-session flights. */
+    cumulativeFlownNm?: number;
+    /** Airborne simulator time so far (ms) — survives reloads. */
+    elapsedFlightMs?: number;
+    /** Mission fuel baseline (gal), retained across reloads. */
+    fuelStartGal?: number;
+    /** Deadline passed: the flight is still tracked through the landing. */
+    isExpired?: boolean;
+    lastSavedLla?: [number, number, number];
+    lastSavedFuelGal?: number;
   }
 
+  /** Settlement breakdown written into every completed logbook entry. */
+  interface FlightFinancials {
+    fixedDistanceNm: number;
+    baseHandlingFee: number;
+    ratePerUnitNm: number;
+    grossContractRevenue: number;
+    smoothnessBonus: number;
+    timingBonus: number;
+    landingPenalty: number;
+    totalBonusPenalty: number;
+    burnedFuelGal: number;
+    fuelPricePerGal: number;
+    fuelCost: number;
+    netIncome: number;
+    rating?: string;
+  }
+
+  /** One recorded flight in the career logbook. */
+  interface FlightLogEntry {
+    aircraftId: string | number;
+    aircraftName: string;
+    departureIcao: string;
+    arrivalIcao: string;
+    takeoffTime: number;
+    landingTime: number;
+    flightDurationHours: string;
+    flownDistanceNm: number;
+    fixedDistanceNm: number;
+    payloadDescription: string;
+    financials?: FlightFinancials;
+    fuelCost?: number;
+    callsign: string;
+    status?: "completed" | "crashed" | "diverted" | "expired";
+  }
+
+  // ---------------------------------------------------------------------
   // Market types
+  // ---------------------------------------------------------------------
   interface MarketRates {
     passenger: number; // rate per NM per pax
     cargo: number;     // rate per NM per kg
@@ -295,51 +282,6 @@ declare global {
   interface MarketTrendPoint {
     hour: number;
     rates: MarketRates;
-  }
-
-  class Market {
-    static seed: string;
-    static init(seed?: string): void;
-    static getCurrentRates(): MarketRates;
-    static getRatesForTime(date: Date): MarketRates;
-    static getTodaysTrend(): MarketTrendPoint[];
-  }
-
-  interface FlightRecord {
-    aircraftId: string | number;
-    aircraftName: string;
-    departure: string;
-    depCoords: number[];
-    takeoffTime: number;
-    payload: TransportPayload;
-    arrival?: string;
-    arrCoords?: number[];
-    landingTime?: number;
-    flightTime?: string | number;
-    distance?: number;
-    score?: FlightScore;
-    income?: number;
-    callsign?: string;
-  }
-
-  class Career {
-    static balance: number;
-    static logbook: Record<string, FlightRecord[]>;
-    static currentFlight: FlightRecord | null;
-    static flightState: "ground" | "airborne";
-    static callbackId: number | null;
-    static isActive: boolean;
-
-    static init(): void;
-    static activate(): void;
-    static deactivate(): void;
-    static getStorage(): typeof FlightStorage | undefined;
-    static loadData(): Promise<void>;
-    static saveData(): void;
-    static getNearestAirport(location: number[]): string;
-    static update(): void;
-    static handleTakeoff(): void;
-    static handleLanding(): void;
   }
 }
 
@@ -351,28 +293,27 @@ declare namespace ExperimentalFlightInterface {
     error?: Error | string;
   }
 
+  /** Shared references the extension exposes to its modules. */
   export interface Refs {
-    [key: string]: any;
+    [key: string]: unknown;
   }
+  /** The live GeoFS/extension instance handle exposed to modules. */
   export interface Instance {
-    [key: string]: any;
+    [key: string]: unknown;
   }
   export interface APP {
+    /** Userscript version — from GM.info, or the build-time constant. */
     version: string;
-    core?: any;
+    core?: ICoreEngine;
     status?: Status;
     refs: Refs;
     instance: Instance;
-    aircraft?: Aircraft;
-    Storage?: typeof FlightStorage;
-    Career?: typeof Career;
-    getAircraftKey?: () => string | null;
-    frameCapture?: any;
-    captureTestFrame?: (options?: any) => Promise<any>;
+    /** The GM-backed storage facade (src/shared/Storage.ts). */
+    Storage?: Storage;
+    frameCapture?: typeof FrameCapture;
+    captureTestFrame?: (options?: FrameCaptureOptions) => Promise<FrameCaptureResult>;
   }
 }
-
-interface AppStatus extends ExperimentalFlightInterface.Status { }
 
 declare module "solid-js" {
   namespace JSX {

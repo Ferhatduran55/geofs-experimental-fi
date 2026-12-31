@@ -11,6 +11,12 @@ An experimental userscript that adds an enhanced flight interface and optional s
 - **Profiles and diagnostics:** saved configuration profiles, developer diagnostics, and a searchable watchlog.
 - **Persistent settings:** preferences and profiles are stored by the userscript manager and restored in later sessions.
 
+## Changelog
+
+Release notes for every version live in [CHANGELOG.md](CHANGELOG.md); versioned
+builds are attached to the [GitHub Releases](https://github.com/Ferhatduran55/geofs-experimental-fi/releases)
+page.
+
 ## Installation
 
 1. Install a userscript manager such as [Tampermonkey](https://www.tampermonkey.net/).
@@ -62,6 +68,7 @@ Every module of the extension is owned by at least one feature test. The catalog
 | `career-flight-state` | `career`, `market` | Career system: balance, market rates and flight state machine |
 | `scenario-launch` | `career` | Custom scenario: save, launch and see the mission |
 | `transport-ops` | `transport` | Transport operations: dispatch state and mission loading |
+| `landing-takeoff-control` | `career`, `transport` | Takeoff/landing control: dispatch selection, phantom-takeoff guard, contract settlement |
 | `developer-diagnostics` | `developer` | Developer diagnostics: module error tracking and logs |
 | `session-watchdog` | — | Live session: telemetry flows and no module errors |
 | `persistence-keys` | — | Module enable-state persists through Storage |

@@ -100,6 +100,16 @@ export class TransportModule implements IModule {
   setActiveMission(mission: TransportMission | null): void {
     this.currentMission = mission;
     Storage.write("career_current_mission", mission);
+    if (mission === null) {
+      // Clearing the board must clear the career state as well: a contract
+      // that was aborted here must never be tracked, timed out or paid out
+      // by the career system.
+      const career = (unsafeWindow as any).__efiCareerModule;
+      if (career && typeof career === "object" && "currentMission" in career) {
+        career.currentMission = null;
+        if (typeof career.saveData === "function") career.saveData();
+      }
+    }
   }
 
   abortCurrentMission(): void {

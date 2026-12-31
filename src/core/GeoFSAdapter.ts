@@ -6,6 +6,7 @@ const log = Logger.create("GeoFSAdapter");
 const AIRCRAFT_CHECK_INTERVAL_MS = 1_000;
 const FLIGHT_TICK_RETRY_MS = 500;
 const MAX_FLIGHT_TICK_RETRIES = 20;
+const PARKING_BRAKE_TOGGLE_KEY = ";";
 
 type FlightTick = (this: any, ...args: any[]) => any;
 
@@ -27,6 +28,7 @@ export class GeoFSAdapter {
   private flightTickOwner: any = null;
   private wrappedFlightTick: FlightTick | null = null;
   private pauseObserverDisposer: (() => void) | null = null;
+  private parkingBrakeKeydownHandler: ((e: KeyboardEvent) => void) | null = null;
 
   constructor(eventBus: IEventBus) {
     this.eventBus = eventBus;
@@ -51,6 +53,7 @@ export class GeoFSAdapter {
       this.setupAircraftMonitoring();
       this.setupFlightTickHook();
       this.setupFrameCallback();
+      this.setupParkingBrakeToggle();
       this.eventBus.emit("geofs:ready", undefined as void);
       log.info("GeoFS Adapter initialized and connected");
     }, generation);
@@ -213,6 +216,71 @@ export class GeoFSAdapter {
     }
   }
 
+  /**
+   * Toggle the GeoFS parking brake with the `;` key. After stopping with the
+   * brakes, pressing `;` locks the aircraft in place and pressing it again
+   * releases it.
+   *
+   * Uses GeoFS's canonical `controls.setters.toggleParkingBrake.set()` setter —
+   * the exact call GeoFS's own `;` keybind performs internally (`;`, keycode
+   * 186, via `geofs.preferences.keyboard.keys["Parking brake"]`). The setter
+   * flips `controls.parkingBrake`; GeoFS's per-frame `controls.update()` then
+   * forces `controls.brakes=1` while that flag is set, and the brake physics
+   * (`flight.tick`) reads `controls.brakes` to apply the braking force. So the
+   * setter engages the real brake physics — it is NOT a UI-only flag.
+   *
+   * Note: `toggleParkingBrake.set()` does NOT write `aircraft.instance.brakesOn`
+   * (only `controls.setters.setBrakes.set()` does), so the engaged state must be
+   * read from `controls.parkingBrake`, not from `brakesOn`. The toggle is
+   * applied silently — no toast. The listener runs in the capture phase and
+   * stops propagation so GeoFS's document-level `;` handler cannot fire a
+   * second, conflicting toggle in the same keypress.
+   */
+  private setupParkingBrakeToggle(): void {
+    if (this.parkingBrakeKeydownHandler) return;
+
+    const handler = (e: KeyboardEvent) => {
+      if (e.key !== PARKING_BRAKE_TOGGLE_KEY) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)
+      ) {
+        return;
+      }
+
+      // Capture phase runs before GeoFS's document-level bubble handler, so
+      // stopping propagation here guarantees exactly one toggle per press.
+      e.stopPropagation();
+
+      const geofs = (unsafeWindow as any).geofs;
+      const controls =
+        (unsafeWindow as any).controls || geofs?.aircraft?.instance?.controls;
+      if (!controls) return;
+
+      try {
+        const setter = controls.setters?.toggleParkingBrake;
+        if (setter && typeof setter.set === "function") {
+          setter.set();
+        }
+      } catch (err) {
+        log.warn("Failed to toggle parking brake:", err);
+        return;
+      }
+
+      // Read the post-toggle state from the value the setter actually writes:
+      // `controls.parkingBrake`. (`aircraft.instance.brakesOn` is only written
+      // by `setBrakes.set()`, not by `toggleParkingBrake.set()`, so reading it
+      // here would always report false even when the parking brake is engaged.)
+      const engaged = Boolean(controls?.parkingBrake);
+      log.info(`Parking brake toggled (engaged=${engaged}) via '${PARKING_BRAKE_TOGGLE_KEY}'`);
+    };
+
+    this.parkingBrakeKeydownHandler = handler;
+    window.addEventListener("keydown", handler, true);
+    log.debug("Installed parking brake toggle shortcut (';')");
+  }
+
   destroy(): void {
     if (this.isDestroyed) return;
     this.isDestroyed = true;
@@ -248,6 +316,11 @@ export class GeoFSAdapter {
 
     this.pauseObserverDisposer?.();
     this.pauseObserverDisposer = null;
+
+    if (this.parkingBrakeKeydownHandler) {
+      window.removeEventListener("keydown", this.parkingBrakeKeydownHandler, true);
+      this.parkingBrakeKeydownHandler = null;
+    }
 
     if (
       this.flightTickOwner &&
