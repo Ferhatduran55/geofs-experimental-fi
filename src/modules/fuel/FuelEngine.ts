@@ -3,6 +3,7 @@ import InstrumentManager from "../../shared/InstrumentManager";
 import { isGeoFSPaused } from "../../core/GeoFSRuntime";
 import Storage from "../../shared/Storage";
 import { getAircraftFuelPreset, type AircraftFuelPreset } from "../../assets/json/AircraftFuelDefs";
+import { evaluateRefuelConditions, type RefuelConditions } from "./refuelConditions";
 import AircraftSetupStore from "../aircraft-config/AircraftSetupStore";
 
 const log = Logger.create("FuelEngine");
@@ -31,6 +32,19 @@ export class FuelEngine {
   static lastUpdateTime: number = 0;
   /** Test harness observability: flight:tick events accepted while active. */
   static ticksHandled: number = 0;
+
+  /**
+   * Test harness observability: the last refuel-condition snapshot evaluated
+   * by the fuel tab. Exposed so the live suite can verify that the parking
+   * brake is recognised as engaged (issue #35).
+   */
+  static lastRefuelConditions: RefuelConditions = {
+    onGround: false,
+    brakesOn: false,
+    lowSpeed: false,
+    enginesOff: false,
+  };
+  static canRefuel: boolean = false;
 
   static capacityMultiplier: number = 1.0;
   static consumptionMultiplier: number = 1.0;
@@ -431,6 +445,18 @@ export class FuelEngine {
     if (!geofs || isGeoFSPaused(geofs)) return;
 
     const aircraft = geofs.aircraft?.instance;
+
+    // Keep the refuel-condition snapshot fresh on every tick, not only when
+    // the fuel tab's UI interval runs. The live suite verifies the parking
+    // brake is recognised (issue #35) by reading this state; if the tab is
+    // closed the interval never fires and the snapshot would stay stale.
+    // Evaluated before the engine check: an aircraft with no engines (or a
+    // test fixture with an empty engine list) still has valid brake/ground
+    // state that must be reflected in the snapshot.
+    if (aircraft) {
+      this.lastRefuelConditions = evaluateRefuelConditions(aircraft, (unsafeWindow as any).controls);
+    }
+
     if (!aircraft || !aircraft.engines || !Array.isArray(aircraft.engines) || aircraft.engines.length === 0) {
       return;
     }

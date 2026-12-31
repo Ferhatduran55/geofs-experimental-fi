@@ -31,6 +31,13 @@ export class FuelModule implements IModule {
     lastUpdateTime: number;
     ticksHandled: number;
     currentAircraftId: number;
+    canRefuel: boolean;
+    refuelConditions: {
+      onGround: boolean;
+      brakesOn: boolean;
+      lowSpeed: boolean;
+      enginesOff: boolean;
+    };
   } {
     return {
       isActive: FuelEngine.isActive,
@@ -40,6 +47,8 @@ export class FuelModule implements IModule {
       lastUpdateTime: FuelEngine.lastUpdateTime,
       ticksHandled: FuelEngine.ticksHandled,
       currentAircraftId: FuelEngine.currentAircraftId,
+      canRefuel: FuelEngine.canRefuel,
+      refuelConditions: FuelEngine.lastRefuelConditions,
     };
   }
 

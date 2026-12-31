@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
+import { evaluateRefuelConditions } from "../modules/fuel/refuelConditions";
 
 interface PilotApi {
   SCENARIOS: Array<{
@@ -63,6 +64,7 @@ const EXPECTED_SCENARIO_IDS = [
   "career-flight-state",
   "scenario-launch",
   "transport-ops",
+  "landing-takeoff-control",
   "mission-transport-e2e",
   "developer-diagnostics",
   "session-watchdog",
@@ -121,6 +123,7 @@ function makeStubDeps() {
     isAirborne: false,
   };
   let destArrivalTimerMs = 0;
+  let lastTrackedLla: [number, number] | null = null;
   bus.on("flight:tick", (t: any) => {
     if (t && t.groundContact === false) {
       careerState.flightState = "IN_FLIGHT";
@@ -133,6 +136,25 @@ function makeStubDeps() {
     }
     // mission progress tracking (mirrors updateActiveMissionProgress)
     m.elapsedFlightMs = (m.elapsedFlightMs || 0) + (t && t.deltaTime ? t.deltaTime : 1) * 1000;
+    // distance tracking (mirrors the incremental path accumulation)
+    if (t && t.groundContact !== true && (t.kias || 0) > 35 && t.lla) {
+      const prev = lastTrackedLla;
+      if (prev) {
+        const R = 3440.065;
+        const toRad = (d: number) => (d * Math.PI) / 180;
+        const dLat = toRad(t.lla[0] - prev[0]);
+        const dLon = toRad(t.lla[1] - prev[1]);
+        const a =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(toRad(prev[0])) * Math.cos(toRad(t.lla[0])) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        const deltaNm = R * c;
+        if (deltaNm > 0 && deltaNm < 5) m.cumulativeFlownNm = (m.cumulativeFlownNm || 0) + deltaNm;
+      }
+      lastTrackedLla = [t.lla[0], t.lla[1]];
+    } else if (t && t.groundContact === true) {
+      lastTrackedLla = null;
+    }
     // 1 NM destination rule (mirrors checkDirectDestinationArrival)
     if (m.destinationAirport && t && t.lla) {
       const near =
@@ -191,6 +213,25 @@ function makeStubDeps() {
     definition: { mass: 1500, name: "Stub Aircraft" },
     engines: [{ rpm: 0, on: false }],
     llaLocation: [41.25, 29, 304.8],
+    brakesOn: false,
+    animationValue: { parkingBrake: 0 },
+  };
+
+  // Global GeoFS controls object (the fuel gate reads brake state from the
+  // aircraft instance, not from `controls`). Mirrors GeoFS's canonical
+  // parking-brake setter: toggling flips `aircraft.instance.brakesOn` and the
+  // `animationValue.parkingBrake` mirror.
+  const controls = {
+    setEngineThrottles: () => undefined,
+    brakes: 1,
+    setters: {
+      toggleParkingBrake: {
+        set: () => {
+          instance.brakesOn = !instance.brakesOn;
+          instance.animationValue.parkingBrake = instance.brakesOn ? 1 : 0;
+        },
+      },
+    },
   };
 
   const mkModule = (id: string, extra: any = {}) => ({
@@ -207,7 +248,14 @@ function makeStubDeps() {
     [
       "fuel",
       mkModule("fuel", {
-        getState: () => ({ ...fuelState }),
+        getState: () => ({
+          ...fuelState,
+          canRefuel: (() => {
+            const c = evaluateRefuelConditions(instance, controls);
+            return Object.values(c).every((v) => v === true);
+          })(),
+          refuelConditions: evaluateRefuelConditions(instance, controls),
+        }),
       }),
     ],
     [
@@ -419,7 +467,7 @@ function makeStubDeps() {
       },
     },
     geofs: { version: 4, aircraft: { instance } },
-    controls: { setEngineThrottles: () => undefined },
+    controls,
     now: () => Date.now(),
     wait: (ms: number) => new Promise((r) => setTimeout(r, Math.min(ms, 1))),
     timeout: () => new Promise<void>(() => undefined),

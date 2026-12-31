@@ -8,14 +8,12 @@ name: Simulation
 # network access to geo-fs.com.
 #
 # - live-suite: full live run (module tests + pilot scenarios + aircraft
-#   matrix) on every push, every pull request, daily, and on manual dispatch.
+#   matrix) on every pull request, daily, and on manual dispatch. Branch
+#   pushes do not trigger it.
 # - publish: pushes the newest report + screenshots to the orphan
 #   `test-reports` branch, which the Vercel dashboard renders.
 
 on:
-  push:
-    branches:
-      - "**"
   pull_request:
     branches:
       - dev

@@ -3,7 +3,7 @@ import {
   calculateDistanceNm,
   calculateBearingDeg,
   formatBearingWithCompass,
-  findNearestAirport,
+  findNearestDispatchAirport,
   getGeoFSRunways,
   type AirportInfo,
 } from "../career/AirportDatabase";
@@ -68,6 +68,9 @@ function createPRNG(seed: number) {
 }
 
 export class TransportEngine {
+  /** Minimum separation (NM) between the departure and a contract destination. */
+  static readonly MIN_CONTRACT_DISTANCE_NM = 2;
+
   static getCurrentTimeSlot(): number {
     const now = Date.now();
     return Math.floor(now / 1800000); // 30 minutes in ms
@@ -76,7 +79,7 @@ export class TransportEngine {
   static getDynamicAircraftForCategory(
     category: TransportCategory,
     prng: () => number
-  ): AircraftInfoPreset {
+  ): AircraftInfoPreset | null {
     // Resolve aircraft IDs, names, categories and silhouettes from the same
     // preset source used for payload/range calculations. A separate hand-written
     // list drifted from GeoFS IDs (for example ID 2 is a Cessna, not a 737),
@@ -98,9 +101,15 @@ export class TransportEngine {
       }));
 
     const availableAircraft = pool.length > 0 ? pool : fallbackPool;
+    // An empty pool must not crash the dispatch generator: the offer is
+    // simply skipped instead of throwing on an undefined aircraft.
+    if (availableAircraft.length === 0) {
+      log.warn(`No transport aircraft preset available for category "${category}".`);
+      return null;
+    }
     const randomValue = Number(prng());
     const safeRandomValue = Number.isFinite(randomValue) ? Math.max(0, Math.min(0.999999999, randomValue)) : 0;
-    return availableAircraft[Math.floor(safeRandomValue * availableAircraft.length)];
+    return availableAircraft[Math.floor(safeRandomValue * availableAircraft.length)] ?? null;
   }
 
   static generate30MinDeterministicOperations(
@@ -119,7 +128,7 @@ export class TransportEngine {
 
     // Find nearest departure runway from GeoFS (bounded scan, see AirportDatabase)
     log.debug("dispatch: scanning GeoFS runways for the nearest departure…");
-    const departure = findNearestAirport(lla[0], lla[1]);
+    const departure = findNearestDispatchAirport(lla[0], lla[1]);
 
     const seedBase = forceSeed !== undefined ? forceSeed : timeSlot * 1000003;
     const seed = Math.abs(
@@ -153,14 +162,25 @@ export class TransportEngine {
     const missions: TransportMission[] = [];
     const destUsageCount = new Map<string, number>();
 
-    // Filter available real runways other than departure
-    const validDestinations = allRunways.filter(
-      (rw) => rw.icao !== departure.icao && calculateDistanceNm(departure.lat, departure.lon, rw.lat, rw.lon) > 2
-    );
+    // Filter available real runways other than departure. A destination must
+    // be a named airport: GeoFS keeps identity-less numeric runway rows
+    // ("RWY-419") in the registry and offering those produced contracts that
+    // could never be matched against a real arrival airport.
+    const departureCode = departure.icao.split("|")[0].toUpperCase();
+    const validDestinations = allRunways.filter((rw) => {
+      if (rw.synthetic) return false;
+      const code = rw.icao.split("|")[0].toUpperCase();
+      if (code === departureCode) return false;
+      return (
+        calculateDistanceNm(departure.lat, departure.lon, rw.lat, rw.lon) >
+        TransportEngine.MIN_CONTRACT_DISTANCE_NM
+      );
+    });
 
     for (let i = 0; i < categories.length; i++) {
       const cat = categories[i];
       const aircraft = this.getDynamicAircraftForCategory(cat, prng);
+      if (!aircraft) continue;
       const preset = getAircraftTransportPreset(aircraft.aircraftId, undefined, aircraftMassKg);
       const cruiseSpeedKts = preset.cruiseSpeedKts;
       const maxRangeNm = preset.maxRangeNm;

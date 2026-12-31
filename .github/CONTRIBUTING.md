@@ -34,11 +34,12 @@ Thanks for helping improve the project. The userscript interacts with a live sim
 - Follow existing TypeScript and SolidJS conventions.
 - Keep simulator calls behind the runtime adapter where practical; account for GeoFS API and DOM timing differences.
 - Add regression tests for behavior changes and document new user-visible features.
+- Add a `CHANGELOG.md` entry (the `Unreleased` section) for every user-visible change.
 - Do not commit generated `dist/`, local GeoFS downloads, credentials, or environment files.
 
 ## Release changes
 
-Do not bump a version for ordinary feature work. When a release version is approved, use one of `npm run release:patch`, `npm run release:minor`, or `npm run release:major`. These commands update `package.json` and `package-lock.json`, build the bundle, and sync `release/index.user.js`; review and commit those changes together.
+Do not bump a version for ordinary feature work. When a release version is approved, use one of `npm run release:patch`, `npm run release:minor`, or `npm run release:major`. These commands update `package.json` and `package-lock.json`, build the bundle, and sync `release/index.user.js`; review and commit those changes together. Promote the `CHANGELOG.md` `Unreleased` section to the released version in the same change.
 
 ## Bug reports and feature requests
 

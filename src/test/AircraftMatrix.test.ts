@@ -203,6 +203,138 @@ describe("GeoFSAircraftMatrix kit", () => {
     expect(kit.listAircraft(arrayDeps).map((a) => a.id)).toEqual([7, 9]);
   });
 
+  it("filters out community aircraft from the official list", () => {
+    // Community-contributed models carry a `community` / `isCommunity` flag;
+    // the dummy suite only exercises the game's own original models. Real
+    // GeoFS v4 records mark community models with a numeric `isCommunity: 1`
+    // (see the aircraft load payload), so every truthy form is filtered.
+    const objDeps = {
+      geofs: {
+        aircraft: {
+          list: {
+            1: { name: "Piper Cub" },
+            5: { name: "Community Jet", community: true },
+            8: { name: "Mock Aircraft", isCommunity: true },
+            22: { name: "F-16" },
+          },
+        },
+      },
+    };
+    expect(kit.listAircraft(objDeps).map((a) => a.id)).toEqual([1, 22]);
+
+    const arrDeps = {
+      geofs: {
+        aircraft: {
+          list: [
+            { id: 1, name: "Piper Cub" },
+            { id: 5, name: "Community Jet", community: true },
+            { id: 9, name: "Prop", isCommunity: true },
+            { id: 22, name: "F-16" },
+          ],
+        },
+      },
+    };
+    expect(kit.listAircraft(arrDeps).map((a) => a.id)).toEqual([1, 22]);
+
+    // Numeric / string forms used by the real GeoFS v4 aircraft records.
+    const numericDeps = {
+      geofs: {
+        aircraft: {
+          list: {
+            1: { name: "Piper Cub", isCommunity: 0 },
+            5: { name: "Community Jet", isCommunity: 1 },
+            8: { name: "Community Plane", isCommunity: "1" },
+            22: { name: "F-16", community: 0 },
+          },
+        },
+      },
+    };
+    expect(kit.listAircraft(numericDeps).map((a) => a.id)).toEqual([1, 22]);
+
+    // `--aircraft all` resolves through the filtered list, so community
+    // models never enter the matrix run.
+    const world = makeFakeWorld();
+    const communityMix = {
+      geofs: {
+        aircraft: {
+          list: {
+            1: { name: "Piper Cub" },
+            5: { name: "Community Jet", community: true },
+            22: { name: "F-16" },
+          },
+        },
+      },
+    };
+    expect(kit.resolveAircraft("all", communityMix).map((a) => a.id)).toEqual([1, 22]);
+    // The unfiltered fixture still lists all four original mock aircraft.
+    expect(kit.resolveAircraft("all", world.deps).map((a) => a.id)).toEqual([1, 8, 22, 43]);
+  });
+
+  it("filters community aircraft when records are nested under aircraftList.aircraft / .t", () => {
+    // Real GeoFS v4 keeps the aircraft records (with the `community` flag)
+    // nested under `aircraftList.aircraft` and `aircraftList.t` — not at the
+    // top level of `aircraftList`. The matrix must read those nested
+    // collections so the community filter actually applies.
+    const nestedAircraftDeps = {
+      geofs: {
+        aircraftList: {
+          aircraft: {
+            1: { name: "Piper Cub" },
+            5: { name: "Community Jet", community: true },
+            22: { name: "F-16" },
+          },
+          t: {
+            8: { name: "Community Plane", isCommunity: true },
+          },
+        },
+      },
+    };
+    expect(kit.listAircraft(nestedAircraftDeps).map((a) => a.id)).toEqual([1, 22]);
+
+    // The nested collection is preferred over a top-level (unfilterable)
+    // fallback, so community models never reach the matrix run.
+    const nestedPreferred = {
+      geofs: {
+        aircraftList: {
+          aircraft: {
+            1: { name: "Piper Cub" },
+            5: { name: "Community Jet", community: true },
+          },
+        },
+      },
+    };
+    expect(kit.resolveAircraft("all", nestedPreferred).map((a) => a.id)).toEqual([1]);
+
+    // A flat top-level `aircraftList` (keyed by id) is still filtered too.
+    const flatDeps = {
+      geofs: {
+        aircraftList: {
+          1: { name: "Piper Cub" },
+          5: { name: "Community Jet", community: true },
+          22: { name: "F-16" },
+        },
+      },
+    };
+    expect(kit.listAircraft(flatDeps).map((a) => a.id)).toEqual([1, 22]);
+
+    // Real v4 nested records use a numeric `isCommunity: 1` marker.
+    const nestedNumericDeps = {
+      geofs: {
+        aircraftList: {
+          aircraft: {
+            1: { name: "Piper Cub", isCommunity: 0 },
+            5: { name: "Community Jet", isCommunity: 1 },
+            22: { name: "F-16", isCommunity: 0 },
+          },
+          t: {
+            8: { name: "Community Plane", isCommunity: "1" },
+          },
+        },
+      },
+    };
+    expect(kit.listAircraft(nestedNumericDeps).map((a) => a.id)).toEqual([1, 22]);
+  });
+
   it("throws a self-explaining error when no list source exists", () => {
     expect(() => kit.listAircraft({ geofs: {} })).toThrowError(/could not enumerate/);
     expect(() => kit.listAircraft({ geofs: {} })).toThrowError(/pass explicit IDs/);

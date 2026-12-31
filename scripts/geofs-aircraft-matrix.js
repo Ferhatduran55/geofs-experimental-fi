@@ -67,6 +67,28 @@
   function normalizeList(map) {
     var out = [];
     if (!map) return out;
+    // Community-contributed aircraft carry a `community` / `isCommunity` flag.
+    // The dummy suite only exercises the game's own original models, so those
+    // entries are filtered out here — `--aircraft all` then resolves to the
+    // official (non-community) fleet only. Real GeoFS v4 records mark
+    // community models with a numeric `isCommunity: 1` (see the aircraft
+    // load payload), so every truthy form is accepted while `false`, `0` and
+    // `"0"` stay official.
+    function isCommunity(def) {
+      if (!def) return false;
+      var c = def.community;
+      var i = def.isCommunity;
+      return (
+        c === true ||
+        c === 1 ||
+        c === "1" ||
+        c === "true" ||
+        i === true ||
+        i === 1 ||
+        i === "1" ||
+        i === "true"
+      );
+    }
     if (Array.isArray(map)) {
       for (var i = 0; i < map.length; i++) {
         var item = map[i];
@@ -74,6 +96,7 @@
         if (typeof item === "number" || typeof item === "string") {
           out.push({ id: Number(item), name: String(item) });
         } else {
+          if (isCommunity(item)) continue;
           var id = Number(item.id != null ? item.id : item.aircraftId);
           if (Number.isFinite(id)) {
             out.push({ id: id, name: String(item.name || item.title || id) });
@@ -86,6 +109,7 @@
       for (var key in map) {
         if (!Object.prototype.hasOwnProperty.call(map, key)) continue;
         var def = map[key];
+        if (isCommunity(def)) continue;
         var kid = Number(def && def.id != null ? def.id : key);
         if (!Number.isFinite(kid)) continue;
         var name = def && (def.name || def.title);
@@ -99,16 +123,26 @@
   }
 
   /**
-   * Enumerate the official aircraft list. Tries several GeoFS sources and the
-   * aircraft menu DOM; throws a self-explaining error listing what was tried.
+   * Enumerate the official (non-community) aircraft list. Community-contributed
+   * aircraft carry a `community` / `isCommunity` flag and are filtered out, so
+   * the dummy suite only exercises the game's own original models. Tries several
+   * GeoFS sources and the aircraft menu DOM; throws a self-explaining error
+   * listing what was tried.
    */
   function listAircraft(deps) {
     deps = deps || defaultDeps();
     var geofs = deps.geofs;
     var doc = deps.document || (typeof document !== "undefined" ? document : null);
     var tried = [];
+    // Real GeoFS v4 keeps the aircraft records (with the `community` flag)
+    // nested under `aircraftList.aircraft` / `aircraftList.t` rather than at
+    // the top level of `aircraftList`. Read the nested collections first so
+    // the community filter actually applies; fall back to the top-level shape
+    // (and other sources) when there is no nesting.
     var candidates = [
       ["geofs.aircraft.list", geofs && geofs.aircraft && geofs.aircraft.list],
+      ["geofs.aircraftList.aircraft", geofs && geofs.aircraftList && geofs.aircraftList.aircraft],
+      ["geofs.aircraftList.t", geofs && geofs.aircraftList && geofs.aircraftList.t],
       ["geofs.aircraftList", geofs && geofs.aircraftList],
       ["geofs.listOfAircraft", geofs && geofs.listOfAircraft],
     ];

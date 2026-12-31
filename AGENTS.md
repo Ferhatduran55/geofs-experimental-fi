@@ -38,7 +38,7 @@ If `npm run check` is green, the repository is healthy and you can start working
 - `src/shared/` — `Logger`, `Storage` (GM-backed, prefixed, cached), `Notify`, `FrameCapture`.
 - `src/types/geofs.d.ts` — complete GeoFS v4 declarations (~1770 names). `src/types/index.d.ts` — extension types.
 - `scripts/` — standalone browser-loadable test kits (UMD, unit-tested) and Node tooling:
-  - `geofs-test-pilot.js` — live feature scenarios for the extension itself, module by module → `window.__GEOFS_TEST_PILOT_REPORT__`. 14 live feature tests: `ui-shell`, `fuel-live`, `settings-definitions`, `markers-icons`, `radar-instrument`, `config-tabs`, `career-flight-state`, `scenario-launch`, `transport-ops`, `mission-transport-e2e`, `developer-diagnostics`, `session-watchdog`, `persistence-keys`, `improvements`
+  - `geofs-test-pilot.js` — live feature scenarios for the extension itself, module by module → `window.__GEOFS_TEST_PILOT_REPORT__`. 15 live feature tests: `ui-shell`, `fuel-live`, `settings-definitions`, `markers-icons`, `radar-instrument`, `config-tabs`, `career-flight-state`, `scenario-launch`, `transport-ops`, `landing-takeoff-control`, `mission-transport-e2e`, `developer-diagnostics`, `session-watchdog`, `persistence-keys`, `improvements`
   - `geofs-module-tests.js` — dynamic tests of the extension's own modules against a live session → `window.__GEOFS_MODULE_TEST_REPORT__`
   - `geofs-aircraft-matrix.js` — switch/rebind rework matrix across aircraft → `window.__GEOFS_AIRCRAFT_MATRIX_REPORT__`
   - `geofs-live-dummy.mjs` — zero-dep CDP dummy client that really connects to GeoFS (attach / launch / `--mock`); saves gitignored `artifacts/live-dummy/<ts>/`
@@ -53,6 +53,9 @@ If `npm run check` is green, the repository is healthy and you can start working
 
 ## Cloud simulation — GitHub Actions + Vercel dashboard
 
+- `CHANGELOG.md` — the release history (Keep a Changelog format). Add an entry
+  to the `Unreleased` section for every user-visible change; it is promoted at
+  release time.
 - `.github/workflows/simulation.yml` runs the **live simulation suite** in the cloud:
   - **live-suite** — the full live-dummy suite (`--url https://www.geo-fs.com/geofs.php?v=4 --launch auto --with-pilot --aircraft all`) against the **deployed official GeoFS v4**, on every push/PR, daily, and on manual dispatch. This is THE gate. The mock page is not trusted as a gate.
   - **publish** — pushes the newest `report.json` + screenshots to the orphan `test-reports` branch (single-commit force push, never merged).
@@ -115,3 +118,18 @@ npm run live:dummy     # real GeoFS-connected dummy client (see --help flags in 
 npm run live:dummy:check   # validate the dummy injection plan
 npm run mock:serve     # serve the offline mock GeoFS page
 ```
+
+**Running the live suite without a system browser** (containers/CI sandboxes have no
+Brave/Chrome/Edge installed): `scripts/geofs-live-dummy.mjs` honours `EFI_BROWSER_PATH`
+(or `CHROME_PATH`) as an explicit browser override — it wins over the per-OS auto-detection.
+A self-contained Chromium can be fetched from the npm registry:
+
+```sh
+npm install --prefix tmp/chromium @sparticuz/chromium
+node -e "require('./tmp/chromium/node_modules/@sparticuz/chromium').default.executablePath().then(console.log)"
+# -> /tmp/chromium  (needs the bundled libs: LD_LIBRARY_PATH=/tmp/al2023/lib)
+EFI_BROWSER_PATH=/tmp/chromium npm run live:dummy -- --mock --with-pilot
+```
+
+`--mock` serves `scripts/mock/mock-geofs.html` offline; it is a smoke target, not the gate —
+the gate is the run against the deployed official GeoFS v4.
