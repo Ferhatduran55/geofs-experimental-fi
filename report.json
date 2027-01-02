@@ -1,0 +1,10 @@
+{
+  "when": "2027-01-02T11:39:19.557Z",
+  "interrupted": false,
+  "pageUnresponsive": false,
+  "error": "Runtime.evaluate: Cannot find default execution context",
+  "consoleTail": [],
+  "moduleTests": null,
+  "pilot": null,
+  "aircraftMatrix": null
+}

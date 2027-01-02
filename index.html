@@ -1,0 +1,193 @@
+<!doctype html>
+<!--
+  GeoFS Experimental Flight Interface — simulation test dashboard.
+  Static, dependency-free. Renders the newest simulation report.json published
+  by CI to the `test-reports` branch. Lookup order: same directory first, then
+  the public raw GitHub URL as a fallback.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GeoFS EFI · Simulation Dashboard</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0d1117; --panel: #161b22; --border: #30363d;
+    --text: #e6edf3; --muted: #8b949e; --pass: #3fb950; --fail: #f85149;
+    --warn: #d29922; --skip: #6e7681; --accent: #58a6ff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex;
+           flex-wrap: wrap; gap: 12px; align-items: baseline; }
+  h1 { font-size: 18px; margin: 0; }
+  .when { color: var(--muted); font-size: 12px; }
+  main { padding: 20px 24px; max-width: 1100px; margin: 0 auto; }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+  .chip { background: var(--panel); border: 1px solid var(--border); border-radius: 999px;
+          padding: 6px 14px; font-size: 13px; }
+  .chip b { color: var(--accent); }
+  .badge { border-radius: 6px; padding: 1px 8px; font-size: 12px; font-weight: 600; }
+  .pass { background: rgba(63,185,80,.15); color: var(--pass); }
+  .fail { background: rgba(248,81,73,.15); color: var(--fail); }
+  .warn { background: rgba(210,153,34,.15); color: var(--warn); }
+  .skip { background: rgba(110,118,129,.15); color: var(--skip); }
+  .flag { background: rgba(248,81,73,.15); color: var(--fail); border: 1px solid var(--fail);
+          border-radius: 6px; padding: 2px 10px; font-size: 12px; }
+  section { margin-bottom: 26px; }
+  h2 { font-size: 14px; color: var(--accent); border-bottom: 1px solid var(--border);
+       padding-bottom: 6px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--border);
+           vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  td.notes { color: var(--muted); white-space: pre-wrap; }
+  pre.tail { background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+             padding: 10px 12px; overflow: auto; max-height: 340px; color: var(--muted);
+             white-space: pre-wrap; }
+  .frames { display: flex; flex-wrap: wrap; gap: 12px; }
+  .frames img { max-width: 320px; border: 1px solid var(--border); border-radius: 8px; }
+  .muted { color: var(--muted); }
+  #status { padding: 20px 24px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>GeoFS EFI · Simulation Dashboard</h1>
+  <span class="when" id="when"></span>
+  <span id="flags"></span>
+</header>
+<div id="status">Loading report…</div>
+<main hidden>
+  <div class="chips" id="chips"></div>
+  <div id="error" class="flag" hidden></div>
+  <div id="groups"></div>
+  <section>
+    <h2>Screenshots</h2>
+    <div class="frames" id="frames"><span class="muted">Scanning…</span></div>
+  </section>
+</main>
+<script>
+  "use strict";
+  const RAW_BASE = "https://raw.githubusercontent.com/Ferhatduran55/geofs-experimental-fi/test-reports/";
+  const BADGE = { pass: "pass", ok: "pass", warn: "warn", fail: "fail", skip: "skip", skipped: "skip" };
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function resultsOf(node) {
+    if (!node) return [];
+    return Array.isArray(node) ? node : (Array.isArray(node.results) ? node.results : []);
+  }
+
+  function counts(rows) {
+    const c = { pass: 0, warn: 0, fail: 0, skip: 0 };
+    for (const r of rows) c[BADGE[r && r.status] || "skip"]++;
+    return c;
+  }
+
+  function badge(status) {
+    const cls = BADGE[status] || "skip";
+    return '<span class="badge ' + cls + '">' + esc(status || "?") + "</span>";
+  }
+
+  function table(rows) {
+    if (!rows.length) return '<p class="muted">No results recorded.</p>';
+    return "<table><thead><tr><th>ID</th><th>Title</th><th>Status</th><th>Duration</th><th>Notes</th></tr></thead><tbody>" +
+      rows.map((r) =>
+        "<tr><td>" + esc(r.id) + "</td><td>" + esc(r.title || "") + "</td><td>" + badge(r.status) +
+        "</td><td>" + esc(r.durationMs != null ? r.durationMs + " ms" : "") + '</td><td class="notes">' +
+        esc((r.notes || []).join("\n")) + "</td></tr>").join("") +
+      "</tbody></table>";
+  }
+
+  function render(data, source) {
+    document.getElementById("status").hidden = true;
+    const main = document.querySelector("main");
+    main.hidden = false;
+    document.getElementById("when").textContent =
+      (data.when || "unknown time") + " · " + source;
+
+    const flags = document.getElementById("flags");
+    flags.innerHTML =
+      (data.interrupted ? '<span class="flag">interrupted — partial report</span> ' : "") +
+      (data.pageUnresponsive ? '<span class="flag">page unresponsive</span>' : "");
+
+    const errBox = document.getElementById("error");
+    if (data.error) {
+      errBox.hidden = false;
+      errBox.textContent = "run error: " + data.error;
+    }
+
+    const groups = [
+      ["Module tests", resultsOf(data.moduleTests)],
+      ["Pilot scenarios", resultsOf(data.pilot)],
+      ["Aircraft matrix", resultsOf(data.aircraftMatrix)],
+    ];
+
+    document.getElementById("chips").innerHTML = groups.map(([name, rows]) => {
+      const c = counts(rows);
+      return '<span class="chip"><b>' + esc(name) + "</b> " + rows.length +
+        " · pass " + c.pass + " · warn " + c.warn + " · fail " + c.fail + " · skip " + c.skip + "</span>";
+    }).join("");
+
+    document.getElementById("groups").innerHTML = groups.map(([name, rows]) =>
+      "<section><h2>" + esc(name) + "</h2>" + table(rows) + "</section>").join("");
+
+    const tail = Array.isArray(data.consoleTail) ? data.consoleTail : [];
+    if (tail.length) {
+      document.getElementById("groups").innerHTML +=
+        "<section><h2>Console tail</h2><pre class=\"tail\">" + esc(tail.join("\n")) + "</pre></section>";
+    }
+  }
+
+  function scanFrames() {
+    const box = document.getElementById("frames");
+    const names = ["frame.png", "frame-0.png", "frame-1.png", "frame-2.png", "frame-3.png"];
+    box.innerHTML = "";
+    let shown = 0;
+    for (const name of names) {
+      const img = new Image();
+      img.alt = name;
+      img.loading = "lazy";
+      img.src = name;
+      img.onerror = () => {
+        img.onerror = null;
+        img.src = RAW_BASE + name; // fallback to the published branch
+        img.onerror = () => img.remove();
+      };
+      img.onload = () => { shown++; };
+      box.appendChild(img);
+    }
+    setTimeout(() => {
+      if (!shown && !box.children.length) box.innerHTML = '<span class="muted">No screenshots.</span>';
+      if (!shown && box.children.length) box.innerHTML = '<span class="muted">No screenshots.</span>';
+    }, 4000);
+  }
+
+  async function load() {
+    try {
+      const res = await fetch("report.json", { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      render(await res.json(), "local report.json");
+    } catch (e) {
+      try {
+        const res = await fetch(RAW_BASE + "report.json", { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        render(await res.json(), "raw.githubusercontent.com/test-reports");
+      } catch (e2) {
+        document.getElementById("status").textContent =
+          "No report available yet (" + e.message + " / " + e2.message + "). " +
+          "Waiting for the first CI run to publish to the test-reports branch.";
+      }
+    }
+    scanFrames();
+  }
+  load();
+</script>
+</body>
+</html>
